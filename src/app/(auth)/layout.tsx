@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PlanetBackdrop } from "@/components/sections/AtlasHero";
 import {
   GraduationCap,
   Sparkles,
@@ -16,21 +17,18 @@ export default function AuthLayout({
     <div className="min-h-screen grid lg:grid-cols-2 bg-white">
       {/* Brand side — pinned to the viewport so the logo and footer stay put
           while a longer form (signup) scrolls. */}
-      <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col justify-between p-10 overflow-hidden bg-gradient-to-br from-brand-700 via-brand-800 to-brand-900 text-white">
-        <div
-          className="absolute inset-0 opacity-[0.08]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 1px 1px, var(--color-white) 1px, transparent 0)",
-            backgroundSize: "28px 28px",
-          }}
-        />
-        <div className="absolute top-1/3 -right-32 h-96 w-96 rounded-full bg-brand-500/40 blur-3xl" />
-        <div className="absolute -bottom-20 -left-20 h-80 w-80 rounded-full bg-brand-400/30 blur-3xl" />
+      <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col justify-between p-10 overflow-hidden isolate text-brand-900"
+        style={{ background: "linear-gradient(180deg, #8ED3F5 0%, #B9E5FA 45%, #DDF3FB 100%)" }}
+      >
+        {/* Same rolling planet as the home hero (ATLAS theme), kept to the
+            bottom strip so it never runs under the copy. */}
+        <div className="absolute inset-x-0 bottom-0 -z-10 h-[34%]">
+          <PlanetBackdrop />
+        </div>
 
         <div className="relative">
           <Link href="/" className="flex items-center gap-2 w-fit">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-md border border-white/20">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-md shadow-brand-700/20">
               <GraduationCap className="h-5 w-5" />
             </div>
             <span className="text-xl font-semibold">Warit Biology</span>
@@ -43,7 +41,7 @@ export default function AuthLayout({
             <br />
             พร้อมพิชิต A-Level
           </h2>
-          <p className="text-brand-100/90 text-lg leading-relaxed mb-10 max-w-md">
+          <p className="text-brand-800 text-lg leading-relaxed mb-10 max-w-md">
             สมัครสมาชิกแล้วเริ่มเรียนชีววิทยากับครูวริศ{" "}
             <span className="whitespace-nowrap">ได้ทุกที่ ทุกเวลา</span>
           </p>
@@ -55,16 +53,16 @@ export default function AuthLayout({
               { icon: ShieldCheck, text: "ซื้อครั้งเดียว ดูซ้ำได้ตลอดชีพ" },
             ].map((item) => (
               <div key={item.text} className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 backdrop-blur-md border border-white/20 flex-shrink-0">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/70 backdrop-blur-md border border-white/80 text-brand-700 flex-shrink-0">
                   <item.icon className="h-4 w-4" />
                 </div>
-                <span className="text-brand-50/95">{item.text}</span>
+                <span className="text-brand-900">{item.text}</span>
               </div>
             ))}
           </div>
         </div>
 
-        <div className="relative text-sm text-brand-100/70">
+        <div className="relative text-sm text-white drop-shadow">
           © {new Date().getFullYear()} Warit Biology. สงวนลิขสิทธิ์
         </div>
       </div>

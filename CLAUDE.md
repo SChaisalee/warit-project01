@@ -10,8 +10,18 @@ videos. Admins create courses → upload videos. Instructor persona:
 `brand-*` scale (50–950, primary `brand-700` = `#015639`) — never raw
 `blue-*`/`emerald-*` for brand UI. `gold-*` is a 10% accent only (badges,
 rating stars, highlights); text on gold is `gold-900`/`brand-900`, never white.
-One page background `#F7FBF9` site-wide — sections stay transparent (no
-per-section gradients), cards are `bg-white`. Footer = `brand-900`.
+**ATLAS sky theme** (travel / world-map concept for the flagship ATLAS course):
+the `(main)` layout paints one continuous sky→mint gradient behind every page
+(navbar transparent on top of it), drifting clouds (`SkyBackdrop`, skipped on
+`/`) and closing `HillsDivider` whose front layer = footer colour `brand-900`.
+Don't add per-section backgrounds. Cards are glass: `bg-white/75
+backdrop-blur-md border-white/80 rounded-3xl`. Course cards = `CourseTicket`
+(portrait boarding pass). Home = `AtlasHero` (copy + ATLAS book + rolling
+planet with explorer; pieces in `sections/atlas-art.tsx`, coastlines in
+`lib/world-shapes.ts`) + `PopularCourses`. Hero/popular content and the
+optional real cover image live in `src/lib/atlas.ts`. Animations are pure
+CSS/SVG (`.atlas-*` in globals.css) and stop under prefers-reduced-motion.
+Display font `font-display` (Cormorant Garamond, Latin only).
 Course thumbnail gradients come from `COURSE_COLOR_PRESETS`; old blue values
 in DB/cart are remapped by `normalizeCourseColor()`. `emerald` = success state,
 `amber` = warning state. React-email templates can't see our tokens → use
@@ -39,7 +49,7 @@ Vercel (host, region `sin1`, auto-deploy on push to `master`).
    publication by hand for Realtime to fire.
 3. **Ownership checks need an admin bypass** (`profile.is_admin`) — otherwise
    the admin can't preview their own uploaded course.
-4. **Static + DB course merge.** Static courses = ids 1-9 in `src/lib/data.ts`.
+4. **Static + DB course merge.** Static courses = ids 1-10 in `src/lib/data.ts` (10 = flagship ATLAS, see `src/lib/atlas.ts`).
    Admin-created courses = ids ≥ 100 in the `courses` table. Any lookup must
    cover both via `mergeCourses()` / `loadCourseById()` in `src/lib/courses-db.ts`.
    This blind spot has bitten admin/learn/my-courses/seed pages repeatedly.
@@ -85,6 +95,11 @@ signed URLs) · `lib/email-server.ts` (Resend, fail-safe).
 Done: home/auth/cart/payment/learn/profile, Vercel deploy, Resend receipts,
 avatar+thumbnail storage, R2 video upload (multipart + signed URL), admin
 authoring (create course + chapters + lessons + preview clips).
+Also done: Google sign-in code (button enables itself once the provider is on
+in Supabase), buy-now → QR directly, save-QR + polling on checkout, resume
+video position (`lesson_progress.last_position_seconds`), progress on My
+courses, curriculum + FAQ on sales page, ATLAS redesign. Instructor → `/about`,
+FAQ → `/faq`. Contact/social links: `src/lib/site.ts` (empty = hidden).
 
 Pending / paused:
 - **3.3 Custom domain + Cloudflare CDN** (paused) — buy a `.com` (~฿355/yr).
@@ -93,6 +108,12 @@ Pending / paused:
 - **3.4 Omise live KYC** (pending) — personal KYC to take real payments.
 - Email currently only reaches the Resend account owner; Supabase "Confirm
   email" is OFF (was hitting the free SMTP rate limit).
+- Supabase free tier pauses after ~7 idle days (login/data break) — restore via
+  MCP `restore_project`; a keep-alive ping is not set up yet.
+- Course 1 still has leftover UX/UI test lessons in the DB (user must delete:
+  `delete from lessons where course_id=1; delete from chapters where course_id=1;`).
+- ATLAS course (id 10), its copy, prices and the 9 sample courses are
+  placeholders until the real course exists.
 
 ## How we work
 

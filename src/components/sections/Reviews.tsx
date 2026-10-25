@@ -22,10 +22,10 @@ export function Reviews() {
           transition={{ duration: 0.5 }}
           className="text-center max-w-2xl mx-auto mb-14"
         >
-          <Badge className="bg-brand-100 text-brand-800 hover:bg-brand-100 border-0 mb-4">
+          <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
             รีวิวจากผู้เรียน
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold text-brand-900 mb-4">
             เสียงตอบรับจากผู้เรียนจริง
           </h2>
           <p className="text-slate-600">
@@ -41,7 +41,7 @@ export function Reviews() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="relative bg-white rounded-2xl p-7 border border-slate-200 hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all duration-300"
+              className="relative bg-white/75 backdrop-blur-md rounded-3xl p-7 border border-white/80 hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all duration-300"
             >
               <Quote className="absolute top-5 right-5 h-8 w-8 text-brand-100" />
 

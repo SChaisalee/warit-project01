@@ -295,6 +295,35 @@ export const courses: Course[] = [
     ],
     features: COURSE_FEATURES,
   },
+  {
+    // Flagship course featured in the homepage hero (src/lib/atlas.ts).
+    // Placeholder details until the real course is ready.
+    id: 10,
+    title: "ATLAS ชีววิทยา ม.ปลาย: แผนที่ครบทุกบท",
+    shortDescription:
+      "เดินทางผ่านชีววิทยา ม.4–6 ทั้งหลักสูตรในคอร์สเดียว เห็นภาพรวมว่าแต่ละบทเชื่อมกันอย่างไร",
+    longDescription:
+      "ATLAS คือแผนที่ชีววิทยา ม.ปลาย ที่พาคุณเดินทางจากเซลล์ไปจนถึงระบบนิเวศ ทีละจุดหมาย แต่ละบทถูกวางเป็นเส้นทางต่อเนื่อง ให้เห็นว่าความรู้แต่ละเรื่องเชื่อมโยงกันอย่างไร เหมาะสำหรับปูพื้นฐานใหม่ทั้งหมด หรือทบทวนก่อนสอบ A-Level (รายละเอียดคอร์สจริงจะอัปเดตเร็ว ๆ นี้)",
+    category: "ม.4–6",
+    level: "ทุกระดับ",
+    lessons: 60,
+    hours: 30,
+    students: 0,
+    rating: 0,
+    reviewsCount: 0,
+    price: 2990,
+    originalPrice: 2990,
+    color: "from-brand-600 to-brand-950",
+    instructor: INSTRUCTOR,
+    whatYouLearn: [
+      "เห็นภาพรวมชีววิทยา ม.4–6 ทั้งหลักสูตรเป็นแผนที่เดียว",
+      "เชื่อมโยงเซลล์ พันธุศาสตร์ และวิวัฒนาการเข้าด้วยกัน",
+      "เข้าใจระบบร่างกายมนุษย์และพืชแบบเห็นภาพ",
+      "อ่านโจทย์นิเวศวิทยาและประชากรได้อย่างมั่นใจ",
+      "มีเส้นทางทบทวนก่อนสอบ A-Level ที่ชัดเจน",
+    ],
+    features: COURSE_FEATURES,
+  },
 ];
 
 export type Review = {

@@ -49,7 +49,7 @@ export default function AdminLayout({
   if (check === "denied") {
     return (
       <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-        <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
+        <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center mb-5">
             <AlertCircle className="h-8 w-8 text-amber-700" />
           </div>

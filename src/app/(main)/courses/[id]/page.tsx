@@ -228,7 +228,7 @@ export default async function CoursePage({
   return (
     <div>
       {/* Breadcrumb */}
-      <div className="border-b border-slate-200/70 bg-white/60 backdrop-blur-sm">
+      <div className="border-b border-white/60">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -236,7 +236,7 @@ export default async function CoursePage({
             </Link>
             <ChevronRight className="h-4 w-4" />
             <Link
-              href="/#courses"
+              href="/courses"
               className="hover:text-brand-700 transition-colors"
             >
               คอร์สเรียน
@@ -255,7 +255,7 @@ export default async function CoursePage({
           <div className="lg:col-span-2 space-y-10">
             <div>
               <div className="flex flex-wrap items-center gap-2 mb-4">
-                <Badge className="bg-brand-100 text-brand-800 hover:bg-brand-100 border-0">
+                <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70">
                   {course.category}
                 </Badge>
                 <Badge
@@ -316,7 +316,7 @@ export default async function CoursePage({
             </div>
 
             {/* Instructor */}
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md p-5 shadow-sm">
               <div className="text-xs font-medium uppercase tracking-wider text-slate-500 mb-3">
                 ผู้สอน
               </div>
@@ -336,7 +336,7 @@ export default async function CoursePage({
                 </div>
                 <Button
                   variant="outline"
-                  render={<Link href="/#instructor" />}
+                  render={<Link href="/about" />}
                   nativeButton={false}
                   className="border-brand-200 text-brand-700 hover:bg-brand-50 hidden sm:inline-flex"
                 >
@@ -382,7 +382,7 @@ export default async function CoursePage({
                     {curriculumSeconds > 0 && ` · ${formatMinutes(curriculumSeconds)}`}
                   </p>
                 </div>
-                <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden">
+                <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md divide-y divide-slate-100 overflow-hidden">
                   {curriculum.map((chapter, i) => (
                     <details key={chapter.chapterIndex} open={i === 0} className="group">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -432,7 +432,7 @@ export default async function CoursePage({
               <h2 className="text-2xl font-bold text-slate-900 mb-4">
                 คำถามก่อนซื้อ
               </h2>
-              <div className="rounded-2xl border border-slate-200 bg-white divide-y divide-slate-100 overflow-hidden">
+              <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md divide-y divide-slate-100 overflow-hidden">
                 {faqs.map((faq) => (
                   <details key={faq.q} className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-medium text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -463,7 +463,7 @@ export default async function CoursePage({
               </div>
 
               {/* Price card */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-900/5">
+              <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md p-6 shadow-xl shadow-slate-900/5">
                 <div className="flex items-end gap-3 mb-1">
                   <span className="text-3xl font-bold text-slate-900">
                     ฿{course.price.toLocaleString()}

@@ -154,7 +154,7 @@ export default function NewCoursePage() {
 
   return (
     <div>
-      <div className="border-b border-slate-200/70 bg-white/60 backdrop-blur-sm">
+      <div className="border-b border-white/60">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -197,7 +197,7 @@ export default function NewCoursePage() {
         )}
 
         {/* Live preview card */}
-        <div className="mb-8 bg-white rounded-2xl border border-slate-200 overflow-hidden">
+        <div className="mb-8 bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden">
           <div
             className={`aspect-video bg-gradient-to-br ${color} flex items-center justify-center`}
           >
@@ -497,7 +497,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white rounded-2xl border border-slate-200 p-5 sm:p-6 mb-5">
+    <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-5 sm:p-6 mb-5">
       <div className="mb-5">
         <h2 className="text-base sm:text-lg font-bold text-slate-900">
           {title}

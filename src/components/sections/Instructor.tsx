@@ -66,7 +66,7 @@ export function Instructor() {
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.4 }}
-                className="absolute -bottom-2 -right-2 bg-white rounded-2xl shadow-xl px-5 py-3 border border-slate-100"
+                className="absolute -bottom-2 -right-2 bg-white/75 backdrop-blur-md rounded-3xl shadow-xl px-5 py-3 border border-white/80"
               >
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-brand-600" />
@@ -88,10 +88,10 @@ export function Instructor() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="lg:col-span-3"
           >
-            <Badge className="bg-brand-100 text-brand-800 hover:bg-brand-100 border-0 mb-4">
+            <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
               พบกับผู้สอน
             </Badge>
-            <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-2">
+            <h2 className="text-3xl sm:text-4xl font-bold text-brand-900 mb-2">
               วริศ ฤทธิ์มานะ
             </h2>
             <p className="text-brand-700 font-medium mb-5">

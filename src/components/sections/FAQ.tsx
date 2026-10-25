@@ -22,11 +22,11 @@ export function FAQ() {
           transition={{ duration: 0.5 }}
           className="text-center mb-12"
         >
-          <Badge className="bg-brand-100 text-brand-800 hover:bg-brand-100 border-0 mb-4">
+          <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
             <HelpCircle className="h-3.5 w-3.5 mr-1.5" />
             คำถามที่พบบ่อย
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold text-slate-900 mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold text-brand-900 mb-4">
             มีคำถาม? เรามีคำตอบ
           </h2>
           <p className="text-slate-600">

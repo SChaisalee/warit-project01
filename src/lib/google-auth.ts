@@ -4,9 +4,12 @@ import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
 // Only allow same-site relative paths as the post-login destination, so a
-// crafted ?next= can't bounce users to another site.
-function safeNext(next: string): string {
-  return next.startsWith("/") && !next.startsWith("//") ? next : "/";
+// crafted ?next= can't bounce users to another site. Browsers read "/\" as
+// "//", so that prefix is rejected too.
+export function safeNext(next: string): string {
+  return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\")
+    ? next
+    : "/";
 }
 
 // Redirects the browser to Google. After consent, Supabase sends the user back

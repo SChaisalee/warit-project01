@@ -296,7 +296,7 @@ export default function AdminLessonsPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-slate-200/70 bg-white/60 backdrop-blur-sm">
+      <div className="border-b border-white/60">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -357,7 +357,7 @@ export default function AdminLessonsPage() {
             <Loader2 className="h-8 w-8 text-brand-600 animate-spin" />
           </div>
         ) : isEmpty ? (
-          <div className="bg-white rounded-3xl border border-slate-200 p-10 sm:p-12 text-center">
+          <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-12 text-center">
             <div className="mx-auto w-16 h-16 rounded-2xl bg-brand-100 flex items-center justify-center mb-5">
               <Sparkles className="h-8 w-8 text-brand-700" />
             </div>
@@ -466,7 +466,7 @@ function ChapterCard({
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+    <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm overflow-hidden">
       <div className="flex items-center gap-2 px-4 sm:px-5 py-3 bg-slate-50/70 border-b border-slate-100">
         <span className="flex-shrink-0 text-xs font-bold uppercase tracking-wider text-brand-700">
           บทที่ {chapter.chapter_index + 1}

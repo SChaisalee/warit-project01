@@ -20,6 +20,7 @@ import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { supabase } from "@/lib/supabase";
 import {
   readOAuthError,
+  safeNext,
   signInWithGoogle,
   useGoogleAuthEnabled,
 } from "@/lib/google-auth";
@@ -75,8 +76,7 @@ export default function LoginPage() {
     }
 
     const params = new URLSearchParams(window.location.search);
-    const next = params.get("next") || "/";
-    router.push(next);
+    router.push(safeNext(params.get("next") || "/"));
     router.refresh();
   };
 

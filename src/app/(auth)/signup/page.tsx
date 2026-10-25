@@ -23,6 +23,7 @@ import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { supabase } from "@/lib/supabase";
 import {
   readOAuthError,
+  safeNext,
   signInWithGoogle,
   useGoogleAuthEnabled,
 } from "@/lib/google-auth";
@@ -130,11 +131,7 @@ export default function SignupPage() {
     // With "Confirm email" off, Supabase signs the user in right away and
     // sends no email — go straight on instead of asking them to check inbox.
     if (data.session) {
-      router.push(
-        nextParam.startsWith("/") && !nextParam.startsWith("//")
-          ? nextParam
-          : "/"
-      );
+      router.push(safeNext(nextParam));
       router.refresh();
       return;
     }

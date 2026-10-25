@@ -39,7 +39,7 @@ export default function ProfilePage() {
   // Redirect to login if not authenticated
   useEffect(() => {
     if (!loading && !user) {
-      router.replace("/login");
+      router.replace("/login?next=/profile");
     }
   }, [loading, user, router]);
 
@@ -112,7 +112,7 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-slate-200/70 bg-white/60 backdrop-blur-sm">
+      <div className="border-b border-white/60">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -169,7 +169,7 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
             {/* Profile details */}
             <div className="lg:col-span-2 space-y-6">
-              <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="text-lg font-bold text-slate-900">
                     ข้อมูลส่วนตัว
@@ -283,7 +283,7 @@ export default function ProfilePage() {
 
             {/* Stats / actions */}
             <aside className="space-y-6">
-              <section className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+              <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
                 <h3 className="text-base font-bold text-slate-900 mb-4">
                   สถิติของฉัน
                 </h3>

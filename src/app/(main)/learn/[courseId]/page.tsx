@@ -404,7 +404,7 @@ export default function LearnPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       {/* Top breadcrumb */}
-      <div className="border-b border-slate-200/70 bg-white/60 backdrop-blur-sm">
+      <div className="border-b border-white/60">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500 min-w-0">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -530,7 +530,7 @@ export default function LearnPage() {
               )}
 
               {/* Lesson info */}
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 mt-6 shadow-sm">
+              <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 mt-6 shadow-sm">
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-medium uppercase tracking-wider text-brand-700 mb-1">
@@ -609,13 +609,13 @@ export default function LearnPage() {
 
           {/* Sidebar: chapters + lessons */}
           <aside className="lg:col-span-1">
-            <div className="lg:sticky lg:top-24 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="lg:sticky lg:top-24 bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm overflow-hidden">
               <div className="p-5 border-b border-slate-100">
                 <div className="flex items-center justify-between mb-2">
                   <h2 className="font-bold text-slate-900">
                     เนื้อหาคอร์ส
                   </h2>
-                  <Badge className="bg-brand-100 text-brand-800 hover:bg-brand-100 border-0">
+                  <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70">
                     {completedCount}/{lessons.length}
                   </Badge>
                 </div>
@@ -733,7 +733,7 @@ function NotOwnedState({
 }) {
   return (
     <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
+      <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
         <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center mb-5">
           <Lock className="h-8 w-8 text-amber-700" />
         </div>

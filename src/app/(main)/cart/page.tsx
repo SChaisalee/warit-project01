@@ -89,7 +89,7 @@ export default function CartPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       {/* Breadcrumb */}
-      <div className="border-b border-slate-200/70 bg-white/60 backdrop-blur-sm">
+      <div className="border-b border-white/60">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -104,7 +104,7 @@ export default function CartPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
         <div className="flex items-end justify-between mb-8">
           <div>
-            <h1 className="text-3xl lg:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className="text-3xl lg:text-4xl font-bold text-brand-900 mb-2">
               ตะกร้าสินค้า
             </h1>
             <p className="text-slate-600">
@@ -136,7 +136,7 @@ export default function CartPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
                     transition={{ duration: 0.3 }}
-                    className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-brand-200 transition-all"
+                    className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-brand-200 transition-all"
                   >
                     <div className="flex gap-4">
                       <Link
@@ -201,7 +201,7 @@ export default function CartPage() {
             {/* Summary */}
             <aside>
               <div className="lg:sticky lg:top-24">
-                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xl shadow-slate-900/5">
+                <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-xl shadow-slate-900/5">
                   <h2 className="text-lg font-bold text-slate-900 mb-5">
                     สรุปคำสั่งซื้อ
                   </h2>
@@ -287,7 +287,7 @@ export default function CartPage() {
 
 function EmptyCart() {
   return (
-    <div className="bg-white rounded-3xl border border-slate-200 p-10 sm:p-16 text-center max-w-2xl mx-auto">
+    <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
       <div className="mx-auto w-20 h-20 rounded-2xl bg-brand-100 flex items-center justify-center mb-6">
         <ShoppingBag className="h-10 w-10 text-brand-700" strokeWidth={1.5} />
       </div>

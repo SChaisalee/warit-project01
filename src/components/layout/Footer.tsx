@@ -56,11 +56,11 @@ export function Footer() {
               {[
                 { label: "หน้าแรก", href: "/" },
                 { label: "คอร์สเรียน", href: "/courses" },
-                { label: "ผู้สอน", href: "/#instructor" },
+                { label: "ผู้สอน", href: "/about" },
                 ...(reviews.length > 0
-                  ? [{ label: "รีวิว", href: "/#reviews" }]
+                  ? [{ label: "รีวิว", href: "/about#reviews" }]
                   : []),
-                { label: "คำถามที่พบบ่อย", href: "/#faq" },
+                { label: "คำถามที่พบบ่อย", href: "/faq" },
               ].map((item) => (
                 <li key={item.href}>
                   <Link

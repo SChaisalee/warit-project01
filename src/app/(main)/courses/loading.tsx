@@ -12,7 +12,7 @@ export default function CoursesLoading() {
         {/* Grid skeleton */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+            <div key={i} className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden">
               <div className="h-40 bg-muted animate-pulse" />
               <div className="p-5 space-y-3">
                 <div className="h-5 w-3/4 bg-muted rounded animate-pulse" />

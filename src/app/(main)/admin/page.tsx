@@ -40,7 +40,7 @@ export default function AdminHome() {
 
   return (
     <div>
-      <div className="border-b border-slate-200/70 bg-white/60 backdrop-blur-sm">
+      <div className="border-b border-white/60">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -58,7 +58,7 @@ export default function AdminHome() {
             <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 mb-3">
               จัดการคอร์ส
             </Badge>
-            <h1 className="text-3xl lg:text-4xl font-bold text-slate-900 mb-2">
+            <h1 className="text-3xl lg:text-4xl font-bold text-brand-900 mb-2">
               คอร์สทั้งหมด
             </h1>
             <p className="text-slate-600">
@@ -107,7 +107,7 @@ export default function AdminHome() {
             >
               <Link
                 href={`/admin/courses/${course.id}`}
-                className="group block bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
+                className="group block bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
               >
                 <div
                   className={`aspect-video bg-gradient-to-br ${course.color} flex items-center justify-center`}
