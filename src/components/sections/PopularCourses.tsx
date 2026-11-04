@@ -24,11 +24,15 @@ export function PopularCourses() {
           </p>
         </div>
 
-        {/* Portrait boarding-pass cards */}
-        <div className="mx-auto grid max-w-sm grid-cols-1 gap-6 sm:max-w-none sm:grid-cols-2 lg:grid-cols-4">
-          {picks.map((course) => {
-            return <CourseTicket key={course.id} course={course} />;
-          })}
+        {/* Portrait boarding-pass cards: one swipeable row below lg (bleeding
+            to the screen edge so the next card peeks in), a 4-up grid on lg+.
+            The vertical padding keeps hover lift and shadows from clipping. */}
+        <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pt-1 pb-6 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:grid lg:grid-cols-4 lg:gap-6 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden">
+          {picks.map((course) => (
+            <div key={course.id} className="grid w-[78%] max-w-xs shrink-0 snap-start sm:w-[45%] lg:w-auto lg:max-w-none">
+              <CourseTicket course={course} />
+            </div>
+          ))}
         </div>
 
         <div className="mt-10 text-center">
