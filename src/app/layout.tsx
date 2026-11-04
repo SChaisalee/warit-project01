@@ -47,7 +47,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" className={`${prompt.variable} ${display.variable} h-full antialiased`}>
+    <html lang="th" data-scroll-behavior="smooth" className={`${prompt.variable} ${display.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
       </body>
