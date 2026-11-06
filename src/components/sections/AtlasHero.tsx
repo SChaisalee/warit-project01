@@ -10,7 +10,7 @@ import {
   Cloud,
   Explorer,
   Mountain,
-  PineCluster,
+  TreeCluster,
   Pyramids,
   Ship,
   Wave,
@@ -43,12 +43,63 @@ const LAND_PATHS = LAND.map(
 );
 const FLAGS = ATLAS_STOPS.map((s) => ({ ...s, x: sx(s.lon), y: sy(s.lat) }));
 const GREENLAND = 1; // index in LAND — drawn as ice
+// Sunny, fresh palette for the globe: a leafy green with a pale sunlit rim
+// on a bright sea.
+const LAND_FILL = "#5BCB85";
+const LAND_EDGE = "#B4F0C4";
 
 // Little landmarks that ride along with the continents ([lon, lat, scale]).
 type Decor = [number, number, number];
-const PINES: Decor[] = [[-112, 56, 1], [-96, 52, 1.1], [-80, 50, 0.9], [-125, 62, 0.9], [18, 58, 1], [32, 55, 0.9], [60, 60, 1], [95, 62, 1.1], [112, 56, 0.9], [132, 54, 1]];
-const MOUNTAINS: Decor[] = [[-114, 44, 1], [84, 32, 1.2], [10, 46, 0.8], [46, 40, 0.8], [100, 45, 0.9]];
-const PYRAMIDS: Decor[] = [[30, 27, 1]];
+
+type Pt = [number, number];
+type Box = [number, number, number, number]; // x1, y1, x2, y2
+const LAND_XY: Pt[][] = LAND.map((pts) => pts.map(([lon, lat]) => [sx(lon), sy(lat)] as Pt));
+function inside(x: number, y: number, poly: Pt[]) {
+  let hit = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, yi] = poly[i];
+    const [xj, yj] = poly[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+  }
+  return hit;
+}
+const onLand = (x: number, y: number) => LAND_XY.some((poly, i) => i !== GREENLAND && inside(x, y, poly));
+const overlaps = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+
+// Footprint of each flag: pole, pennant and the label above-right of it.
+// Thai vowel/tone marks stack on a letter, so they add no width.
+const labelWidth = (s: string) => [...s].filter((ch) => !/[ัิ-ฺ็-๎]/.test(ch)).length * 12;
+const FLAG_BOXES: Box[] = FLAGS.map((f) => [f.x - 6, f.y - 58, f.x + 10 + labelWidth(f.label), f.y + 6]);
+
+// Places landmarks so none sits on a flag label, on another landmark, or
+// hangs off a coast: each one slides east/west in small steps until its whole
+// base is on land and its box is clear, and is dropped if no spot fits.
+// `local` is the art piece's bounding box around its own origin.
+function placeOnLand(list: Decor[], local: Box, taken: Box[]): Decor[] {
+  const placed: Decor[] = [];
+  for (const [lon, lat, k] of list) {
+    for (const shift of [0, 6, -6, 12, -12, 18, -18, 24, -24]) {
+      const x = sx(lon + shift);
+      const y = sy(lat);
+      const box: Box = [x + local[0] * k, y + local[1] * k, x + local[2] * k, y + local[3] * k];
+      const grounded = onLand(box[0], y - 2) && onLand(x, y - 2) && onLand(box[2], y - 2);
+      if (grounded && !taken.some((t) => overlaps(t, box))) {
+        taken.push(box);
+        placed.push([lon + shift, lat, k]);
+        break;
+      }
+    }
+  }
+  return placed;
+}
+const TAKEN: Box[] = [...FLAG_BOXES];
+const MOUNTAINS = placeOnLand([[-114, 44, 1], [84, 32, 1.2], [10, 46, 0.8], [46, 40, 0.8], [100, 45, 0.9]], [-34, -46, 44, 0], TAKEN);
+const PYRAMIDS = placeOnLand([[30, 27, 1]], [-26, -30, 36, 0], TAKEN);
+const TREES = placeOnLand(
+  [[-112, 56, 1], [-96, 52, 1.1], [-80, 50, 0.9], [-125, 62, 0.9], [18, 58, 1], [32, 55, 0.9], [60, 60, 1], [95, 62, 1.1], [112, 56, 0.9], [132, 54, 1]],
+  [-24, -30, 26, 3],
+  TAKEN
+);
 const SHIPS: Decor[] = [[-40, 38, 1], [-25, 22, 0.8], [160, 30, 0.9], [-150, 45, 0.85]];
 const WAVES: Decor[] = [
   [-160, 60, 1], [-145, 30, 1], [-130, 15, 0.9], [-60, 50, 1], [-50, 25, 0.9], [-20, 50, 1], [-10, 30, 0.8],
@@ -59,7 +110,13 @@ const at = ([lon, lat, k]: Decor) => `translate(${sx(lon)} ${sy(lat)}) scale(${k
 function MapStrip({ offset }: { offset: number }) {
   return (
     <g transform={`translate(${offset} 0)`}>
-      <g fill="var(--color-brand-600)" opacity="0.45" transform="translate(4 6)">
+      {/* pale turquoise shallows hugging every coast */}
+      <g fill="#A6EEF7" stroke="#A6EEF7" strokeWidth="18" strokeLinejoin="round" opacity="0.55">
+        {LAND_PATHS.map((d, i) => (
+          <path key={i} d={d} />
+        ))}
+      </g>
+      <g fill="#178A86" opacity="0.28" transform="translate(4 6)">
         {LAND_PATHS.map((d, i) => (
           <path key={i} d={d} />
         ))}
@@ -69,19 +126,16 @@ function MapStrip({ offset }: { offset: number }) {
           <Wave />
         </g>
       ))}
-      <g strokeLinejoin="round">
-        {LAND_PATHS.map((d, i) =>
-          i === GREENLAND ? (
-            <path key={i} d={d} fill="#F2FAFF" stroke="#CFE9F7" strokeWidth="2.5" />
-          ) : (
-            <path key={i} d={d} fill="var(--color-brand-400)" stroke="var(--color-brand-300)" strokeWidth="2.5" />
-          )
-        )}
+      {/* Land is drawn in two passes — every coastline outline first, then
+          every fill on top — so where continents meet (Panama, Suez) one
+          landmass's outline never cuts across the other. */}
+      <g fill={LAND_EDGE} stroke={LAND_EDGE} strokeWidth="5" strokeLinejoin="round">
+        {LAND_PATHS.map((d, i) => (i === GREENLAND ? null : <path key={i} d={d} />))}
       </g>
-      {/* lighter inner band for a painted, slightly raised look */}
-      <g fill="none" stroke="var(--color-brand-300)" strokeOpacity="0.55" strokeWidth="6" transform="translate(0 2)">
-        {LAND_PATHS.map((d, i) => (i === GREENLAND ? null : <path key={i} d={d} strokeDasharray="2 14" />))}
+      <g fill={LAND_FILL}>
+        {LAND_PATHS.map((d, i) => (i === GREENLAND ? null : <path key={i} d={d} />))}
       </g>
+      <path d={LAND_PATHS[GREENLAND]} fill="#F7FCFF" stroke="#D3EDF8" strokeWidth="2.5" strokeLinejoin="round" />
       {SHIPS.map((d, i) => (
         <g key={`s${i}`} transform={at(d)}>
           <Ship />
@@ -92,9 +146,9 @@ function MapStrip({ offset }: { offset: number }) {
           <Mountain />
         </g>
       ))}
-      {PINES.map((d, i) => (
-        <g key={`p${i}`} transform={at(d)}>
-          <PineCluster />
+      {TREES.map((d, i) => (
+        <g key={`t${i}`} transform={at(d)}>
+          <TreeCluster variant={i} />
         </g>
       ))}
       {PYRAMIDS.map((d, i) => (
@@ -138,9 +192,9 @@ export function PlanetBackdrop() {
           <circle cx={P_CX} cy={P_CY} r={P_R} />
         </clipPath>
         <linearGradient id="atlas-planet-ocean" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#7FD3F7" />
-          <stop offset="18%" stopColor="#45AEE6" />
-          <stop offset="40%" stopColor="#2A8FD3" />
+          <stop offset="0%" stopColor="#8FE4FF" />
+          <stop offset="18%" stopColor="#4DC2F4" />
+          <stop offset="40%" stopColor="#2E9EE4" />
         </linearGradient>
       </defs>
 

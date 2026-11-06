@@ -71,24 +71,84 @@ export function Birds() {
 }
 
 // ---- Surface decorations (origin = base centre) ----
-export function PineCluster() {
-  const pine = (x: number, h: number) => (
-    <g key={x}>
-      <rect x={x - 1.5} y={-4} width="3" height="5" fill="#6B4A2A" />
-      <path d={`M${x} ${-h} L${x + h * 0.42} -3 H${x - h * 0.42} Z`} fill="var(--color-brand-700)" />
-      <path d={`M${x} ${-h} L${x + h * 0.2} ${-h * 0.45} H${x - h * 0.06} Z`} fill="var(--color-brand-600)" />
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const TRUNK = "#7A5232";
+const LEAF_DARK = "#2E9A62";
+const LEAF_MID = "#43B072";
+const LEAF_LIGHT = "#74D08F";
+
+// Conifer of three stacked tiers, each with a softly scalloped hem; the left
+// half of every tier is sunlit. Base centre at (x, 0), height h.
+function Conifer({ x, h }: { x: number; h: number }) {
+  // [top, hem, half-width] per tier as fractions of h, drawn bottom-up so
+  // the upper tiers overlap the lower ones.
+  // Lower tiers are a shade darker, as if in the upper branches' shadow.
+  const tiers: [number, number, number, string, string][] = [
+    [0.62, 0.12, 0.4, "#28875A", "#3CA26B"],
+    [0.84, 0.36, 0.31, LEAF_DARK, LEAF_MID],
+    [1, 0.6, 0.21, "#36A86C", "#55BE7F"],
+  ];
+  return (
+    <g>
+      <path d={`M${r1(x - 1.4)} ${r1(-h * 0.16)} H${r1(x + 1.4)} V0.5 H${r1(x - 1.4)} Z`} fill={TRUNK} />
+      {tiers.map(([top, hem, half, shade, lit], i) => {
+        const yT = r1(-h * top);
+        const yH = r1(-h * hem);
+        const w = h * half;
+        const sag = r1(-h * hem + h * 0.06);
+        return (
+          <g key={i}>
+            <path d={`M${x} ${yT} L${r1(x + w)} ${yH} Q${x} ${sag} ${r1(x - w)} ${yH} Z`} fill={shade} />
+            <path d={`M${x} ${yT} L${x} ${sag} Q${r1(x - w * 0.5)} ${r1((sag + yH) / 2)} ${r1(x - w)} ${yH} Z`} fill={lit} />
+          </g>
+        );
+      })}
     </g>
   );
-  return <g>{[pine(-12, 20), pine(0, 28), pine(13, 22)]}</g>;
+}
+
+// Leafy broadleaf tree: an irregular, slightly tall crown (five uneven lobes,
+// so it reads as foliage rather than a ball) on a trunk with one branch,
+// with a shaded underside and a sunlit top-left lobe. Base centre at (x, 0).
+function Broadleaf({ x, h }: { x: number; h: number }) {
+  const s = h / 26;
+  const p = (dx: number, dy: number) => `${r1(x + dx * s)} ${r1(dy * s)}`;
+  return (
+    <g>
+      <path d={`M${p(-1.3, 0)} L${p(-1, -11)} L${p(-4, -15)} L${p(-3, -15.6)} L${p(0, -12.5)} L${p(1, -13)} L${p(1.4, 0)} Z`} fill={TRUNK} />
+      <path
+        d={`M${p(-9, -12)} C${p(-13, -14)} ${p(-12, -20)} ${p(-8, -21)} C${p(-9, -27)} ${p(-3, -29)} ${p(0, -26)} C${p(3, -30)} ${p(9, -27)} ${p(8, -22)} C${p(12, -20)} ${p(12, -13)} ${p(8, -12)} C${p(5, -9)} ${p(-5, -9.5)} ${p(-9, -12)} Z`}
+        fill={LEAF_MID}
+      />
+      <path d={`M${p(-9, -12)} C${p(-5, -9.5)} ${p(5, -9)} ${p(8, -12)} C${p(6, -14.5)} ${p(-5, -15)} ${p(-9, -12)} Z`} fill={LEAF_DARK} />
+      <path d={`M${p(-7, -19)} C${p(-8, -24)} ${p(-3, -26.5)} ${p(-0.5, -24)} C${p(-1, -21)} ${p(-4, -18.5)} ${p(-7, -19)} Z`} fill={LEAF_LIGHT} />
+    </g>
+  );
+}
+
+// A small grove: conifers and a broadleaf mixed, in one of three layouts so
+// neighbouring groves don't repeat. Footprint ≈ x -22…25, y -30…3.
+export function TreeCluster({ variant = 0 }: { variant?: number }) {
+  const layouts = [
+    [<Conifer key="a" x={-12} h={21} />, <Conifer key="b" x={2} h={29} />, <Broadleaf key="c" x={15} h={22} />],
+    [<Broadleaf key="a" x={-11} h={24} />, <Conifer key="b" x={4} h={27} />, <Conifer key="c" x={15} h={19} />],
+    [<Conifer key="a" x={-13} h={25} />, <Broadleaf key="b" x={1} h={26} />, <Conifer key="c" x={14} h={21} />],
+  ];
+  return (
+    <g>
+      <ellipse cx="1" cy="1" rx="22" ry="3" fill="#178A86" opacity="0.22" />
+      {layouts[variant % layouts.length]}
+    </g>
+  );
 }
 
 export function Mountain() {
   return (
     <g>
-      <path d="M-34 0 L-6 -46 L20 0 Z" fill="var(--color-brand-700)" />
-      <path d="M-6 -46 L20 0 H2 Z" fill="var(--color-brand-800)" opacity="0.6" />
+      <path d="M-34 0 L-6 -46 L20 0 Z" fill="#3E9C7A" />
+      <path d="M-6 -46 L20 0 H2 Z" fill="#226B57" opacity="0.5" />
       <path d="M-6 -46 L-14 -33 L-9 -36 L-5 -31 L-1 -36 L2 -34 Z" fill="#FFFFFF" />
-      <path d="M8 0 L26 -28 L44 0 Z" fill="var(--color-brand-600)" />
+      <path d="M8 0 L26 -28 L44 0 Z" fill="#58B890" />
       <path d="M26 -28 L20 -19 L24 -21 L28 -18 L31 -21 Z" fill="#FFFFFF" />
     </g>
   );
