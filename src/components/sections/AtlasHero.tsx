@@ -93,7 +93,7 @@ function placeOnLand(list: Decor[], local: Box, taken: Box[]): Decor[] {
   return placed;
 }
 const TAKEN: Box[] = [...FLAG_BOXES];
-const MOUNTAINS = placeOnLand([[-114, 44, 1], [84, 32, 1.2], [10, 46, 0.8], [46, 40, 0.8], [100, 45, 0.9]], [-34, -46, 44, 0], TAKEN);
+const MOUNTAINS = placeOnLand([[-114, 44, 1], [84, 32, 1.2], [10, 46, 0.8], [46, 40, 0.8], [100, 45, 0.9]], [-38, -46, 48, 1], TAKEN);
 const PYRAMIDS = placeOnLand([[30, 27, 1]], [-26, -30, 36, 0], TAKEN);
 const TREES = placeOnLand(
   [[-112, 56, 1], [-96, 52, 1.1], [-80, 50, 0.9], [-125, 62, 0.9], [18, 58, 1], [32, 55, 0.9], [60, 60, 1], [95, 62, 1.1], [112, 56, 0.9], [132, 54, 1]],
@@ -143,7 +143,7 @@ function MapStrip({ offset }: { offset: number }) {
       ))}
       {MOUNTAINS.map((d, i) => (
         <g key={`m${i}`} transform={at(d)}>
-          <Mountain />
+          <Mountain variant={i} />
         </g>
       ))}
       {TREES.map((d, i) => (

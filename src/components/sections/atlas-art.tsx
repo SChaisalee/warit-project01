@@ -126,13 +126,15 @@ function Broadleaf({ x, h }: { x: number; h: number }) {
   );
 }
 
-// A small grove: conifers and a broadleaf mixed, in one of three layouts so
-// neighbouring groves don't repeat. Footprint ≈ x -22…25, y -30…3.
+// A small grove: conifers and broadleafs mixed, in one of five layouts so
+// groves across the map don't read as copies. Footprint ≈ x -22…25, y -30…3.
 export function TreeCluster({ variant = 0 }: { variant?: number }) {
   const layouts = [
     [<Conifer key="a" x={-12} h={21} />, <Conifer key="b" x={2} h={29} />, <Broadleaf key="c" x={15} h={22} />],
     [<Broadleaf key="a" x={-11} h={24} />, <Conifer key="b" x={4} h={27} />, <Conifer key="c" x={15} h={19} />],
     [<Conifer key="a" x={-13} h={25} />, <Broadleaf key="b" x={1} h={26} />, <Conifer key="c" x={14} h={21} />],
+    [<Conifer key="a" x={-8} h={28} />, <Broadleaf key="b" x={10} h={25} />],
+    [<Conifer key="a" x={-15} h={18} />, <Conifer key="b" x={-4} h={24} />, <Broadleaf key="c" x={8} h={20} />, <Conifer key="d" x={18} h={17} />],
   ];
   return (
     <g>
@@ -142,14 +144,82 @@ export function TreeCluster({ variant = 0 }: { variant?: number }) {
   );
 }
 
-export function Mountain() {
+// One mountain peak, apex (ax, ay) on a base from lx to rx at y = 0. Slopes
+// curve in (steeper near the summit); a curved ridge splits a sunlit left
+// face from a shaded right face. Peaks behind others are a paler green.
+// Only peaks tall enough to reach the snow line get a cap, which ends in soft
+// uneven drips with its right half in shade.
+type PeakSpec = { ax: number; ay: number; lx: number; rx: number; back?: boolean };
+function Peak({ ax, ay, lx, rx, back = false }: PeakSpec) {
+  const h = -ay;
+  const leftCtl = `${r1((lx + ax) / 2 + (ax - lx) * 0.15)} ${r1(ay * 0.33)}`;
+  const rightCtl = `${r1((ax + rx) / 2 - (rx - ax) * 0.15)} ${r1(ay * 0.43)}`;
+  const ridgeX = r1(ax + (rx - ax) * 0.27);
+  const ridgeCtl = `${r1(ax + (rx - ax) * 0.17)} ${r1(ay * 0.48)}`;
+
+  let snow = null;
+  if (h >= 26) {
+    const yb = ay + h * 0.28;
+    const xl = ax + (lx - ax) * 0.25;
+    const xr = ax + (rx - ax) * 0.25;
+    const w = (xr - xl) / 3;
+    let cap = `M${ax} ${ay} L${r1(xl)} ${r1(yb)}`;
+    for (let k = 0; k < 3; k++) {
+      const x0 = xl + w * k;
+      cap += ` Q${r1(x0 + w / 2)} ${r1(yb + (k === 1 ? 1.8 : 3.4))} ${r1(x0 + w)} ${r1(k === 2 ? yb : yb - 0.8)}`;
+    }
+    const sx = ax + (rx - ax) * 0.09;
+    snow = (
+      <>
+        <path d={cap + " Z"} fill="#FFFFFF" />
+        <path d={`M${ax} ${ay} L${r1(xr)} ${r1(yb)} Q${r1((xr + sx) / 2)} ${r1(yb + 2.4)} ${r1(sx)} ${r1(yb + 0.6)} Z`} fill="#D6EBF3" />
+      </>
+    );
+  }
   return (
     <g>
-      <path d="M-34 0 L-6 -46 L20 0 Z" fill="#3E9C7A" />
-      <path d="M-6 -46 L20 0 H2 Z" fill="#226B57" opacity="0.5" />
-      <path d="M-6 -46 L-14 -33 L-9 -36 L-5 -31 L-1 -36 L2 -34 Z" fill="#FFFFFF" />
-      <path d="M8 0 L26 -28 L44 0 Z" fill="#58B890" />
-      <path d="M26 -28 L20 -19 L24 -21 L28 -18 L31 -21 Z" fill="#FFFFFF" />
+      <path d={`M${lx} 0 Q${leftCtl} ${ax} ${ay} Q${rightCtl} ${rx} 0 Z`} fill={back ? "#6CC49A" : "#58B890"} />
+      <path d={`M${ax} ${ay} Q${rightCtl} ${rx} 0 H${ridgeX} Q${ridgeCtl} ${ax} ${ay} Z`} fill={back ? "#45A27E" : "#348A6B"} />
+      {snow}
+    </g>
+  );
+}
+
+// Four mountain shapes (twin peaks, a tall peak with a bare shoulder, a
+// three-peak ridge, a broad low massif), each with grassy foothills blending
+// the base into the land. The sunlit side stays on the left in every one, so
+// variety never fights the lighting. Footprint ≈ x -38…48, y -46…1.
+const MOUNTAIN_SHAPES: { peaks: PeakSpec[]; hills: string }[] = [
+  {
+    peaks: [{ ax: 26, ay: -30, lx: 6, rx: 44, back: true }, { ax: -6, ay: -46, lx: -34, rx: 20 }],
+    hills: "M-38 1 Q-27 -7 -15 -2.5 Q-3 -8 9 -2.5 Q23 -7.5 34 -2.5 Q42 -6 48 1 Z",
+  },
+  {
+    peaks: [{ ax: -18, ay: -24, lx: -38, rx: 4, back: true }, { ax: 6, ay: -46, lx: -26, rx: 40 }],
+    hills: "M-38 1 Q-30 -5 -20 -3 Q-8 -9 4 -3 Q16 -6 28 -3.5 Q40 -8 48 1 Z",
+  },
+  {
+    peaks: [
+      { ax: -20, ay: -32, lx: -38, rx: -2, back: true },
+      { ax: 26, ay: -28, lx: 4, rx: 48, back: true },
+      { ax: 4, ay: -40, lx: -22, rx: 30 },
+    ],
+    hills: "M-38 1 Q-27 -7 -15 -2.5 Q-3 -8 9 -2.5 Q23 -7.5 34 -2.5 Q42 -6 48 1 Z",
+  },
+  {
+    peaks: [{ ax: 32, ay: -20, lx: 16, rx: 48, back: true }, { ax: 2, ay: -34, lx: -36, rx: 40 }],
+    hills: "M-38 1 Q-30 -5 -20 -3 Q-8 -9 4 -3 Q16 -6 28 -3.5 Q40 -8 48 1 Z",
+  },
+];
+export function Mountain({ variant = 0 }: { variant?: number }) {
+  const { peaks, hills } = MOUNTAIN_SHAPES[variant % MOUNTAIN_SHAPES.length];
+  return (
+    <g>
+      <ellipse cx="4" cy="1" rx="40" ry="3" fill="#178A86" opacity="0.2" />
+      {peaks.map((p, i) => (
+        <Peak key={i} {...p} />
+      ))}
+      <path d={hills} fill="#63CF8B" />
     </g>
   );
 }
