@@ -24,7 +24,7 @@ import {
   ImageIcon,
 } from "lucide-react";
 import { ShippingForm } from "@/components/checkout/ShippingForm";
-import { EMPTY_SHIPPING, type ShippingField } from "@/lib/shipping";
+import { normalizeShipping, type ShippingField } from "@/lib/shipping";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -646,7 +646,7 @@ function ShippingRow({
   const [saving, setSaving] = useState<"status" | "tracking" | "address" | "photo" | null>(null);
   const [copied, setCopied] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<ShippingAddress>({ ...EMPTY_SHIPPING, ...row.shipping_address });
+  const [draft, setDraft] = useState<ShippingAddress>(normalizeShipping(row.shipping_address));
   const [draftErrors, setDraftErrors] = useState<Partial<Record<ShippingField, string>>>({});
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const canEditAddress = ["pending", "packing", "returned"].includes(row.shipping_status ?? "");
@@ -924,7 +924,7 @@ function ShippingRow({
               variant="outline"
               onClick={() => {
                 setEditing(false);
-                setDraft({ ...EMPTY_SHIPPING, ...row.shipping_address });
+                setDraft(normalizeShipping(row.shipping_address));
                 setDraftErrors({});
               }}
               disabled={saving === "address"}

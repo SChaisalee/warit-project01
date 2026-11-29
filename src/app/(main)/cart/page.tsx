@@ -30,6 +30,7 @@ import { normalizeCourseColor } from "@/lib/courses-db";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import {
   EMPTY_SHIPPING,
+  normalizeShipping,
   validateShipping,
   type ShippingAddress,
   type ShippingField,
@@ -82,7 +83,7 @@ export default function CartPage() {
       setPrefilled(true);
       if (data?.address) {
         setShipping((cur) =>
-          Object.values(cur).some(Boolean) ? cur : { ...EMPTY_SHIPPING, ...(data.address as ShippingAddress) }
+          Object.values(cur).some(Boolean) ? cur : normalizeShipping(data.address as Partial<ShippingAddress>)
         );
       }
     })();

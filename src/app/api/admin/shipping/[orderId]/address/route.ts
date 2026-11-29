@@ -6,7 +6,7 @@
 // with the fields that changed and their previous values. Admin only.
 import { NextResponse } from "next/server";
 import { requireAdmin, UUID_RE } from "@/lib/admin-route";
-import { validateShipping, type ShippingAddress } from "@/lib/shipping";
+import { normalizeShipping, validateShipping, type ShippingAddress } from "@/lib/shipping";
 import { logAdminAction } from "@/lib/admin-audit";
 
 export const runtime = "nodejs";
@@ -50,7 +50,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ orderId:
     );
   }
 
-  const before = order.shipping_address as ShippingAddress;
+  const before = normalizeShipping(order.shipping_address as Partial<ShippingAddress>);
   const after = checked.value;
   const changed = (Object.keys(after) as (keyof ShippingAddress)[]).filter((k) => (before[k] ?? "") !== after[k]);
   if (changed.length === 0) return NextResponse.json({ ok: true, changed: [], trackingCleared: null });

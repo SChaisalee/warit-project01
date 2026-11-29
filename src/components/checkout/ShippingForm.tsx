@@ -14,8 +14,9 @@ type FieldSpec = {
 };
 
 const FIELDS: FieldSpec[] = [
-  { field: "recipient_name", autoComplete: "name", placeholder: "ชื่อ-นามสกุล" },
-  { field: "phone", autoComplete: "tel", inputMode: "tel", placeholder: "08X-XXX-XXXX" },
+  { field: "first_name", autoComplete: "given-name", placeholder: "ชื่อ" },
+  { field: "last_name", autoComplete: "family-name", placeholder: "นามสกุล" },
+  { field: "phone", autoComplete: "tel", inputMode: "tel", placeholder: "08X-XXX-XXXX", wide: true },
   { field: "address_line", autoComplete: "address-line1", placeholder: "เช่น 99/1 หมู่ 2 หมู่บ้านสุขใจ", wide: true },
   { field: "street", autoComplete: "address-line2", placeholder: "เช่น ซอยลาดพร้าว 1 ถนนลาดพร้าว", wide: true, optional: true },
   { field: "subdistrict", autoComplete: "address-level3" },

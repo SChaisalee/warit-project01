@@ -1,9 +1,16 @@
 // Shipping address for book orders. Shared by the checkout form (client) and
 // /api/checkout (server) so both enforce exactly the same rules; the server
 // result is the one that counts.
+//
+// The form asks for first name and last name separately; recipient_name
+// ("first last") is derived from them and is what receipts, admin pages, CSV
+// and the Flash file use. Addresses saved before the split only have
+// recipient_name — normalizeShipping() splits those for the form.
 
 export type ShippingAddress = {
-  recipient_name: string;
+  first_name: string;
+  last_name: string;
+  recipient_name: string; // derived: `${first_name} ${last_name}`
   phone: string;
   address_line: string; // บ้านเลขที่ / อาคาร / หมู่บ้าน
   street: string; // ถนน / ซอย (optional)
@@ -17,6 +24,8 @@ export type ShippingAddress = {
 export type ShippingField = keyof ShippingAddress;
 
 export const EMPTY_SHIPPING: ShippingAddress = {
+  first_name: "",
+  last_name: "",
   recipient_name: "",
   phone: "",
   address_line: "",
@@ -28,8 +37,24 @@ export const EMPTY_SHIPPING: ShippingAddress = {
   note: "",
 };
 
+// Fields the person types (recipient_name is computed, never typed).
+const INPUT_FIELDS: Exclude<ShippingField, "recipient_name">[] = [
+  "first_name",
+  "last_name",
+  "phone",
+  "address_line",
+  "street",
+  "subdistrict",
+  "district",
+  "province",
+  "postal_code",
+  "note",
+];
+
 const MAX_LEN: Record<ShippingField, number> = {
-  recipient_name: 100,
+  first_name: 60,
+  last_name: 60,
+  recipient_name: 121,
   phone: 20,
   address_line: 200,
   street: 150,
@@ -43,7 +68,9 @@ const MAX_LEN: Record<ShippingField, number> = {
 const OPTIONAL = new Set<ShippingField>(["street", "note"]);
 
 export const SHIPPING_LABELS: Record<ShippingField, string> = {
-  recipient_name: "ชื่อผู้รับ",
+  first_name: "ชื่อผู้รับ",
+  last_name: "นามสกุลผู้รับ",
+  recipient_name: "ชื่อ-นามสกุลผู้รับ",
   phone: "เบอร์โทรศัพท์",
   address_line: "บ้านเลขที่ / อาคาร / หมู่บ้าน",
   street: "ถนน / ซอย",
@@ -54,6 +81,18 @@ export const SHIPPING_LABELS: Record<ShippingField, string> = {
   note: "รายละเอียดเพิ่มเติมสำหรับการจัดส่ง",
 };
 
+// Fills first/last name from an older address that only has recipient_name
+// (first word = first name, the rest = last name), and any missing keys.
+export function normalizeShipping(input: Partial<ShippingAddress> | null | undefined): ShippingAddress {
+  const a = { ...EMPTY_SHIPPING, ...(input ?? {}) };
+  if (!a.first_name && !a.last_name && a.recipient_name) {
+    const [first, ...rest] = a.recipient_name.trim().split(/\s+/);
+    a.first_name = first ?? "";
+    a.last_name = rest.join(" ");
+  }
+  return a;
+}
+
 export type ShippingValidation =
   | { ok: true; value: ShippingAddress }
   | { ok: false; errors: Partial<Record<ShippingField, string>> };
@@ -62,11 +101,13 @@ export type ShippingValidation =
 // required fields, lengths, a Thai phone number (0 + 8–9 digits) and a
 // 5-digit postal code. Unknown keys in the input are dropped.
 export function validateShipping(input: unknown): ShippingValidation {
-  const raw = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const raw = normalizeShipping(
+    (input && typeof input === "object" ? input : {}) as Partial<ShippingAddress>
+  ) as unknown as Record<string, unknown>;
   const value = { ...EMPTY_SHIPPING };
   const errors: Partial<Record<ShippingField, string>> = {};
 
-  for (const field of Object.keys(EMPTY_SHIPPING) as ShippingField[]) {
+  for (const field of INPUT_FIELDS) {
     const v = raw[field];
     const text = typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "";
     value[field] = text;
@@ -76,6 +117,7 @@ export function validateShipping(input: unknown): ShippingValidation {
       errors[field] = `${SHIPPING_LABELS[field]}ยาวเกิน ${MAX_LEN[field]} ตัวอักษร`;
     }
   }
+  value.recipient_name = [value.first_name, value.last_name].filter(Boolean).join(" ");
 
   value.phone = value.phone.replace(/[\s-]/g, "");
   if (value.phone && !errors.phone && !/^0\d{8,9}$/.test(value.phone)) {

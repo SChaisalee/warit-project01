@@ -12,6 +12,7 @@ import type { CartItem } from "@/lib/cart-store";
 import type { CourseBook } from "@/lib/books";
 import {
   EMPTY_SHIPPING,
+  normalizeShipping,
   validateShipping,
   type ShippingAddress,
   type ShippingField,
@@ -71,7 +72,7 @@ export function BuyFlowDialog({
         .maybeSingle();
       if (!active || !data?.address) return;
       setShipping((cur) =>
-        Object.values(cur).some(Boolean) ? cur : { ...EMPTY_SHIPPING, ...(data.address as ShippingAddress) }
+        Object.values(cur).some(Boolean) ? cur : normalizeShipping(data.address as Partial<ShippingAddress>)
       );
     })();
     return () => {

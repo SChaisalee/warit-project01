@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { formatAddress, validateShipping } from "./shipping";
+import { formatAddress, normalizeShipping, validateShipping } from "./shipping";
 
 const good = {
-  recipient_name: "  สมชาย  ใจดี ",
+  first_name: "  สมชาย ",
+  last_name: " ใจดี ",
   phone: "081-234-5678",
   address_line: "99/1 หมู่บ้านสุขใจ",
   street: "",
@@ -18,6 +19,8 @@ describe("validateShipping", () => {
     const r = validateShipping(good);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
+    expect(r.value.first_name).toBe("สมชาย");
+    expect(r.value.last_name).toBe("ใจดี");
     expect(r.value.recipient_name).toBe("สมชาย ใจดี");
     expect(r.value.phone).toBe("0812345678");
   });
@@ -27,8 +30,30 @@ describe("validateShipping", () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(Object.keys(r.errors).sort()).toEqual(
-      ["address_line", "district", "phone", "postal_code", "province", "recipient_name", "subdistrict"].sort()
+      ["address_line", "district", "first_name", "last_name", "phone", "postal_code", "province", "subdistrict"].sort()
     );
+  });
+
+  it("requires a last name", () => {
+    const r = validateShipping({ ...good, last_name: " " });
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(Object.keys(r.errors)).toEqual(["last_name"]);
+  });
+
+  it("never trusts a recipient_name sent alongside first/last name", () => {
+    const r = validateShipping({ ...good, recipient_name: "คนอื่น" });
+    expect(r.ok && r.value.recipient_name).toBe("สมชาย ใจดี");
+  });
+
+  it("accepts an address saved before the name split", () => {
+    const { first_name: _f, last_name: _l, ...old } = good;
+    void _f;
+    void _l;
+    const r = validateShipping({ ...old, recipient_name: "สมหญิง  รักเรียน ดีมาก" });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect([r.value.first_name, r.value.last_name]).toEqual(["สมหญิง", "รักเรียน ดีมาก"]);
   });
 
   it("rejects a malformed phone number and postal code", () => {
@@ -49,6 +74,17 @@ describe("validateShipping", () => {
   it("ignores non-string values", () => {
     const r = validateShipping({ ...good, province: { $gt: "" } });
     expect(r.ok).toBe(false);
+  });
+});
+
+describe("normalizeShipping", () => {
+  it("splits an old recipient_name and keeps explicit first/last names", () => {
+    expect(normalizeShipping({ recipient_name: "คุณ ก ข" })).toMatchObject({ first_name: "คุณ", last_name: "ก ข" });
+    expect(normalizeShipping({ recipient_name: "x y", first_name: "a", last_name: "b" })).toMatchObject({
+      first_name: "a",
+      last_name: "b",
+    });
+    expect(normalizeShipping(null).first_name).toBe("");
   });
 });
 
