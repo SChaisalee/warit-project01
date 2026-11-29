@@ -19,8 +19,6 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
-import { useCoins } from "@/lib/use-coins";
-import { CoinBadge } from "@/components/coins/Coin";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
@@ -34,7 +32,6 @@ type Entitlement = {
 export default function MyCoursesPage() {
   const router = useRouter();
   const { user, loading: userLoading } = useUser();
-  const { balance: coins } = useCoins();
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -165,7 +162,7 @@ export default function MyCoursesPage() {
       </div>
 
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
-        <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
+        <div className="mb-10">
           <div className="max-w-3xl">
             <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
               คอร์สของฉัน
@@ -178,7 +175,6 @@ export default function MyCoursesPage() {
               ทบทวนซ้ำได้ไม่จำกัด
             </p>
           </div>
-          <CoinBadge balance={coins} />
         </div>
 
         {loadError ? (
