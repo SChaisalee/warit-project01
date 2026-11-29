@@ -19,6 +19,10 @@ export type ShippingOrder = {
   shipping_updated_at: string | null;
   tracking_number: string | null;
   shipping_carrier: string | null;
+  previous_tracking_numbers: string[];
+  delivery_photo_path: string | null;
+  delivery_confirmed_at: string | null;
+  address_edited_at: string | null;
   order_items: {
     course_id: number;
     course_title: string;
@@ -55,7 +59,7 @@ export async function listShippingOrders(
   let q = admin
     .from("orders")
     .select(
-      "id, user_id, created_at, paid_at, total_amount, shipping_address, shipping_status, shipping_updated_at, tracking_number, shipping_carrier, order_items(course_id, course_title, price, book_title, book_price, book_qty)",
+      "id, user_id, created_at, paid_at, total_amount, shipping_address, shipping_status, shipping_updated_at, tracking_number, shipping_carrier, previous_tracking_numbers, delivery_photo_path, delivery_confirmed_at, address_edited_at, order_items(course_id, course_title, price, book_title, book_price, book_qty)",
       { count: "exact" }
     )
     .eq("status", "paid")

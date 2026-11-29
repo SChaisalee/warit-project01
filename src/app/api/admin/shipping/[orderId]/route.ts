@@ -14,6 +14,7 @@ const ERRORS: Record<string, [number, string]> = {
   order_not_paid: [400, "คำสั่งซื้อนี้ยังไม่ได้ชำระเงิน"],
   invalid_status: [400, "สถานะไม่ถูกต้อง"],
   tracking_required: [400, "ต้องมีเลขพัสดุก่อนเปลี่ยนเป็น “จัดส่ง”"],
+  not_shipped: [400, "ตั้งเป็น “ตีกลับ” ได้เฉพาะพัสดุที่จัดส่งแล้ว"],
 };
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ orderId: string }> }) {

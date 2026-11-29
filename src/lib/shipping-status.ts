@@ -2,8 +2,10 @@
 // admin pages and API routes can share the labels.
 //
 // pending "รอจัดของ" → packing "จัดของ" → shipping "จัดส่ง" (needs a tracking
-// number) → delivered "สำเร็จ". cancelled is kept for exceptions.
-export const SHIPPING_STATUSES = ["pending", "packing", "shipping", "delivered", "cancelled"] as const;
+// number) → delivered "สำเร็จ" (the student confirms with a photo).
+// returned "ตีกลับ": the carrier could not deliver → re-send (back to packing)
+// or cancel. cancelled is kept for exceptions.
+export const SHIPPING_STATUSES = ["pending", "packing", "shipping", "delivered", "returned", "cancelled"] as const;
 export type ShippingStatus = (typeof SHIPPING_STATUSES)[number];
 
 export const SHIPPING_STATUS_LABEL: Record<ShippingStatus, string> = {
@@ -11,6 +13,7 @@ export const SHIPPING_STATUS_LABEL: Record<ShippingStatus, string> = {
   packing: "จัดของ",
   shipping: "จัดส่ง",
   delivered: "สำเร็จ",
+  returned: "ตีกลับ",
   cancelled: "ยกเลิกการจัดส่ง",
 };
 
@@ -19,6 +22,7 @@ export const SHIPPING_STATUS_STYLE: Record<ShippingStatus, string> = {
   packing: "bg-violet-50 text-violet-800 border-violet-200",
   shipping: "bg-sky-50 text-sky-800 border-sky-200",
   delivered: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  returned: "bg-red-50 text-red-700 border-red-200",
   cancelled: "bg-slate-100 text-slate-700 border-slate-200",
 };
 

@@ -27,6 +27,7 @@ import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
 import { useCart } from "@/lib/cart-store";
 import { DeliveryProgress } from "@/components/checkout/DeliveryProgress";
+import { ConfirmDeliveryButton } from "@/components/checkout/ConfirmDeliveryButton";
 
 type OrderRow = {
   id: string;
@@ -555,12 +556,14 @@ function Step({
 }
 
 function SuccessState({
-  order,
+  order: initialOrder,
   items,
 }: {
   order: OrderRow;
   items: OrderItemRow[];
 }) {
+  // Local copy so a delivery confirmation updates the steps in place.
+  const [order, setOrder] = useState<OrderRow>(initialOrder);
   return (
     <div className="bg-gradient-to-b from-emerald-50/50 to-transparent min-h-[calc(100vh-4rem)]">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
@@ -628,6 +631,12 @@ function SuccessState({
               <div className="mb-6">
                 <div className="mb-3 rounded-2xl border border-brand-100 bg-brand-50/40 p-4">
                   <DeliveryProgress status={order.shipping_status} trackingNumber={order.tracking_number} />
+                  {order.shipping_status === "shipping" && (
+                    <ConfirmDeliveryButton
+                      orderId={order.id}
+                      onConfirmed={() => setOrder((o) => ({ ...o, shipping_status: "delivered" }))}
+                    />
+                  )}
                 </div>
                 <DeliveryAddress address={order.shipping_address} />
               </div>

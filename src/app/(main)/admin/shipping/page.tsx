@@ -18,7 +18,13 @@ import {
   Truck,
   Upload,
   X,
+  Undo2,
+  RotateCcw,
+  Pencil,
+  ImageIcon,
 } from "lucide-react";
+import { ShippingForm } from "@/components/checkout/ShippingForm";
+import { EMPTY_SHIPPING, type ShippingField } from "@/lib/shipping";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -49,6 +55,10 @@ type Row = {
   shipping_status: ShippingStatus | null;
   shipping_updated_at: string | null;
   tracking_number: string | null;
+  previous_tracking_numbers: string[];
+  delivery_photo_path: string | null;
+  delivery_confirmed_at: string | null;
+  address_edited_at: string | null;
   order_items: { course_id: number; course_title: string; book_title: string | null; book_qty: number }[];
   customer: { full_name: string | null; email: string | null } | null;
   history: { from_status: string | null; to_status: ShippingStatus; note: string | null; created_at: string }[];
@@ -62,7 +72,7 @@ type ListResponse = {
 type ImportPreview = { results: MatchResult[]; summary: Partial<Record<MatchStatus, number>>; fileName: string };
 type Tone = "success" | "error";
 
-const TABS: (ShippingStatus | "")[] = ["pending", "packing", "shipping", "delivered", "cancelled", ""];
+const TABS: (ShippingStatus | "")[] = ["pending", "packing", "shipping", "delivered", "returned", "cancelled", ""];
 
 export default function AdminShippingPage() {
   const [status, setStatus] = useState<ShippingStatus | "">("pending");
@@ -141,6 +151,29 @@ export default function AdminShippingPage() {
         const why = [...new Set(res.failed.map((f) => f.reason))].join(", ");
         notify(`${msg} · ไม่สำเร็จ ${res.failed.length} รายการ (${why})`, res.ok ? "success" : "error");
       } else notify(msg);
+      setSelected(new Set());
+      refresh();
+    } catch (e) {
+      notify((e as Error).message || "บันทึกไม่สำเร็จ", "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const resend = async () => {
+    setBusy("resend");
+    try {
+      const res = await adminJson<{ ok: number; failed: { reason: string }[] }>("/api/admin/shipping/resend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: selectedIds }),
+      });
+      notify(
+        res.failed.length
+          ? `ส่งใหม่ ${res.ok} รายการ · ไม่สำเร็จ ${res.failed.length}`
+          : `ย้ายกลับไป “จัดของ” ${res.ok} รายการ — ส่งไฟล์ให้ Flash ใหม่เพื่อรับเลขพัสดุใหม่`,
+        res.ok ? "success" : "error"
+      );
       setSelected(new Set());
       refresh();
     } catch (e) {
@@ -277,6 +310,8 @@ export default function AdminShippingPage() {
         onShipSelected={() => bulkStatus("shipping", { ids: selectedIds })}
         onShipAll={() => bulkStatus("shipping", { scope: "packing_with_tracking" })}
         onDeliverSelected={() => bulkStatus("delivered", { ids: selectedIds })}
+        onReturnSelected={() => bulkStatus("returned", { ids: selectedIds })}
+        onResend={resend}
       />
       <input
         ref={fileRef}
@@ -382,6 +417,8 @@ function StepPanel({
   onShipSelected,
   onShipAll,
   onDeliverSelected,
+  onReturnSelected,
+  onResend,
 }: {
   status: ShippingStatus | "";
   selectedCount: number;
@@ -394,6 +431,8 @@ function StepPanel({
   onShipSelected: () => void;
   onShipAll: () => void;
   onDeliverSelected: () => void;
+  onReturnSelected: () => void;
+  onResend: () => void;
 }) {
   const spin = (key: string, Icon: React.ComponentType<{ className?: string }>) =>
     busy === key ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Icon className="mr-1.5 h-4 w-4" />;
@@ -444,10 +483,32 @@ function StepPanel({
   }
   if (status === "shipping") {
     return (
-      <div className="mb-4"><Panel icon={PackageCheck} title="กำลังจัดส่ง" text="เมื่อนักเรียนได้รับหนังสือแล้ว เลือกรายการแล้วกด “สำเร็จ”">
-        <Button onClick={onDeliverSelected} disabled={selectedCount === 0 || busy !== null} className={primary}>
+      <div className="mb-4"><Panel
+        icon={PackageCheck}
+        title="กำลังจัดส่ง"
+        text="เมื่อนักเรียนได้รับหนังสือและถ่ายรูปยืนยันในเว็บ สถานะจะเปลี่ยนเป็น “สำเร็จ” เอง · ถ้า Flash ส่งไม่สำเร็จ เลือกรายการแล้วกด “ตีกลับ”"
+      >
+        <Button variant="outline" onClick={onReturnSelected} disabled={selectedCount === 0 || busy !== null} className="h-10 border-red-200 text-red-700 hover:bg-red-50">
+          {spin("status-returned", Undo2)}
+          ตีกลับ ({selectedCount})
+        </Button>
+        <Button variant="outline" onClick={onDeliverSelected} disabled={selectedCount === 0 || busy !== null} className={outline}>
           {spin("status-delivered", CheckCircle2)}
-          สำเร็จ ({selectedCount})
+          สำเร็จโดยไม่มีรูป ({selectedCount})
+        </Button>
+      </Panel></div>
+    );
+  }
+  if (status === "returned") {
+    return (
+      <div className="mb-4"><Panel
+        icon={Undo2}
+        title="พัสดุตีกลับ"
+        text="แก้ที่อยู่ในรายการก่อนถ้าที่อยู่ผิด แล้วกด “ส่งใหม่” — รายการจะกลับไปขั้น “จัดของ” เพื่อส่งไฟล์ให้ Flash และรับเลขพัสดุใหม่ (เลขเดิมเก็บไว้ในประวัติ)"
+      >
+        <Button onClick={onResend} disabled={selectedCount === 0 || busy !== null} className={primary}>
+          {spin("resend", RotateCcw)}
+          ส่งใหม่ ({selectedCount})
         </Button>
       </Panel></div>
     );
@@ -582,9 +643,56 @@ function ShippingRow({
   const [next, setNext] = useState<ShippingStatus>(row.shipping_status ?? "pending");
   const [note, setNote] = useState("");
   const [tracking, setTracking] = useState(row.tracking_number ?? "");
-  const [saving, setSaving] = useState<"status" | "tracking" | null>(null);
+  const [saving, setSaving] = useState<"status" | "tracking" | "address" | "photo" | null>(null);
   const [copied, setCopied] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<ShippingAddress>({ ...EMPTY_SHIPPING, ...row.shipping_address });
+  const [draftErrors, setDraftErrors] = useState<Partial<Record<ShippingField, string>>>({});
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const canEditAddress = ["pending", "packing", "returned"].includes(row.shipping_status ?? "");
   const a = row.shipping_address;
+
+  const saveAddress = async () => {
+    setSaving("address");
+    setDraftErrors({});
+    try {
+      const res = await adminJson<{ changed: string[]; trackingCleared: string | null }>(
+        `/api/admin/shipping/${row.id}/address`,
+        { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ address: draft }) }
+      );
+      setEditing(false);
+      onDone(
+        res.changed.length === 0
+          ? "ที่อยู่ไม่ได้เปลี่ยน"
+          : res.trackingCleared
+            ? `แก้ที่อยู่แล้ว · ลบเลขพัสดุเดิม ${res.trackingCleared} — อย่าลืมยกเลิกพัสดุเดิมใน Flash`
+            : "แก้ที่อยู่แล้ว",
+        true
+      );
+    } catch (e) {
+      const fields = (e as Error & { fields?: Partial<Record<ShippingField, string>> }).fields;
+      if (fields) setDraftErrors(fields);
+      onDone((e as Error).message || "บันทึกไม่สำเร็จ", false);
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const showPhoto = async () => {
+    if (photoUrl) {
+      setPhotoUrl(null);
+      return;
+    }
+    setSaving("photo");
+    try {
+      const res = await adminJson<{ url: string }>(`/api/admin/shipping/${row.id}/photo`);
+      setPhotoUrl(res.url);
+    } catch (e) {
+      onDone((e as Error).message || "เปิดรูปไม่สำเร็จ", false);
+    } finally {
+      setSaving(null);
+    }
+  };
   const books = row.order_items.filter((i) => i.book_qty > 0);
   const changed = next !== row.shipping_status;
   const canEditTracking = row.shipping_status === "pending" || row.shipping_status === "packing";
@@ -664,6 +772,9 @@ function ShippingRow({
           {formatAddress(a)}
         </p>
         {a.note && <p className="mt-1 text-xs text-slate-500">หมายเหตุ: {a.note}</p>}
+        {row.address_edited_at && (
+          <p className="mt-1 text-xs text-amber-700">แก้ที่อยู่โดยแอดมินเมื่อ {formatThaiDate(row.address_edited_at, true)}</p>
+        )}
         {row.customer && (
           <p className="mt-1 text-xs text-slate-500">
             ผู้สั่งซื้อ:{" "}
@@ -671,6 +782,16 @@ function ShippingRow({
               {row.customer.full_name || row.customer.email}
             </Link>
           </p>
+        )}
+        {canEditAddress && !editing && (
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="mt-2 inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+            แก้ที่อยู่
+          </button>
         )}
       </div>
       <div className="text-sm">
@@ -703,6 +824,28 @@ function ShippingRow({
             <span className="text-slate-500">ยังไม่มีเลขพัสดุ</span>
           )}
         </div>
+        {row.previous_tracking_numbers?.length > 0 && (
+          <p className="mt-1 text-xs text-slate-500">เลขเดิม: {row.previous_tracking_numbers.join(", ")}</p>
+        )}
+        {row.delivery_photo_path ? (
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={showPhoto}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50"
+            >
+              {saving === "photo" ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ImageIcon className="h-3.5 w-3.5" />}
+              {photoUrl ? "ซ่อนรูป" : "ดูรูปยืนยันรับของ"}
+              {row.delivery_confirmed_at && <span className="font-normal text-slate-500">· {formatThaiDate(row.delivery_confirmed_at, true)}</span>}
+            </button>
+            {photoUrl && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={photoUrl} alt="รูปที่นักเรียนถ่ายยืนยันรับหนังสือ" className="mt-2 max-h-64 rounded-xl border border-slate-200 object-contain" />
+            )}
+          </div>
+        ) : (
+          row.shipping_status === "shipping" && <p className="mt-1 text-xs text-slate-500">รอนักเรียนถ่ายรูปยืนยันรับของ</p>
+        )}
         {row.history.length > 0 && (
           <details className="mt-2 text-xs text-slate-600">
             <summary className="cursor-pointer text-brand-700">ประวัติสถานะ ({row.history.length})</summary>
@@ -768,6 +911,34 @@ function ShippingRow({
           บันทึกสถานะ
         </Button>
       </div>
+      {editing && (
+        <div className="rounded-2xl border border-brand-100 bg-brand-50/40 p-4 lg:col-span-4">
+          {row.tracking_number && (
+            <p className="mb-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              คำสั่งซื้อนี้มีเลขพัสดุ {row.tracking_number} แล้ว ถ้าแก้ที่อยู่ เลขนี้จะถูกลบ ต้องยกเลิกพัสดุเดิมใน Flash และส่งไฟล์ใหม่
+            </p>
+          )}
+          <ShippingForm value={draft} onChange={setDraft} errors={draftErrors} disabled={saving === "address"} />
+          <div className="mt-3 flex gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditing(false);
+                setDraft({ ...EMPTY_SHIPPING, ...row.shipping_address });
+                setDraftErrors({});
+              }}
+              disabled={saving === "address"}
+              className="h-10 border-slate-200 text-slate-700"
+            >
+              ยกเลิก
+            </Button>
+            <Button onClick={saveAddress} disabled={saving === "address"} className="h-10 bg-brand-700 text-white hover:bg-brand-800">
+              {saving === "address" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+              บันทึกที่อยู่
+            </Button>
+          </div>
+        </div>
+      )}
     </li>
   );
 }

@@ -6,6 +6,7 @@ import { BookOpen, ChevronRight } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { orderRef } from "@/lib/flash";
 import { DeliveryProgress } from "./DeliveryProgress";
+import { ConfirmDeliveryButton } from "./ConfirmDeliveryButton";
 
 type Delivery = {
   id: string;
@@ -20,6 +21,7 @@ type Delivery = {
 // for students who never ordered a book.
 export function MyBookDeliveries({ userId }: { userId: string }) {
   const [rows, setRows] = useState<Delivery[] | null>(null);
+  const [reload, setReload] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -37,7 +39,7 @@ export function MyBookDeliveries({ userId }: { userId: string }) {
     return () => {
       active = false;
     };
-  }, [userId]);
+  }, [userId, reload]);
 
   if (!rows || rows.length === 0) return null;
 
@@ -68,6 +70,9 @@ export function MyBookDeliveries({ userId }: { userId: string }) {
                 </Link>
               </div>
               <DeliveryProgress status={o.shipping_status} trackingNumber={o.tracking_number} />
+              {o.shipping_status === "shipping" && (
+                <ConfirmDeliveryButton orderId={o.id} onConfirmed={() => setReload((r) => r + 1)} />
+              )}
             </li>
           );
         })}
