@@ -7,13 +7,16 @@ export const SITE_URL =
 export const SITE_NAME = "Warit Biology";
 
 export const CONTACT = {
-  email: "",
+  email: "forwaritweb@gmail.com",
   phone: "",
-  location: "กรุงเทพมหานคร, ประเทศไทย",
+  location: "เชียงใหม่, ประเทศไทย",
+  lineId: "waritbiology",
 };
 
 export const SOCIAL = {
-  facebook: "",
-  instagram: "",
+  facebook: "https://www.facebook.com/p/WaritBiology-61591283116175/",
+  instagram: "https://www.instagram.com/waritbiology/",
   youtube: "",
+  // LINE add-friend link for the LINE ID above.
+  line: "https://line.me/ti/p/~waritbiology",
 };

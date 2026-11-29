@@ -3,15 +3,17 @@ import { GraduationCap, Mail, Phone, MapPin } from "lucide-react";
 import {
   FacebookIcon,
   InstagramIcon,
+  LineIcon,
   YoutubeIcon,
 } from "@/components/icons/SocialIcons";
 import { reviews } from "@/lib/data";
 import { CONTACT, SOCIAL } from "@/lib/site";
 
 const SOCIAL_LINKS = [
-  { Icon: FacebookIcon, label: "Facebook", href: SOCIAL.facebook },
-  { Icon: InstagramIcon, label: "Instagram", href: SOCIAL.instagram },
-  { Icon: YoutubeIcon, label: "YouTube", href: SOCIAL.youtube },
+  { Icon: FacebookIcon, label: "Facebook", handle: "waritbiology", href: SOCIAL.facebook },
+  { Icon: InstagramIcon, label: "Instagram", handle: "waritbiology", href: SOCIAL.instagram },
+  { Icon: LineIcon, label: "LINE", handle: CONTACT.lineId, href: SOCIAL.line },
+  { Icon: YoutubeIcon, label: "YouTube", handle: "", href: SOCIAL.youtube },
 ].filter((s) => s.href);
 
 export function Footer() {
@@ -34,16 +36,16 @@ export function Footer() {
             </p>
             {SOCIAL_LINKS.length > 0 && (
               <div className="flex gap-3 mt-5">
-                {SOCIAL_LINKS.map(({ Icon, label, href }) => (
+                {SOCIAL_LINKS.map(({ Icon, label, handle, href }) => (
                   <a
                     key={label}
                     href={href}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 hover:bg-gold-400 hover:text-brand-900 transition-colors"
-                    aria-label={label}
+                    aria-label={handle ? `${label} ${handle}` : label}
                   >
-                    <Icon className="h-4 w-4" />
+                    <Icon className={label === "LINE" ? "h-5 w-5" : "h-4 w-4"} />
                   </a>
                 ))}
               </div>
@@ -92,11 +94,19 @@ export function Footer() {
               {CONTACT.email && (
                 <li className="flex items-start gap-3">
                   <Mail className="h-4 w-4 mt-0.5 text-gold-400 flex-shrink-0" />
-                  <a href={`mailto:${CONTACT.email}`} className="hover:text-gold-300 transition-colors">
+                  <a href={`mailto:${CONTACT.email}`} className="break-all hover:text-gold-300 transition-colors">
                     {CONTACT.email}
                   </a>
                 </li>
               )}
+              {SOCIAL_LINKS.filter((s) => s.handle).map(({ Icon, label, handle, href }) => (
+                <li key={label} className="flex items-start gap-3">
+                  <Icon className="h-4 w-4 mt-0.5 text-gold-400 flex-shrink-0" />
+                  <a href={href} target="_blank" rel="noopener noreferrer" className="hover:text-gold-300 transition-colors">
+                    {label}: {handle}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>

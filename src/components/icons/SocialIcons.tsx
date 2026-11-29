@@ -18,6 +18,26 @@ export function InstagramIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
+// Generic chat bubble with "LINE" lettering (not the official logo artwork).
+// The letters are cut out of the bubble, so they show whatever is behind the
+// icon and stay readable on any background or hover colour.
+export function LineIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
+      <mask id="line-icon-cutout">
+        <rect width="24" height="24" fill="white" />
+        <text x="12" y="13.6" textAnchor="middle" fontSize="5.6" fontWeight="700" fontFamily="Arial, sans-serif" fill="black">
+          LINE
+        </text>
+      </mask>
+      <path
+        mask="url(#line-icon-cutout)"
+        d="M12 2.5C6.2 2.5 1.5 6.3 1.5 11c0 4.2 3.7 7.7 8.7 8.4.3.1.8.2.9.5.1.3.1.7 0 1l-.1.9c0 .3-.2 1 .9.5s5.9-3.5 8.1-6c1.5-1.6 2.5-3.3 2.5-5.3 0-4.7-4.7-8.5-10.5-8.5Z"
+      />
+    </svg>
+  );
+}
+
 export function YoutubeIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <svg viewBox="0 0 24 24" fill="currentColor" {...props}>
