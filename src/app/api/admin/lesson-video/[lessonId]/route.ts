@@ -3,6 +3,7 @@
 // on the lessons row. The lesson row itself is kept.
 import { NextResponse } from "next/server";
 import { authenticateAdmin } from "@/lib/admin-server";
+import { logAdminAction } from "@/lib/admin-audit";
 import { deleteObject } from "@/lib/r2-server";
 
 export const runtime = "nodejs";
@@ -62,5 +63,10 @@ export async function DELETE(
     );
   }
 
+  await logAdminAction(admin, authed.user.id, {
+    action: "lesson_video.delete",
+    targetType: "lesson",
+    targetId: lessonId,
+  });
   return NextResponse.json({ ok: true });
 }

@@ -18,6 +18,21 @@ type LineItem = {
   course_id: number;
   course_title: string;
   price: number; // satang
+  book?: { title: string; price: number; qty: number } | null; // price in satang per copy
+};
+
+// Mirrors ShippingAddress in src/lib/shipping.ts (kept local: email templates
+// render on the server and only need the display fields).
+type DeliveryAddress = {
+  recipient_name: string;
+  phone: string;
+  address_line: string;
+  street: string;
+  subdistrict: string;
+  district: string;
+  province: string;
+  postal_code: string;
+  note: string;
 };
 
 export type ReceiptEmailProps = {
@@ -26,6 +41,7 @@ export type ReceiptEmailProps = {
   totalAmount: number; // satang
   paidAt: string; // ISO
   items: LineItem[];
+  shippingAddress?: DeliveryAddress | null;
   siteUrl: string;
 };
 
@@ -38,6 +54,7 @@ export function ReceiptEmail({
   totalAmount,
   paidAt,
   items,
+  shippingAddress,
   siteUrl,
 }: ReceiptEmailProps) {
   const friendlyDate = new Date(paidAt).toLocaleString("th-TH", {
@@ -135,10 +152,50 @@ export function ReceiptEmail({
                         </Text>
                       </td>
                     </tr>
+                    {item.book && item.book.qty > 0 && (
+                      <tr>
+                        <td className="align-top pt-2">
+                          <Text className="text-slate-600 m-0 text-xs leading-5">
+                            + {item.book.title}
+                            {item.book.qty > 1 ? ` × ${item.book.qty}` : ""} (จัดส่งถึงบ้าน)
+                          </Text>
+                        </td>
+                        <td className="align-top text-right whitespace-nowrap pl-3 pt-2">
+                          <Text className="text-slate-700 text-xs m-0">
+                            {formatBaht(item.book.price * item.book.qty)}
+                          </Text>
+                        </td>
+                      </tr>
+                    )}
                   </table>
                 </div>
               ))}
             </Section>
+
+            {shippingAddress && (
+              <Section className="px-8 pb-4">
+                <Heading as="h2" className="text-slate-900 text-base font-semibold m-0 mb-2">
+                  ที่อยู่จัดส่งหนังสือ
+                </Heading>
+                <Text className="text-slate-700 text-sm m-0 leading-6">
+                  {shippingAddress.recipient_name} · {shippingAddress.phone}
+                  <br />
+                  {[
+                    shippingAddress.address_line,
+                    shippingAddress.street,
+                    shippingAddress.subdistrict,
+                    shippingAddress.district,
+                    shippingAddress.province,
+                    shippingAddress.postal_code,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                </Text>
+                <Text className="text-slate-500 text-xs mt-2 m-0">
+                  เราจะแจ้งเมื่อจัดส่งหนังสือแล้ว
+                </Text>
+              </Section>
+            )}
 
             <Hr className="border-slate-100 mx-8" />
 

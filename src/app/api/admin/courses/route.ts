@@ -1,6 +1,7 @@
 // POST /api/admin/courses — create a new course row.
 import { NextResponse } from "next/server";
 import { authenticateAdmin } from "@/lib/admin-server";
+import { logAdminAction } from "@/lib/admin-audit";
 import { COURSE_LEVELS, type NewCourseInput } from "@/lib/courses-db";
 
 export const runtime = "nodejs";
@@ -88,5 +89,11 @@ export async function POST(req: Request) {
     );
   }
 
+  await logAdminAction(authed.admin, authed.user.id, {
+    action: "course.create",
+    targetType: "course",
+    targetId: data.id,
+    details: { title: result.data.title },
+  });
   return NextResponse.json({ ok: true, id: data.id });
 }

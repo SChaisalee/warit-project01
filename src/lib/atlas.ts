@@ -25,6 +25,3 @@ export const ATLAS_STOPS: { label: string; lon: number; lat: number }[] = [
   { label: "พืช", lon: 92, lat: 42 },
   { label: "นิเวศวิทยา", lon: 134, lat: -25 },
 ];
-
-// Shown in "คอร์สยอดนิยม" until there's real sales data to rank by.
-export const POPULAR_COURSE_IDS = [2, 5, 6, 9];

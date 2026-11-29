@@ -21,6 +21,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
+import { adminFetch } from "@/lib/admin-fetch";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
@@ -208,9 +209,8 @@ export default function AdminCoursePage() {
     if (playUrl || loadingPlay) return;
     setLoadingPlay(true);
     try {
-      const res = await fetch(`/api/course-preview/${courseId}`, {
-        cache: "no-store",
-      });
+      // Sends the admin token so a draft course's clip can be previewed.
+      const res = await adminFetch(`/api/course-preview/${courseId}`);
       const json = (await res.json()) as { url?: string };
       if (res.ok && json.url) setPlayUrl(json.url);
     } finally {

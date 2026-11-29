@@ -19,6 +19,8 @@ import { useCart } from "@/lib/cart-store";
 import { reviews } from "@/lib/data";
 import { supabase } from "@/lib/supabase";
 import { useUser, getInitials } from "@/lib/use-user";
+import { useCoins } from "@/lib/use-coins";
+import { CoinBadge, CoinIcon, formatCoins } from "@/components/coins/Coin";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -44,6 +46,7 @@ export function Navbar() {
   // profile menu — it's what returning students come for.
   const showMyCourses = !userLoading && !!user;
   const cartCount = useCart((s) => s.items.length);
+  const { balance: coins } = useCoins();
 
   useEffect(() => {
     setMounted(true);
@@ -102,6 +105,7 @@ export function Navbar() {
           </nav>
 
           <div className="hidden md:flex items-center gap-2">
+            {showMyCourses && <CoinBadge balance={coins} />}
             {showMyCourses && (
               <Link
                 href="/my-courses"
@@ -142,6 +146,19 @@ export function Navbar() {
                 >
                   <BookOpen className="h-4 w-4" />
                   คอร์สของฉัน
+                </Link>
+              )}
+              {showMyCourses && (
+                <Link
+                  href="/rewards"
+                  className="mb-1 flex items-center justify-between gap-2 rounded-lg bg-gold-100/80 px-3 py-2 text-sm font-medium text-gold-900 hover:bg-gold-200"
+                  onClick={() => setOpen(false)}
+                >
+                  <span className="flex items-center gap-2">
+                    <CoinIcon className="h-6 w-6" />
+                    เหรียญและของรางวัล
+                  </span>
+                  <span className="font-semibold tabular-nums">{coins === null ? "…" : formatCoins(coins)}</span>
                 </Link>
               )}
               {navItems.map((item) => (
@@ -283,6 +300,14 @@ function LoggedInMenu({
       >
         <UserCircle className="h-4 w-4 mr-2 text-brand-700" />
         โปรไฟล์ของฉัน
+      </DropdownMenuItem>
+
+      <DropdownMenuItem
+        render={<Link href="/rewards" />}
+        className="cursor-pointer px-2 py-2.5 text-slate-700 hover:text-brand-700"
+      >
+        <CoinIcon className="h-4 w-4 mr-2" />
+        เหรียญและของรางวัล
       </DropdownMenuItem>
 
       <DropdownMenuSeparator />

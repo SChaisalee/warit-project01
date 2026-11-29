@@ -1,12 +1,50 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Loader2, Shield, AlertCircle } from "lucide-react";
+import { Loader2, Shield, AlertCircle, BookOpen, Users, Truck, Library, LayoutDashboard, Receipt } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
 import { Button } from "@/components/ui/button";
+
+const ADMIN_TABS = [
+  { href: "/admin/overview", label: "ภาพรวม", icon: LayoutDashboard },
+  { href: "/admin", label: "คอร์สเรียน", icon: BookOpen, exact: true },
+  { href: "/admin/orders", label: "คำสั่งซื้อ", icon: Receipt },
+  { href: "/admin/students", label: "นักเรียน", icon: Users },
+  { href: "/admin/shipping", label: "การจัดส่ง", icon: Truck },
+  { href: "/admin/books", label: "หนังสือ", icon: Library },
+];
+
+function AdminTabs() {
+  const pathname = usePathname();
+  return (
+    <div className="border-b border-white/60">
+      <nav
+        aria-label="เมนูผู้ดูแลระบบ"
+        className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8 [scrollbar-width:none]"
+      >
+        {ADMIN_TABS.map(({ href, label, icon: Icon, exact }) => {
+          const active = exact ? pathname === href || pathname.startsWith("/admin/courses") : pathname.startsWith(href);
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors ${
+                active ? "bg-brand-700 text-white shadow-sm" : "text-brand-800 hover:bg-white/70"
+              }`}
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </Link>
+          );
+        })}
+      </nav>
+    </div>
+  );
+}
 
 export default function AdminLayout({
   children,
@@ -79,6 +117,7 @@ export default function AdminLayout({
           <span>โหมดผู้ดูแลระบบ — เปลี่ยนแปลงที่นี่จะมีผลกับผู้ใช้จริง</span>
         </div>
       </div>
+      <AdminTabs />
       {children}
     </div>
   );

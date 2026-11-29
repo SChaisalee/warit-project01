@@ -16,7 +16,10 @@ import {
   Smartphone,
   Download,
   RotateCw,
+  BookOpen,
+  Truck,
 } from "lucide-react";
+import { formatAddress, type ShippingAddress } from "@/lib/shipping";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,13 +36,61 @@ type OrderRow = {
   expires_at: string | null;
   paid_at: string | null;
   omise_charge_id: string | null;
+  shipping_address: ShippingAddress | null;
+  shipping_status: string | null;
 };
 
 type OrderItemRow = {
   course_id: number;
   course_title: string;
   price: number;
+  book_title: string | null;
+  book_price: number;
+  book_qty: number;
 };
+
+function OrderLines({ items }: { items: OrderItemRow[] }) {
+  return (
+    <>
+      {items.map((it) => (
+        <div key={it.course_id} className="space-y-1.5 text-sm">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 font-medium text-slate-900 line-clamp-2">{it.course_title}</div>
+            <div className="whitespace-nowrap text-slate-700">฿{(it.price / 100).toLocaleString()}</div>
+          </div>
+          {it.book_qty > 0 && (
+            <div className="flex items-start justify-between gap-3 text-slate-600">
+              <div className="flex min-w-0 items-start gap-1.5">
+                <BookOpen className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-600" />
+                <span className="line-clamp-2">
+                  {it.book_title}
+                  {it.book_qty > 1 ? ` × ${it.book_qty}` : ""}
+                </span>
+              </div>
+              <div className="whitespace-nowrap">฿{((it.book_price * it.book_qty) / 100).toLocaleString()}</div>
+            </div>
+          )}
+        </div>
+      ))}
+    </>
+  );
+}
+
+function DeliveryAddress({ address }: { address: ShippingAddress }) {
+  return (
+    <div className="rounded-2xl bg-brand-50/70 p-4 text-left text-sm">
+      <div className="mb-1 flex items-center gap-1.5 font-semibold text-slate-900">
+        <Truck className="h-4 w-4 text-brand-700" />
+        จัดส่งหนังสือไปที่
+      </div>
+      <p className="text-slate-700">
+        {address.recipient_name} · {address.phone}
+      </p>
+      <p className="text-slate-600">{formatAddress(address)}</p>
+      {address.note && <p className="mt-1 text-xs text-slate-500">หมายเหตุ: {address.note}</p>}
+    </div>
+  );
+}
 
 export default function CheckoutPage() {
   const { orderId } = useParams<{ orderId: string }>();
@@ -83,7 +134,7 @@ export default function CheckoutPage() {
 
       const { data: its } = await supabase
         .from("order_items")
-        .select("course_id,course_title,price")
+        .select("course_id,course_title,price,book_title,book_price,book_qty")
         .eq("order_id", orderId);
       if (!active) return;
       setItems((its as OrderItemRow[]) ?? []);
@@ -428,22 +479,13 @@ export default function CheckoutPage() {
                 รายละเอียดคำสั่งซื้อ
               </h2>
               <div className="space-y-3 pb-4 border-b border-slate-100">
-                {items.map((it) => (
-                  <div
-                    key={it.course_id}
-                    className="flex items-start justify-between gap-3 text-sm"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium text-slate-900 line-clamp-2">
-                        {it.course_title}
-                      </div>
-                    </div>
-                    <div className="text-slate-700 whitespace-nowrap">
-                      ฿{(it.price / 100).toLocaleString()}
-                    </div>
-                  </div>
-                ))}
+                <OrderLines items={items} />
               </div>
+              {order.shipping_address && (
+                <div className="pt-4">
+                  <DeliveryAddress address={order.shipping_address} />
+                </div>
+              )}
 
               <div className="flex items-baseline justify-between py-4">
                 <span className="font-semibold text-slate-700">ยอดรวม</span>
@@ -561,6 +603,18 @@ function SuccessState({
                   </li>
                 ))}
               </ul>
+              {items.some((it) => it.book_qty > 0) && (
+                <ul className="mt-2 space-y-2">
+                  {items
+                    .filter((it) => it.book_qty > 0)
+                    .map((it) => (
+                      <li key={`book-${it.course_id}`} className="flex items-center gap-2 text-sm text-slate-700">
+                        <BookOpen className="h-4 w-4 flex-shrink-0 text-brand-600" />
+                        <span className="line-clamp-1">{it.book_title}</span>
+                      </li>
+                    ))}
+                </ul>
+              )}
               <div className="flex justify-between mt-4 pt-3 border-t border-slate-200 text-sm">
                 <span className="text-slate-600">ยอดชำระ</span>
                 <span className="font-bold text-slate-900">
@@ -568,6 +622,12 @@ function SuccessState({
                 </span>
               </div>
             </div>
+            {order.shipping_address && (
+              <div className="mb-6">
+                <DeliveryAddress address={order.shipping_address} />
+                <p className="mt-2 text-xs text-slate-500">เราจะแจ้งสถานะเมื่อจัดส่งหนังสือแล้ว</p>
+              </div>
+            )}
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button

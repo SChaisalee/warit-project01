@@ -441,7 +441,7 @@ export function AtlasHero() {
       <a
         href="#courses"
         className="atlas-bob absolute bottom-4 left-1/2 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full text-brand-800 hover:text-brand-950"
-        aria-label="เลื่อนไปที่คอร์สยอดนิยม"
+        aria-label="เลื่อนไปที่คอร์สแนะนำ"
       >
         <ChevronDown className="h-6 w-6" />
       </a>

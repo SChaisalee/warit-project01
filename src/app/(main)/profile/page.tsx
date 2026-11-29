@@ -25,6 +25,7 @@ import { supabase } from "@/lib/supabase";
 import { useUser, getInitials } from "@/lib/use-user";
 import { useOwnedCourseIds } from "@/lib/use-ownership";
 import { AvatarUploader } from "@/components/profile/AvatarUploader";
+import { CoinWallet } from "@/components/coins/CoinWallet";
 
 export default function ProfilePage() {
   const router = useRouter();
@@ -279,6 +280,7 @@ export default function ProfilePage() {
                 )}
               </section>
 
+              <CoinWallet />
             </div>
 
             {/* Stats / actions */}

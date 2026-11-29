@@ -23,6 +23,7 @@ import { VideoPreview } from "@/components/course/VideoPreview";
 import { CourseActions } from "@/components/course/CourseActions";
 import { courses as staticCatalog, faqs } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
+import { isStaticCourseOnSale } from "@/lib/sale-policy";
 
 // Static IDs are known at build; DB IDs (100+) render on demand.
 export function generateStaticParams() {
@@ -494,6 +495,7 @@ export default async function CoursePage({
                     color: course.color,
                     category: course.category,
                   }}
+                  onSale={course.id >= 100 || isStaticCourseOnSale(course.id)}
                 />
 
 

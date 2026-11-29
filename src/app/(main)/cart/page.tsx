@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Trash2,
   ShoppingBag,
@@ -11,39 +11,115 @@ import {
   ShieldCheck,
   Tag,
   BookOpen,
-  Sparkles,
   Lock,
   Loader2,
   AlertCircle,
+  Ban,
+  Truck,
+  MapPin,
 } from "lucide-react";
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ShippingForm } from "@/components/checkout/ShippingForm";
+import { BookCover } from "@/components/course/BookOption";
 import { useCart } from "@/lib/cart-store";
 import { useUser } from "@/lib/use-user";
+import { useBooks } from "@/lib/use-books";
 import { supabase } from "@/lib/supabase";
 import { normalizeCourseColor } from "@/lib/courses-db";
+import { isStaticCourseOnSale } from "@/lib/sale-policy";
+import {
+  EMPTY_SHIPPING,
+  validateShipping,
+  type ShippingAddress,
+  type ShippingField,
+} from "@/lib/shipping";
+
+const isOnSale = (id: number) => id >= 100 || isStaticCourseOnSale(id);
 
 export default function CartPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
   const items = useCart((s) => s.items);
   const removeItem = useCart((s) => s.removeItem);
+  const setWithBook = useCart((s) => s.setWithBook);
   const clear = useCart((s) => s.clear);
   const { user, loading: userLoading } = useUser();
+  const { books, loading: booksLoading } = useBooks(items.map((i) => i.id));
 
   useEffect(() => setMounted(true), []);
 
   const [checkingOut, setCheckingOut] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [shipping, setShipping] = useState<ShippingAddress>(EMPTY_SHIPPING);
+  const [shippingErrors, setShippingErrors] = useState<Partial<Record<ShippingField, string>>>({});
+  const [prefilled, setPrefilled] = useState(false);
+  const shippingRef = useRef<HTMLElement>(null);
+
+  // A book only counts once we know it's actually on sale for that course.
+  const lines = useMemo(
+    () =>
+      items.map((item) => {
+        const book = books.get(item.id) ?? null;
+        return { item, book, withBook: !!item.withBook && !!book, onSale: isOnSale(item.id) };
+      }),
+    [items, books]
+  );
+  const needsShipping = lines.some((l) => l.withBook);
+  const offSale = lines.filter((l) => !l.onSale);
+
+  // Prefill the last address this student used (they still review it).
+  useEffect(() => {
+    if (!user || !needsShipping || prefilled) return;
+    let active = true;
+    (async () => {
+      const { data } = await supabase
+        .from("user_shipping_addresses")
+        .select("address")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (!active) return;
+      setPrefilled(true);
+      if (data?.address) {
+        setShipping((cur) =>
+          Object.values(cur).some(Boolean) ? cur : { ...EMPTY_SHIPPING, ...(data.address as ShippingAddress) }
+        );
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [user, needsShipping, prefilled]);
+
+  // Arriving from "ซื้อพร้อมหนังสือ": bring the address form into view.
+  useEffect(() => {
+    if (!mounted || !needsShipping || window.location.hash !== "#shipping") return;
+    shippingRef.current?.scrollIntoView({ block: "start" });
+  }, [mounted, needsShipping]);
 
   const handleCheckout = async () => {
     if (!user) {
       router.push("/login?next=/cart");
       return;
     }
-    setCheckingOut(true);
     setCheckoutError(null);
+    if (offSale.length > 0) {
+      setCheckoutError("มีคอร์สที่ปิดการขายแล้วในตะกร้า กรุณานำออกก่อนชำระเงิน");
+      return;
+    }
+    let shippingPayload: ShippingAddress | undefined;
+    if (needsShipping) {
+      const checked = validateShipping(shipping);
+      if (!checked.ok) {
+        setShippingErrors(checked.errors);
+        setCheckoutError("กรุณากรอกที่อยู่จัดส่งให้ครบถ้วนก่อนชำระเงิน");
+        shippingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      setShippingErrors({});
+      shippingPayload = checked.value;
+    }
+    setCheckingOut(true);
     try {
       const {
         data: { session },
@@ -59,15 +135,13 @@ export default function CartPage() {
           Authorization: `Bearer ${session.access_token}`,
         },
         body: JSON.stringify({
-          items: items.map((i) => ({
-            id: i.id,
-            title: i.title,
-            price: i.price,
-          })),
+          items: lines.map((l) => ({ id: l.item.id, withBook: l.withBook })),
+          shipping: shippingPayload,
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (data.error === "shipping_invalid" && data.fields) setShippingErrors(data.fields);
         setCheckoutError(data.message || data.error || "ไม่สามารถเริ่มการชำระเงินได้");
         return;
       }
@@ -82,8 +156,11 @@ export default function CartPage() {
   const showLoginHint = mounted && !userLoading && !user;
 
   const subtotal = items.reduce((sum, i) => sum + i.originalPrice, 0);
-  const total = items.reduce((sum, i) => sum + i.price, 0);
-  const savings = subtotal - total;
+  const coursesTotal = items.reduce((sum, i) => sum + i.price, 0);
+  const savings = subtotal - coursesTotal;
+  const booksTotal = lines.reduce((sum, l) => sum + (l.withBook && l.book ? l.book.price : 0), 0);
+  const booksCount = lines.filter((l) => l.withBook).length;
+  const total = coursesTotal + booksTotal;
   const isEmpty = mounted && items.length === 0;
 
   return (
@@ -128,7 +205,7 @@ export default function CartPage() {
             {/* Items list */}
             <div className="lg:col-span-2 space-y-3">
               <AnimatePresence initial={false}>
-                {items.map((item) => (
+                {lines.map(({ item, book, withBook, onSale }) => (
                   <motion.div
                     key={item.id}
                     layout
@@ -162,6 +239,12 @@ export default function CartPage() {
                         <div className="text-sm text-slate-500 mt-1">
                           โดย {item.instructor}
                         </div>
+                        {!onSale && (
+                          <div className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                            <Ban className="h-3.5 w-3.5" />
+                            ปิดการขายแล้ว — กรุณานำออกจากตะกร้า
+                          </div>
+                        )}
 
                         <div className="flex items-end justify-between mt-auto pt-3">
                           <div className="flex items-baseline gap-2">
@@ -185,12 +268,66 @@ export default function CartPage() {
                         </div>
                       </div>
                     </div>
+
+                    {onSale && book && (
+                      <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-2xl border border-brand-100 bg-brand-50/60 p-3 transition-colors hover:border-brand-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-700">
+                        <input
+                          type="checkbox"
+                          checked={withBook}
+                          onChange={(e) => setWithBook(item.id, e.target.checked)}
+                          className="h-5 w-5 shrink-0 accent-brand-700"
+                        />
+                        <BookCover book={book} className="w-10" />
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-sm font-semibold text-slate-900">รับหนังสือ: {book.title}</span>
+                          <span className="block text-xs text-slate-600">จัดส่งถึงบ้าน รวมค่าส่งแล้ว</span>
+                        </span>
+                        <span className="text-sm font-bold text-brand-700">+฿{book.price.toLocaleString()}</span>
+                      </label>
+                    )}
+                    {onSale && item.withBook && !book && !booksLoading && (
+                      <p className="mt-3 text-xs text-amber-700">
+                        หนังสือของคอร์สนี้ยังไม่เปิดจำหน่าย คำสั่งซื้อนี้จะไม่รวมหนังสือ
+                      </p>
+                    )}
                   </motion.div>
                 ))}
               </AnimatePresence>
 
+              {mounted && needsShipping && (
+                <section
+                  id="shipping"
+                  ref={shippingRef}
+                  aria-labelledby="shipping-title"
+                  className="scroll-mt-24 rounded-3xl border border-white/80 bg-white/75 p-5 shadow-sm backdrop-blur-md sm:p-6"
+                >
+                  <div className="mb-5 flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
+                      <MapPin className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <h2 id="shipping-title" className="text-lg font-bold text-slate-900">
+                        ที่อยู่จัดส่งหนังสือ
+                      </h2>
+                      <p className="text-sm text-slate-600">
+                        กรอกให้ครบก่อนชำระเงิน เราจะสร้าง QR หลังจากตรวจที่อยู่แล้ว
+                      </p>
+                    </div>
+                  </div>
+                  <ShippingForm
+                    value={shipping}
+                    onChange={(next) => {
+                      setShipping(next);
+                      if (Object.keys(shippingErrors).length > 0) setShippingErrors({});
+                    }}
+                    errors={shippingErrors}
+                    disabled={checkingOut}
+                  />
+                </section>
+              )}
+
               <Link
-                href="/#courses"
+                href="/courses"
                 className="inline-flex items-center gap-1.5 text-sm text-brand-700 hover:text-brand-800 hover:underline mt-4 font-medium"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -209,7 +346,7 @@ export default function CartPage() {
                   <div className="space-y-3 text-sm pb-5 border-b border-slate-100">
                     <div className="flex items-center justify-between">
                       <span className="text-slate-600">
-                        ราคารวม ({items.length} คอร์ส)
+                        คอร์สเรียน ({items.length} คอร์ส)
                       </span>
                       <span className="text-slate-700">
                         ฿{subtotal.toLocaleString()}
@@ -226,6 +363,15 @@ export default function CartPage() {
                         </span>
                       </div>
                     )}
+                    {booksCount > 0 && (
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-slate-600">
+                          <Truck className="h-3.5 w-3.5" />
+                          หนังสือ ({booksCount} เล่ม รวมค่าส่ง)
+                        </span>
+                        <span className="text-slate-700">+฿{booksTotal.toLocaleString()}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className="flex items-baseline justify-between py-5">
@@ -239,7 +385,7 @@ export default function CartPage() {
 
                   <Button
                     onClick={handleCheckout}
-                    disabled={userLoading || checkingOut}
+                    disabled={userLoading || checkingOut || booksLoading}
                     className="w-full h-12 bg-brand-700 hover:bg-brand-800 text-white shadow-lg shadow-brand-700/25 text-base disabled:opacity-70"
                   >
                     {checkingOut ? (
@@ -264,7 +410,7 @@ export default function CartPage() {
                   )}
 
                   {checkoutError && (
-                    <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
+                    <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-xs text-red-700">
                       <AlertCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" />
                       <span>{checkoutError}</span>
                     </div>
@@ -300,11 +446,11 @@ function EmptyCart() {
     </p>
       <div className="flex flex-col sm:flex-row gap-3 justify-center">
         <Button
-          render={<Link href="/#courses" />}
+          render={<Link href="/courses" />}
           nativeButton={false}
           className="h-11 px-6 bg-brand-700 hover:bg-brand-800 text-white"
         >
-          ดูคอร์สแนะนำ
+          ดูคอร์สทั้งหมด
         </Button>
         <Button
           render={<Link href="/" />}

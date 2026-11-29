@@ -3,6 +3,7 @@
 // row and can't be edited here.
 import { NextResponse } from "next/server";
 import { authenticateAdmin } from "@/lib/admin-server";
+import { logAdminAction } from "@/lib/admin-audit";
 
 export const runtime = "nodejs";
 
@@ -70,5 +71,11 @@ export async function PATCH(
     // No DB row (e.g. a static catalog course).
     return NextResponse.json({ error: "course_not_editable" }, { status: 404 });
   }
+  await logAdminAction(admin, authed.user.id, {
+    action: "course.update",
+    targetType: "course",
+    targetId: numericId,
+    details: { fields: Object.keys(update).filter((k) => k !== "updated_at") },
+  });
   return NextResponse.json({ ok: true });
 }

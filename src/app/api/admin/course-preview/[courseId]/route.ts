@@ -2,6 +2,7 @@
 // Removes a course's preview clip from R2 and clears the course_previews row.
 import { NextResponse } from "next/server";
 import { authenticateAdmin } from "@/lib/admin-server";
+import { logAdminAction } from "@/lib/admin-audit";
 import { deleteObject } from "@/lib/r2-server";
 
 export const runtime = "nodejs";
@@ -47,5 +48,10 @@ export async function DELETE(
       { status: 500 }
     );
   }
+  await logAdminAction(admin, authed.user.id, {
+    action: "course_preview.delete",
+    targetType: "course",
+    targetId: numericId,
+  });
   return NextResponse.json({ ok: true });
 }

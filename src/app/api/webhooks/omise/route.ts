@@ -1,10 +1,12 @@
 // Omise webhook handler.
 // Verifies legitimacy by re-fetching the charge from Omise (source of truth).
 // Idempotent: safe to receive the same event multiple times.
+import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/auth-server";
 import { omise } from "@/lib/omise-server";
 import { sendReceiptEmail } from "@/lib/email-server";
+import type { ShippingAddress } from "@/lib/shipping";
 
 export const runtime = "nodejs";
 
@@ -23,8 +25,10 @@ export async function POST(req: Request) {
   // can't grant a course.
   const expected = process.env.OMISE_WEBHOOK_SECRET;
   if (expected) {
-    const provided = new URL(req.url).searchParams.get("secret");
-    if (provided !== expected) {
+    const provided = new URL(req.url).searchParams.get("secret") ?? "";
+    const a = Buffer.from(provided);
+    const b = Buffer.from(expected);
+    if (a.length !== b.length || !timingSafeEqual(a, b)) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
   }
@@ -41,8 +45,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ ignored: true });
   }
 
-  const eventChargeId: string | undefined = event.data?.id;
-  if (!eventChargeId) {
+  const eventChargeId: unknown = event.data?.id;
+  if (typeof eventChargeId !== "string" || !/^chrg_[A-Za-z0-9_]{1,64}$/.test(eventChargeId)) {
     return NextResponse.json({ error: "missing_charge_id" }, { status: 400 });
   }
 
@@ -94,6 +98,10 @@ export async function POST(req: Request) {
   if (typeof charge.amount !== "number") {
     console.error("[webhook] charge has no amount", eventChargeId);
     return NextResponse.json({ error: "amount_missing" }, { status: 400 });
+  }
+  if (String(charge.currency ?? "").toLowerCase() !== "thb") {
+    console.warn("[webhook] unexpected currency", { orderId, currency: charge.currency });
+    return NextResponse.json({ error: "currency_mismatch" }, { status: 400 });
   }
   if (charge.amount !== order.total_amount) {
     console.warn("[webhook] amount mismatch", {
@@ -148,6 +156,20 @@ export async function POST(req: Request) {
           .eq("id", order.user_id)
           .maybeSingle();
         const recipient = profile?.email;
+        // Book lines and the delivery address aren't in the RPC result.
+        const [{ data: bookRows }, { data: shippingRow }] = await Promise.all([
+          admin
+            .from("order_items")
+            .select("course_id, book_title, book_price, book_qty")
+            .eq("order_id", orderId)
+            .gt("book_qty", 0),
+          admin.from("orders").select("shipping_address").eq("id", orderId).maybeSingle(),
+        ]);
+        const bookByCourse = new Map(
+          ((bookRows ?? []) as { course_id: number; book_title: string; book_price: number; book_qty: number }[]).map(
+            (b) => [b.course_id, b]
+          )
+        );
         if (recipient) {
           const siteUrl =
             process.env.NEXT_PUBLIC_SITE_URL ??
@@ -160,11 +182,18 @@ export async function POST(req: Request) {
             orderId,
             totalAmount: order.total_amount,
             paidAt: new Date().toISOString(),
-            items: items.map((i) => ({
-              course_id: i.course_id,
-              course_title: i.course_title,
-              price: i.price,
-            })),
+            items: items.map((i) => {
+              const book = bookByCourse.get(i.course_id);
+              return {
+                course_id: i.course_id,
+                course_title: i.course_title,
+                price: i.price,
+                book: book
+                  ? { title: book.book_title, price: book.book_price, qty: book.book_qty }
+                  : null,
+              };
+            }),
+            shippingAddress: (shippingRow?.shipping_address as ShippingAddress | null) ?? null,
             siteUrl,
           });
         } else {

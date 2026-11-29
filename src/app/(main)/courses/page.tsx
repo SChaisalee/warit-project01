@@ -1,50 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
 import { motion } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { courses as staticCatalog } from "@/lib/data";
-import type { Course } from "@/lib/data";
 import { useOwnedCourseIds } from "@/lib/use-ownership";
-import { mergeCourses, type DBCourseRow } from "@/lib/courses-db";
-import { supabase } from "@/lib/supabase";
 import { ATLAS_COURSE_ID } from "@/lib/atlas";
+import { COMING_SOON_COURSES } from "@/lib/sale-policy";
 import { CourseTicket } from "@/components/course/CourseTicket";
+import { ComingSoonTicket } from "@/components/course/ComingSoonTicket";
+
+// The catalog shows what is on sale (ATLAS) plus the courses that are on their
+// way. Older courses stay in the system — existing students keep learning in
+// "คอร์สของฉัน" — they just aren't listed here.
+const atlas = staticCatalog.find((c) => c.id === ATLAS_COURSE_ID);
 
 export default function CoursesPage() {
   const ownedIds = useOwnedCourseIds();
-
-  // Start with the static catalog so the page paints something instantly;
-  // hydrate with DB rows once available.
-  const [courses, setCourses] = useState<Course[]>(staticCatalog);
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      const { data } = await supabase
-        .from("courses")
-        .select("*")
-        .eq("is_published", true)
-        .order("id", { ascending: true });
-      if (!active) return;
-      setCourses(mergeCourses(staticCatalog, (data as DBCourseRow[]) ?? []));
-    })();
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  // Flagship ATLAS first, then curriculum order (ม.4 → ม.6 → A-Level).
-  const sortedCourses = useMemo(
-    () =>
-      [...courses].sort(
-        (a, b) =>
-          Number(b.id === ATLAS_COURSE_ID) - Number(a.id === ATLAS_COURSE_ID) ||
-          a.id - b.id
-      ),
-    [courses]
-  );
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
@@ -61,32 +34,41 @@ export default function CoursesPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
         {/* Page header */}
         <div className="max-w-3xl mb-10">
           <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
             คอร์สเรียนทั้งหมด
           </Badge>
           <h1 className="text-3xl lg:text-4xl font-bold text-brand-900 mb-3">
-            คอร์สชีววิทยาทั้งหมด
+            คอร์สชีววิทยา
           </h1>
           <p className="text-slate-600 leading-relaxed">
-            {courses.length} คอร์ส ครอบคลุมชีววิทยา ม.4–6 ทุกบท
-            และตะลุยโจทย์ A-Level สอนโดยครูวริศ
+            เริ่มเดินทางกับ ATLAS คอร์สชีววิทยา ม.4–6 ครบทุกบท สอนโดยครูวริศ
+            และติดตามคอร์สใหม่ที่กำลังจะเปิดเร็ว ๆ นี้
           </p>
         </div>
 
-        {/* Grid */}
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {sortedCourses.map((course, i) => (
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {atlas && (
             <motion.div
-              key={course.id}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3, delay: Math.min(i, 6) * 0.04 }}
-              className="flex"
+              transition={{ duration: 0.3 }}
+              className="grid"
             >
-              <CourseTicket course={course} owned={ownedIds?.has(course.id) ?? false} />
+              <CourseTicket course={atlas} owned={ownedIds?.has(atlas.id) ?? false} />
+            </motion.div>
+          )}
+          {COMING_SOON_COURSES.map((c, i) => (
+            <motion.div
+              key={c.key}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: (i + 1) * 0.05 }}
+              className="grid"
+            >
+              <ComingSoonTicket course={c} />
             </motion.div>
           ))}
         </div>
