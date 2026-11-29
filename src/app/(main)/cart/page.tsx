@@ -21,6 +21,7 @@ import {
 import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { ShippingForm } from "@/components/checkout/ShippingForm";
+import { RefundNote } from "@/components/checkout/RefundNote";
 import { BookCover } from "@/components/course/BookOption";
 import { useCart } from "@/lib/cart-store";
 import { useUser } from "@/lib/use-user";
@@ -384,6 +385,7 @@ export default function CartPage() {
                     </span>
                   </div>
 
+                  <RefundNote withBook={needsShipping} className="mb-3" />
                   <Button
                     onClick={handleCheckout}
                     disabled={userLoading || checkingOut || booksLoading}

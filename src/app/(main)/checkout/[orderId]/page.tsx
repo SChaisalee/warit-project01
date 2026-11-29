@@ -27,6 +27,7 @@ import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
 import { useCart } from "@/lib/cart-store";
 import { DeliveryProgress } from "@/components/checkout/DeliveryProgress";
+import { RefundNote } from "@/components/checkout/RefundNote";
 import { ConfirmDeliveryButton } from "@/components/checkout/ConfirmDeliveryButton";
 
 type OrderRow = {
@@ -385,9 +386,10 @@ export default function CheckoutPage() {
               <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 mb-2 text-center">
                 สแกน QR เพื่อชำระเงิน
               </h1>
-              <p className="text-center text-slate-600 mb-6">
+              <p className="text-center text-slate-600 mb-4">
                 ใช้แอปธนาคารใดก็ได้ที่รองรับ PromptPay
               </p>
+              <RefundNote withBook={items.some((it) => it.book_qty > 0)} className="mx-auto mb-6 max-w-md" />
 
               <div className="flex justify-center mb-6">
                 <div className="relative">
