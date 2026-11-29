@@ -12,9 +12,10 @@ import {
   Loader2,
   AlertCircle,
   Ban,
+  BookOpen,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BookOption } from "@/components/course/BookOption";
+import { BuyFlowDialog } from "@/components/course/BuyFlowDialog";
 import { useCart, type CartItem } from "@/lib/cart-store";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
@@ -44,7 +45,6 @@ export function CourseActions({ item, onSale = true }: Props) {
   const { owned, loading: ownershipLoading } = useIsCourseOwned(item.id);
   const addItem = useCart((s) => s.addItem);
   const removeFromCart = useCart((s) => s.removeItem);
-  const setCartWithBook = useCart((s) => s.setWithBook);
   const cartItem = useCart((s) => s.items.find((i) => i.id === item.id));
   const inCart = !!cartItem;
   const [buying, setBuying] = useState(false);
@@ -52,19 +52,12 @@ export function CourseActions({ item, onSale = true }: Props) {
 
   const { books, loading: bookLoading } = useBooks(onSale ? [item.id] : []);
   const book = books.get(item.id) ?? null;
-  // The book choice lives in the cart once the course is there, so the course
-  // page and the cart page always agree.
-  const [localWithBook, setLocalWithBook] = useState(false);
-  const withBook = !!book && (inCart ? !!cartItem?.withBook : localWithBook);
-  const setWithBook = (next: boolean) => {
-    if (inCart) setCartWithBook(item.id, next);
-    else setLocalWithBook(next);
-  };
-  const total = item.price + (withBook && book ? book.price : 0);
+  // The book question (and, with the book, the delivery address) comes AFTER
+  // the student presses "ซื้อคอร์สนี้", in BuyFlowDialog.
+  const [flowOpen, setFlowOpen] = useState(false);
 
-  // "Buy now" without a book skips the cart: create an order for just this
-  // course and go straight to the PromptPay QR. With a book we need a delivery
-  // address first, which the cart page collects.
+  // A course without a book skips the questions: create an order for just
+  // this course and go straight to the PromptPay QR.
   const startCheckout = useCallback(async () => {
     setBuying(true);
     setBuyError(null);
@@ -97,13 +90,11 @@ export function CourseActions({ item, onSale = true }: Props) {
     }
   }, [item.id, pathname, router]);
 
-  const buyWithBook = useCallback(
-    (pendingItem: CartItem) => {
-      addItem({ ...pendingItem, withBook: true });
-      router.push("/cart#shipping");
-    },
-    [addItem, router]
-  );
+  // "ซื้อคอร์สนี้": with a book, ask about it first; otherwise straight to QR.
+  const beginPurchase = useCallback(() => {
+    if (book) setFlowOpen(true);
+    else void startCheckout();
+  }, [book, startCheckout]);
 
   useEffect(() => setMounted(true), []);
 
@@ -114,7 +105,8 @@ export function CourseActions({ item, onSale = true }: Props) {
 
   // After login, resume pending action saved before redirect
   useEffect(() => {
-    if (!mounted || loading || !user || ownershipLoading) return;
+    // Wait for the book lookup too, so a resumed purchase asks about the book.
+    if (!mounted || loading || !user || ownershipLoading || bookLoading) return;
     try {
       const raw = localStorage.getItem(PENDING_KEY);
       if (!raw) return;
@@ -122,19 +114,17 @@ export function CourseActions({ item, onSale = true }: Props) {
       if (pending.item.id !== item.id) return;
       localStorage.removeItem(PENDING_KEY);
       if (owned || !onSale) return; // nothing to buy
-      if (pending.action === "buy-now" && pending.item.withBook) {
-        setTimeout(() => buyWithBook(pending.item), 0);
-      } else if (pending.action === "buy-now") {
+      if (pending.action === "buy-now") {
         // Deferred so the checkout's own state updates don't run inside this
         // effect; the pending key is already consumed, so no cleanup here.
-        setTimeout(() => void startCheckout(), 0);
+        setTimeout(beginPurchase, 0);
       } else {
         addItem(pending.item);
       }
     } catch {
       localStorage.removeItem(PENDING_KEY);
     }
-  }, [mounted, loading, user, ownershipLoading, owned, onSale, item.id, addItem, startCheckout, buyWithBook]);
+  }, [mounted, loading, user, ownershipLoading, bookLoading, owned, onSale, item.id, addItem, beginPurchase]);
 
   // OWNED — show "เริ่มเรียน" CTA
   if (mounted && owned) {
@@ -204,22 +194,20 @@ export function CourseActions({ item, onSale = true }: Props) {
   };
 
   const handleBuyNow = () => {
-    const chosen = { ...item, withBook };
     if (!user) {
-      redirectToLogin({ action: "buy-now", item: chosen });
+      redirectToLogin({ action: "buy-now", item });
       return;
     }
-    if (withBook) buyWithBook(chosen);
-    else void startCheckout();
+    beginPurchase();
   };
 
+  // In the cart the book is a per-course checkbox, with the address below it.
   const handleAddToCart = () => {
-    const chosen = { ...item, withBook };
     if (!user) {
-      redirectToLogin({ action: "add-to-cart", item: chosen });
+      redirectToLogin({ action: "add-to-cart", item });
       return;
     }
-    if (!inCart) addItem(chosen);
+    if (!inCart) addItem(item);
   };
 
   // Show login-required hint when not authenticated
@@ -229,25 +217,13 @@ export function CourseActions({ item, onSale = true }: Props) {
   return (
     <div className="space-y-3">
       {book && (
-        <>
-          <BookOption book={book} withBook={withBook} onChange={setWithBook} name={`book-${item.id}`} />
-          <dl className="space-y-1.5 rounded-xl bg-white/70 px-3 py-2.5 text-sm" aria-live="polite">
-            <div className="flex justify-between gap-3">
-              <dt className="text-slate-600">คอร์สเรียน</dt>
-              <dd className="text-slate-900">฿{item.price.toLocaleString()}</dd>
-            </div>
-            {withBook && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-slate-600">หนังสือ (รวมค่าจัดส่ง)</dt>
-                <dd className="text-slate-900">+฿{book.price.toLocaleString()}</dd>
-              </div>
-            )}
-            <div className="flex justify-between gap-3 border-t border-slate-100 pt-1.5">
-              <dt className="font-semibold text-slate-900">ยอดรวม</dt>
-              <dd className="font-bold text-brand-700">฿{total.toLocaleString()}</dd>
-            </div>
-          </dl>
-        </>
+        <p className="flex items-center gap-1.5 rounded-xl bg-brand-50/70 px-3 py-2 text-xs text-brand-800">
+          <BookOpen className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
+          มีหนังสือประกอบให้เลือกรับตอนสั่งซื้อ (+฿{book.price.toLocaleString()} รวมค่าส่ง)
+        </p>
+      )}
+      {book && user && (
+        <BuyFlowDialog open={flowOpen} onOpenChange={setFlowOpen} item={item} book={book} userId={user.id} />
       )}
       <div className="space-y-2">
         <Button
@@ -259,11 +235,6 @@ export function CourseActions({ item, onSale = true }: Props) {
             <>
               <Loader2 className="h-4 w-4 mr-1.5 animate-spin" />
               กำลังสร้าง QR...
-            </>
-          ) : withBook ? (
-            <>
-              <ShoppingCart className="h-4 w-4 mr-1.5" />
-              ซื้อพร้อมหนังสือ · กรอกที่อยู่
             </>
           ) : (
             <>
