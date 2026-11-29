@@ -14,6 +14,15 @@ export type CourseBook = {
 
 export const BOOK_COLUMNS = "course_id, title, description, cover_url, price, is_available";
 
+// Admin-only: parcel weight/size used for the carrier (Flash) upload file.
+export type AdminCourseBook = CourseBook & {
+  weight_kg: number;
+  width_cm: number | null;
+  length_cm: number | null;
+  height_cm: number | null;
+};
+export const ADMIN_BOOK_COLUMNS = `${BOOK_COLUMNS}, weight_kg, width_cm, length_cm, height_cm`;
+
 // One order line as priced by the server: the course plus, when chosen, one
 // copy of its book. Amounts are in baht; the order total and Omise charge are
 // derived from these and never from anything the browser sent.

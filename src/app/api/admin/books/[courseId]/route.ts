@@ -5,7 +5,7 @@
 // Admin only.
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-route";
-import { BOOK_COLUMNS } from "@/lib/books";
+import { ADMIN_BOOK_COLUMNS } from "@/lib/books";
 import { logAdminAction } from "@/lib/admin-audit";
 import { courses as staticCourses } from "@/lib/data";
 
@@ -38,8 +38,15 @@ export async function PUT(req: Request, { params }: { params: Promise<{ courseId
   const coverRaw = typeof body.cover_url === "string" ? body.cover_url.trim() : "";
   const price = Number(body.price);
   const isAvailable = body.is_available === true;
+  const weight = body.weight_kg === undefined || body.weight_kg === "" ? 0.5 : Number(body.weight_kg);
+  const size = (v: unknown) => (v === undefined || v === null || v === "" ? null : Number(v));
+  const dims = { width_cm: size(body.width_cm), length_cm: size(body.length_cm), height_cm: size(body.height_cm) };
 
   const errors: Record<string, string> = {};
+  if (!Number.isFinite(weight) || weight <= 0 || weight > 50) errors.weight_kg = "น้ำหนักต้องมากกว่า 0 และไม่เกิน 50 กก.";
+  for (const [k, v] of Object.entries(dims)) {
+    if (v !== null && (!Number.isInteger(v) || v < 1 || v > 200)) errors[k] = "ขนาดต้องเป็นจำนวนเต็ม 1–200 ซม.";
+  }
   if (!title || title.length > 200) errors.title = "กรุณากรอกชื่อหนังสือ (ไม่เกิน 200 ตัวอักษร)";
   if (description.length > 1000) errors.description = "คำอธิบายยาวเกิน 1,000 ตัวอักษร";
   if (!Number.isInteger(price) || price < 0 || price > 100000) errors.price = "ราคาต้องเป็นจำนวนเต็ม 0–100,000 บาท";
@@ -64,8 +71,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ courseId
       cover_url: coverRaw || null,
       price,
       is_available: isAvailable,
+      weight_kg: Math.round(weight * 100) / 100,
+      ...dims,
     })
-    .select(BOOK_COLUMNS)
+    .select(ADMIN_BOOK_COLUMNS)
     .single();
   if (error) {
     console.error("[admin/books] upsert failed", error);

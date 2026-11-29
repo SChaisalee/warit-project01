@@ -3,7 +3,7 @@
 // (available or not). Admin only.
 import { NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin-route";
-import { BOOK_COLUMNS, type CourseBook } from "@/lib/books";
+import { ADMIN_BOOK_COLUMNS, type AdminCourseBook } from "@/lib/books";
 import { courses as staticCourses } from "@/lib/data";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 
@@ -16,14 +16,14 @@ export async function GET(req: Request) {
 
   const [{ data: dbCourses, error: cErr }, { data: books, error: bErr }] = await Promise.all([
     admin.from("courses").select("id, title, price, is_published").order("id"),
-    admin.from("course_books").select(BOOK_COLUMNS),
+    admin.from("course_books").select(ADMIN_BOOK_COLUMNS),
   ]);
   if (cErr || bErr) {
     console.error("[admin/books] list failed", cErr ?? bErr);
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
 
-  const bookBy = new Map(((books ?? []) as CourseBook[]).map((b) => [b.course_id, b]));
+  const bookBy = new Map(((books ?? []) as AdminCourseBook[]).map((b) => [b.course_id, b]));
   const courses = [
     ...staticCourses
       .filter((c) => isStaticCourseOnSale(c.id))

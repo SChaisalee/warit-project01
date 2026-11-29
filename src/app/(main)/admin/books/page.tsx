@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { BookOption } from "@/components/course/BookOption";
 import { AdminPageHeader, EmptyState, ErrorState, TableSkeleton, Toast } from "@/components/admin/AdminParts";
 import { adminFetch, adminJson } from "@/lib/admin-fetch";
-import type { CourseBook } from "@/lib/books";
+import type { AdminCourseBook, CourseBook } from "@/lib/books";
 
-type CourseWithBook = { id: number; title: string; price: number; on_sale: boolean; book: CourseBook | null };
+type CourseWithBook = { id: number; title: string; price: number; on_sale: boolean; book: AdminCourseBook | null };
 
 export default function AdminBooksPage() {
   const [courses, setCourses] = useState<CourseWithBook[] | null>(null);
@@ -77,6 +77,12 @@ function BookEditor({ course, onSaved }: { course: CourseWithBook; onSaved: (mes
   const [price, setPrice] = useState(course.book ? String(course.book.price) : "");
   const [coverUrl, setCoverUrl] = useState(course.book?.cover_url ?? "");
   const [available, setAvailable] = useState(course.book?.is_available ?? false);
+  const [weight, setWeight] = useState(String(course.book?.weight_kg ?? "0.5"));
+  const [dims, setDims] = useState({
+    width_cm: course.book?.width_cm?.toString() ?? "",
+    length_cm: course.book?.length_cm?.toString() ?? "",
+    height_cm: course.book?.height_cm?.toString() ?? "",
+  });
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
@@ -114,6 +120,8 @@ function BookEditor({ course, onSaved }: { course: CourseWithBook; onSaved: (mes
           cover_url: coverUrl,
           price: Number(price),
           is_available: available,
+          weight_kg: weight,
+          ...dims,
         }),
       });
       onSaved(`บันทึกหนังสือของ "${course.title}" แล้ว`, true);
@@ -204,6 +212,47 @@ function BookEditor({ course, onSaved }: { course: CourseWithBook; onSaved: (mes
             </div>
           </Field>
         </div>
+
+        <fieldset className="mt-4 rounded-2xl border border-slate-200 p-4">
+          <legend className="px-1 text-sm font-medium text-slate-800">ขนาดพัสดุ (ใช้ในไฟล์ส่ง Flash)</legend>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <Field id={`${idp}-weight`} label="น้ำหนัก (กก.)" error={fieldErrors.weight_kg}>
+              <Input
+                id={`${idp}-weight`}
+                type="number"
+                inputMode="decimal"
+                min={0.01}
+                max={50}
+                step={0.01}
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+                className="h-11 bg-white"
+              />
+            </Field>
+            {(
+              [
+                ["width_cm", "กว้าง (ซม.)"],
+                ["length_cm", "ยาว (ซม.)"],
+                ["height_cm", "สูง (ซม.)"],
+              ] as const
+            ).map(([key, label]) => (
+              <Field key={key} id={`${idp}-${key}`} label={label} error={fieldErrors[key]}>
+                <Input
+                  id={`${idp}-${key}`}
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={200}
+                  step={1}
+                  value={dims[key]}
+                  onChange={(e) => setDims((d) => ({ ...d, [key]: e.target.value }))}
+                  placeholder="ไม่บังคับ"
+                  className="h-11 bg-white"
+                />
+              </Field>
+            ))}
+          </div>
+        </fieldset>
 
         <label className="mt-4 flex w-fit cursor-pointer items-center gap-2.5 text-sm font-medium text-slate-800">
           <input

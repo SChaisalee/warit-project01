@@ -1,8 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
-import { BookOpen, Download, Loader2, MapPin, Phone, Save } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  BookOpen,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  FileSpreadsheet,
+  Loader2,
+  MapPin,
+  PackageCheck,
+  PackageOpen,
+  Phone,
+  Save,
+  Truck,
+  Upload,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -14,7 +30,7 @@ import {
   TableSkeleton,
   Toast,
 } from "@/components/admin/AdminParts";
-import { adminJson, downloadCsv } from "@/lib/admin-fetch";
+import { adminFetch, adminJson, downloadCsv } from "@/lib/admin-fetch";
 import { formatAddress, type ShippingAddress } from "@/lib/shipping";
 import {
   SHIPPING_STATUSES,
@@ -22,6 +38,7 @@ import {
   SHIPPING_STATUS_STYLE,
   type ShippingStatus,
 } from "@/lib/shipping-status";
+import { MATCH_STATUS_LABEL, orderRef, type MatchResult, type MatchStatus } from "@/lib/flash";
 
 type Row = {
   id: string;
@@ -31,11 +48,21 @@ type Row = {
   shipping_address: ShippingAddress;
   shipping_status: ShippingStatus | null;
   shipping_updated_at: string | null;
+  tracking_number: string | null;
   order_items: { course_id: number; course_title: string; book_title: string | null; book_qty: number }[];
   customer: { full_name: string | null; email: string | null } | null;
   history: { from_status: string | null; to_status: ShippingStatus; note: string | null; created_at: string }[];
 };
-type ListResponse = { rows: Row[]; total: number };
+type ListResponse = {
+  rows: Row[];
+  total: number;
+  counts: Record<ShippingStatus, number>;
+  packedWithTracking: number;
+};
+type ImportPreview = { results: MatchResult[]; summary: Partial<Record<MatchStatus, number>>; fileName: string };
+type Tone = "success" | "error";
+
+const TABS: (ShippingStatus | "")[] = ["pending", "packing", "shipping", "delivered", "cancelled", ""];
 
 export default function AdminShippingPage() {
   const [status, setStatus] = useState<ShippingStatus | "">("pending");
@@ -48,8 +75,13 @@ export default function AdminShippingPage() {
   const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [exporting, setExporting] = useState<"selected" | "all" | null>(null);
-  const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [preview, setPreview] = useState<ImportPreview | null>(null);
+  const [toast, setToast] = useState<{ message: string; tone: Tone } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  const notify = (message: string, tone: Tone = "success") => setToast({ message, tone });
+  const refresh = () => setReload((r) => r + 1);
 
   const qs = useCallback(
     (extra: Record<string, string> = {}) =>
@@ -72,77 +104,205 @@ export default function AdminShippingPage() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3000);
+    const t = setTimeout(() => setToast(null), 3500);
     return () => clearTimeout(t);
   }, [toast]);
 
-  const runExport = async (mode: "selected" | "all") => {
-    setExporting(mode);
+  const rows = data?.rows ?? [];
+  const counts = data?.counts;
+  const selectedIds = [...selected];
+  const allOnPage = rows.length > 0 && rows.every((r) => selected.has(r.id));
+
+  const switchTab = (t: ShippingStatus | "") => {
+    setStatus(t);
+    setPage(1);
+    setSelected(new Set());
+    setPreview(null);
+  };
+
+  const toggleAll = () =>
+    setSelected((cur) => {
+      const next = new Set(cur);
+      if (allOnPage) rows.forEach((r) => next.delete(r.id));
+      else rows.forEach((r) => next.add(r.id));
+      return next;
+    });
+
+  // ---- actions --------------------------------------------------------------
+  const bulkStatus = async (to: ShippingStatus, body: { ids?: string[]; scope?: string }) => {
+    setBusy(`status-${to}`);
     try {
-      await downloadCsv(`/api/admin/shipping/export?${qs(mode === "selected" ? { ids: [...selected].join(",") } : {})}`);
-      setToast({ message: "ดาวน์โหลดไฟล์ CSV แล้ว", tone: "success" });
-    } catch {
-      setToast({ message: "ส่งออกไม่สำเร็จ กรุณาลองใหม่", tone: "error" });
+      const res = await adminJson<{ ok: number; failed: { order_id: string; reason: string }[]; label: string }>(
+        "/api/admin/shipping/bulk-status",
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: to, ...body }) }
+      );
+      const msg = `เปลี่ยนเป็น “${res.label}” ${res.ok} รายการ`;
+      if (res.failed.length) {
+        const why = [...new Set(res.failed.map((f) => f.reason))].join(", ");
+        notify(`${msg} · ไม่สำเร็จ ${res.failed.length} รายการ (${why})`, res.ok ? "success" : "error");
+      } else notify(msg);
+      setSelected(new Set());
+      refresh();
+    } catch (e) {
+      notify((e as Error).message || "บันทึกไม่สำเร็จ", "error");
     } finally {
-      setExporting(null);
+      setBusy(null);
     }
   };
 
-  const rows = data?.rows ?? [];
+  const exportFlash = async (mode: "selected" | "all") => {
+    setBusy(`flash-${mode}`);
+    try {
+      const params: Record<string, string> = mode === "selected" ? { ids: selectedIds.join(",") } : {};
+      await downloadCsv(`/api/admin/shipping/flash-export?${qs(params)}`);
+      notify("ดาวน์โหลดไฟล์ Flash (.xlsx) แล้ว");
+    } catch {
+      notify("ส่งออกไม่สำเร็จ กรุณาลองใหม่", "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const exportCsv = async () => {
+    setBusy("csv");
+    try {
+      await downloadCsv(`/api/admin/shipping/export?${qs(selected.size ? { ids: selectedIds.join(",") } : {})}`);
+      notify("ดาวน์โหลดไฟล์ CSV แล้ว");
+    } catch {
+      notify("ส่งออกไม่สำเร็จ กรุณาลองใหม่", "error");
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const uploadResult = async (file: File) => {
+    setBusy("import");
+    setPreview(null);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      const res = await adminFetch("/api/admin/shipping/flash-import", { method: "POST", body: form });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.message || "อ่านไฟล์ไม่สำเร็จ");
+      setPreview(body as ImportPreview);
+    } catch (e) {
+      notify((e as Error).message, "error");
+    } finally {
+      setBusy(null);
+      if (fileRef.current) fileRef.current.value = "";
+    }
+  };
+
+  const saveTracking = async () => {
+    if (!preview) return;
+    const items = preview.results
+      .filter((r) => r.status === "ready" && r.orderId && r.tracking)
+      .map((r) => ({ order_id: r.orderId!, tracking: r.tracking! }));
+    if (items.length === 0) return;
+    setBusy("save-tracking");
+    try {
+      const res = await adminJson<{ saved: number; failed: number }>("/api/admin/shipping/tracking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items }),
+      });
+      notify(
+        res.failed ? `บันทึกเลขพัสดุ ${res.saved} รายการ · ไม่สำเร็จ ${res.failed}` : `บันทึกเลขพัสดุ ${res.saved} รายการแล้ว`,
+        res.failed && !res.saved ? "error" : "success"
+      );
+      setPreview(null);
+      refresh();
+    } catch (e) {
+      notify((e as Error).message || "บันทึกไม่สำเร็จ", "error");
+    } finally {
+      setBusy(null);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">
       <AdminPageHeader
         title="การจัดส่งหนังสือ"
-        description="คำสั่งซื้อที่ชำระแล้วและมีหนังสือต้องจัดส่ง"
+        description="รอจัดของ → จัดของ (ส่งไฟล์ให้ Flash แล้วรับเลขพัสดุกลับ) → จัดส่ง → สำเร็จ"
         actions={
-          <>
-            <Button
-              variant="outline"
-              onClick={() => runExport("selected")}
-              disabled={selected.size === 0 || exporting !== null}
-              className="h-10 border-brand-200 text-brand-700 hover:bg-brand-50"
-            >
-              {exporting === "selected" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />}
-              Export ที่เลือก ({selected.size})
-            </Button>
-            <Button
-              onClick={() => runExport("all")}
-              disabled={exporting !== null || (data?.total ?? 0) === 0}
-              className="h-10 bg-brand-700 text-white hover:bg-brand-800"
-            >
-              {exporting === "all" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />}
-              Export ตามตัวกรอง CSV
-            </Button>
-          </>
+          <Button
+            variant="outline"
+            onClick={exportCsv}
+            disabled={busy !== null || (data?.total ?? 0) === 0}
+            className="h-10 border-brand-200 text-brand-700 hover:bg-brand-50"
+          >
+            {busy === "csv" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Download className="mr-1.5 h-4 w-4" />}
+            CSV ที่อยู่{selected.size ? ` (${selected.size})` : ""}
+          </Button>
         }
       />
 
-      {/* Filters */}
-      <div className="mb-4 flex flex-wrap items-end gap-3">
-        <div role="group" aria-label="กรองตามสถานะ" className="flex flex-wrap gap-1.5">
-          {([["", "ทั้งหมด"], ...SHIPPING_STATUSES.map((s) => [s, SHIPPING_STATUS_LABEL[s]])] as [string, string][]).map(
-            ([value, label]) => (
-              <button
-                key={value || "all"}
-                type="button"
-                aria-pressed={status === value}
-                onClick={() => {
-                  setStatus(value as ShippingStatus | "");
-                  setPage(1);
-                  setSelected(new Set());
-                }}
-                className={`h-10 rounded-full px-4 text-sm font-medium transition-colors ${
-                  status === value ? "bg-brand-700 text-white" : "bg-white/80 text-brand-800 hover:bg-white"
+      {/* Step tabs */}
+      <div role="tablist" aria-label="ขั้นตอนการจัดส่ง" className="mb-4 flex flex-wrap gap-1.5">
+        {TABS.map((t) => (
+          <button
+            key={t || "all"}
+            type="button"
+            role="tab"
+            aria-selected={status === t}
+            onClick={() => switchTab(t)}
+            className={`inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors ${
+              status === t ? "bg-brand-700 text-white" : "bg-white/80 text-brand-800 hover:bg-white"
+            }`}
+          >
+            {t ? SHIPPING_STATUS_LABEL[t] : "ทั้งหมด"}
+            {t && counts && (
+              <span
+                className={`min-w-6 rounded-full px-1.5 text-xs tabular-nums ${
+                  status === t ? "bg-white/20" : "bg-brand-50 text-brand-700"
                 }`}
               >
-                {label}
-              </button>
-            )
-          )}
-        </div>
+                {counts[t]}
+              </span>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {/* What to do in this step */}
+      <StepPanel
+        status={status}
+        selectedCount={selected.size}
+        total={data?.total ?? 0}
+        packedWithTracking={data?.packedWithTracking ?? 0}
+        busy={busy}
+        onStartPacking={() => bulkStatus("packing", { ids: selectedIds })}
+        onExportFlash={exportFlash}
+        onPickFile={() => fileRef.current?.click()}
+        onShipSelected={() => bulkStatus("shipping", { ids: selectedIds })}
+        onShipAll={() => bulkStatus("shipping", { scope: "packing_with_tracking" })}
+        onDeliverSelected={() => bulkStatus("delivered", { ids: selectedIds })}
+      />
+      <input
+        ref={fileRef}
+        type="file"
+        accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
+        className="sr-only"
+        aria-label="ไฟล์ผลลัพธ์จาก Flash"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) void uploadResult(f);
+        }}
+      />
+
+      {preview && (
+        <ImportPreviewPanel
+          preview={preview}
+          saving={busy === "save-tracking"}
+          onSave={saveTracking}
+          onClose={() => setPreview(null)}
+        />
+      )}
+
+      {/* Date filter */}
+      <div className="mb-4 flex flex-wrap items-end gap-3">
         <label className="text-sm text-slate-700">
-          <span className="mb-1 block">ตั้งแต่วันที่</span>
+          <span className="mb-1 block">สั่งซื้อตั้งแต่วันที่</span>
           <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="h-10 bg-white" />
         </label>
         <label className="text-sm text-slate-700">
@@ -153,33 +313,43 @@ export default function AdminShippingPage() {
 
       <div className="overflow-hidden rounded-3xl border border-white/80 bg-white/80 shadow-sm backdrop-blur-md">
         {error ? (
-          <ErrorState message={error} onRetry={() => setReload((r) => r + 1)} />
+          <ErrorState message={error} onRetry={refresh} />
         ) : loading && !data ? (
           <TableSkeleton rows={4} cols={4} />
         ) : rows.length === 0 ? (
-          <EmptyState title="ไม่มีคำสั่งซื้อที่ต้องจัดส่งในตัวกรองนี้" hint="คำสั่งซื้อที่ชำระเงินแล้วและมีหนังสือจะแสดงที่นี่" />
+          <EmptyState
+            title={status ? `ไม่มีคำสั่งซื้อในขั้น “${SHIPPING_STATUS_LABEL[status]}”` : "ไม่มีคำสั่งซื้อที่ต้องจัดส่ง"}
+            hint="คำสั่งซื้อที่ชำระเงินแล้วและมีหนังสือจะแสดงที่นี่"
+          />
         ) : (
-          <ul className={`divide-y divide-slate-100 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
-            {rows.map((row) => (
-              <ShippingRow
-                key={row.id}
-                row={row}
-                checked={selected.has(row.id)}
-                onCheck={() =>
-                  setSelected((cur) => {
-                    const next = new Set(cur);
-                    if (next.has(row.id)) next.delete(row.id);
-                    else next.add(row.id);
-                    return next;
-                  })
-                }
-                onSaved={(message, ok) => {
-                  setToast({ message, tone: ok ? "success" : "error" });
-                  if (ok) setReload((r) => r + 1);
-                }}
-              />
-            ))}
-          </ul>
+          <>
+            <label className="flex items-center gap-2 border-b border-slate-100 px-4 py-3 text-sm text-slate-700 sm:px-5">
+              <input type="checkbox" checked={allOnPage} onChange={toggleAll} className="h-4 w-4 accent-brand-700" />
+              เลือกทั้งหมดในหน้านี้
+              {selected.size > 0 && <span className="text-brand-700">· เลือกแล้ว {selected.size}</span>}
+            </label>
+            <ul className={`divide-y divide-slate-100 ${loading ? "opacity-60" : ""}`} aria-busy={loading}>
+              {rows.map((row) => (
+                <ShippingRow
+                  key={row.id}
+                  row={row}
+                  checked={selected.has(row.id)}
+                  onCheck={() =>
+                    setSelected((cur) => {
+                      const next = new Set(cur);
+                      if (next.has(row.id)) next.delete(row.id);
+                      else next.add(row.id);
+                      return next;
+                    })
+                  }
+                  onDone={(message, ok) => {
+                    notify(message, ok ? "success" : "error");
+                    if (ok) refresh();
+                  }}
+                />
+              ))}
+            </ul>
+          </>
         )}
         {data && !error && data.total > 0 && (
           <Pagination
@@ -199,27 +369,229 @@ export default function AdminShippingPage() {
   );
 }
 
+// ---------------------------------------------------------------------------
+function StepPanel({
+  status,
+  selectedCount,
+  total,
+  packedWithTracking,
+  busy,
+  onStartPacking,
+  onExportFlash,
+  onPickFile,
+  onShipSelected,
+  onShipAll,
+  onDeliverSelected,
+}: {
+  status: ShippingStatus | "";
+  selectedCount: number;
+  total: number;
+  packedWithTracking: number;
+  busy: string | null;
+  onStartPacking: () => void;
+  onExportFlash: (mode: "selected" | "all") => void;
+  onPickFile: () => void;
+  onShipSelected: () => void;
+  onShipAll: () => void;
+  onDeliverSelected: () => void;
+}) {
+  const spin = (key: string, Icon: React.ComponentType<{ className?: string }>) =>
+    busy === key ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Icon className="mr-1.5 h-4 w-4" />;
+  const primary = "h-10 bg-brand-700 text-white hover:bg-brand-800";
+  const outline = "h-10 border-brand-200 text-brand-700 hover:bg-brand-50";
+
+  if (status === "pending") {
+    return (
+      <div className="mb-4"><Panel icon={PackageOpen} title="รอจัดของ" text="เลือกคำสั่งซื้อที่จะเริ่มแพ็กหนังสือ แล้วกด “เริ่มจัดของ” — รายการจะย้ายไปขั้น “จัดของ”">
+        <Button onClick={onStartPacking} disabled={selectedCount === 0 || busy !== null} className={primary}>
+          {spin("status-packing", PackageOpen)}
+          เริ่มจัดของ ({selectedCount})
+        </Button>
+      </Panel></div>
+    );
+  }
+  if (status === "packing") {
+    return (
+      <div className="mb-4 grid gap-3 lg:grid-cols-3">
+        <Panel icon={FileSpreadsheet} step={1} title="ส่งไฟล์ให้ Flash" text="ดาวน์โหลดไฟล์ .xlsx ตามแบบฟอร์ม Flash แล้วนำเข้าในระบบ Flash (สร้างพัสดุเป็นชุด)">
+          <Button variant="outline" onClick={() => onExportFlash("selected")} disabled={selectedCount === 0 || busy !== null} className={outline}>
+            {spin("flash-selected", Download)}
+            ที่เลือก ({selectedCount})
+          </Button>
+          <Button onClick={() => onExportFlash("all")} disabled={total === 0 || busy !== null} className={primary}>
+            {spin("flash-all", Download)}
+            ทั้งหมด ({total})
+          </Button>
+        </Panel>
+        <Panel icon={Upload} step={2} title="รับเลขพัสดุจาก Flash" text="อัปโหลดไฟล์ผลลัพธ์ที่ Flash ให้กลับมา (.xlsx หรือ .csv) ระบบจะจับคู่เลขพัสดุกับคำสั่งซื้อให้ตรวจก่อนบันทึก">
+          <Button onClick={onPickFile} disabled={busy !== null} className={primary}>
+            {spin("import", Upload)}
+            อัปโหลดไฟล์ผลลัพธ์
+          </Button>
+        </Panel>
+        <Panel icon={Truck} step={3} title="ยืนยันจัดส่ง" text="ส่งพัสดุให้ Flash แล้ว กดยืนยัน — นักเรียนจะเห็นสถานะ “จัดส่ง” พร้อมเลขพัสดุ">
+          <Button variant="outline" onClick={onShipSelected} disabled={selectedCount === 0 || busy !== null} className={outline}>
+            {spin("status-shipping", Truck)}
+            ที่เลือก ({selectedCount})
+          </Button>
+          <Button onClick={onShipAll} disabled={packedWithTracking === 0 || busy !== null} className={primary}>
+            {spin("status-shipping", Truck)}
+            ทุกรายการที่มีเลขพัสดุ ({packedWithTracking})
+          </Button>
+        </Panel>
+      </div>
+    );
+  }
+  if (status === "shipping") {
+    return (
+      <div className="mb-4"><Panel icon={PackageCheck} title="กำลังจัดส่ง" text="เมื่อนักเรียนได้รับหนังสือแล้ว เลือกรายการแล้วกด “สำเร็จ”">
+        <Button onClick={onDeliverSelected} disabled={selectedCount === 0 || busy !== null} className={primary}>
+          {spin("status-delivered", CheckCircle2)}
+          สำเร็จ ({selectedCount})
+        </Button>
+      </Panel></div>
+    );
+  }
+  return null;
+}
+
+function Panel({
+  icon: Icon,
+  step,
+  title,
+  text,
+  children,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  step?: number;
+  title: string;
+  text: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col rounded-2xl border border-white/80 bg-white/80 p-4 shadow-sm backdrop-blur-md">
+      <h2 className="flex items-center gap-2 font-semibold text-slate-900">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+          <Icon className="h-4 w-4" />
+        </span>
+        {step ? `${step}. ` : ""}
+        {title}
+      </h2>
+      <p className="mt-1.5 flex-1 text-sm text-slate-600">{text}</p>
+      <div className="mt-3 flex flex-wrap gap-2">{children}</div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+const MATCH_STYLE: Record<MatchStatus, string> = {
+  ready: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  same: "bg-slate-100 text-slate-600 border-slate-200",
+  conflict: "bg-amber-50 text-amber-800 border-amber-200",
+  not_found: "bg-red-50 text-red-700 border-red-200",
+  ambiguous: "bg-amber-50 text-amber-800 border-amber-200",
+  invalid_tracking: "bg-red-50 text-red-700 border-red-200",
+  duplicate: "bg-amber-50 text-amber-800 border-amber-200",
+};
+
+function ImportPreviewPanel({
+  preview,
+  saving,
+  onSave,
+  onClose,
+}: {
+  preview: ImportPreview;
+  saving: boolean;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  const ready = preview.summary.ready ?? 0;
+  const problems = preview.results.filter((r) => r.status !== "ready" && r.status !== "same").length;
+  return (
+    <section aria-label="ตรวจเลขพัสดุก่อนบันทึก" className="mb-4 overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-sm">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
+        <div>
+          <h2 className="font-semibold text-slate-900">ตรวจเลขพัสดุก่อนบันทึก</h2>
+          <p className="text-sm text-slate-600">
+            {preview.fileName} · พร้อมบันทึก <strong className="text-emerald-700">{ready}</strong> รายการ
+            {problems > 0 && (
+              <>
+                {" "}· ต้องตรวจ <strong className="text-amber-700">{problems}</strong> รายการ
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button variant="outline" onClick={onClose} disabled={saving} className="h-10 border-slate-200 text-slate-700">
+            <X className="mr-1 h-4 w-4" />
+            ยกเลิก
+          </Button>
+          <Button onClick={onSave} disabled={ready === 0 || saving} className="h-10 bg-brand-700 text-white hover:bg-brand-800">
+            {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+            บันทึกเลขพัสดุ ({ready})
+          </Button>
+        </div>
+      </div>
+      <div className="max-h-96 overflow-auto">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="sticky top-0 bg-brand-50 text-left text-slate-700">
+            <tr>
+              <th className="px-4 py-2 font-semibold">แถว</th>
+              <th className="px-3 py-2 font-semibold">ชื่อผู้รับ</th>
+              <th className="px-3 py-2 font-semibold">เลขพัสดุ</th>
+              <th className="px-3 py-2 font-semibold">คำสั่งซื้อ</th>
+              <th className="px-3 py-2 font-semibold">ผล</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {preview.results.map((r) => (
+              <tr key={r.line}>
+                <td className="px-4 py-2 tabular-nums text-slate-500">{r.line}</td>
+                <td className="px-3 py-2 text-slate-800">{r.name || "—"}</td>
+                <td className="px-3 py-2 font-mono text-xs text-slate-800">{r.tracking ?? (r.rawTracking || "—")}</td>
+                <td className="px-3 py-2 font-mono text-xs text-slate-600">
+                  {r.orderId ? orderRef(r.orderId) : "—"}
+                  {r.matchedBy === "name_phone" && <span className="ml-1 font-sans text-slate-400">(ชื่อ+เบอร์)</span>}
+                </td>
+                <td className="px-3 py-2">
+                  <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs font-medium ${MATCH_STYLE[r.status]}`}>
+                    {MATCH_STATUS_LABEL[r.status]}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
 function ShippingRow({
   row,
   checked,
   onCheck,
-  onSaved,
+  onDone,
 }: {
   row: Row;
   checked: boolean;
   onCheck: () => void;
-  onSaved: (message: string, ok: boolean) => void;
+  onDone: (message: string, ok: boolean) => void;
 }) {
   const [next, setNext] = useState<ShippingStatus>(row.shipping_status ?? "pending");
   const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [tracking, setTracking] = useState(row.tracking_number ?? "");
+  const [saving, setSaving] = useState<"status" | "tracking" | null>(null);
+  const [copied, setCopied] = useState(false);
   const a = row.shipping_address;
   const books = row.order_items.filter((i) => i.book_qty > 0);
-  // A note travels with a status change (it's stored on that history row).
   const changed = next !== row.shipping_status;
+  const canEditTracking = row.shipping_status === "pending" || row.shipping_status === "packing";
+  const trackingChanged = tracking.trim().toUpperCase() !== (row.tracking_number ?? "");
 
-  const save = async () => {
-    setSaving(true);
+  const saveStatus = async () => {
+    setSaving("status");
     try {
       await adminJson(`/api/admin/shipping/${row.id}`, {
         method: "PATCH",
@@ -227,11 +599,39 @@ function ShippingRow({
         body: JSON.stringify({ status: next, note }),
       });
       setNote("");
-      onSaved(`อัปเดตสถานะเป็น "${SHIPPING_STATUS_LABEL[next]}" แล้ว`, true);
+      onDone(`อัปเดตเป็น “${SHIPPING_STATUS_LABEL[next]}” แล้ว`, true);
     } catch (e) {
-      onSaved((e as Error).message || "บันทึกไม่สำเร็จ", false);
+      onDone((e as Error).message || "บันทึกไม่สำเร็จ", false);
     } finally {
-      setSaving(false);
+      setSaving(null);
+    }
+  };
+
+  const saveTracking = async () => {
+    setSaving("tracking");
+    try {
+      const res = await adminJson<{ results: { ok: boolean; error?: string }[] }>("/api/admin/shipping/tracking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: [{ order_id: row.id, tracking }], replace: true }),
+      });
+      const r = res.results[0];
+      onDone(r?.ok ? "บันทึกเลขพัสดุแล้ว" : r?.error || "บันทึกไม่สำเร็จ", !!r?.ok);
+    } catch (e) {
+      onDone((e as Error).message || "บันทึกไม่สำเร็จ", false);
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const copy = async () => {
+    if (!row.tracking_number) return;
+    try {
+      await navigator.clipboard.writeText(row.tracking_number);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      /* clipboard blocked */
     }
   };
 
@@ -241,12 +641,12 @@ function ShippingRow({
         type="checkbox"
         checked={checked}
         onChange={onCheck}
-        aria-label={`เลือกคำสั่งซื้อ ${row.id.slice(0, 8)}`}
+        aria-label={`เลือกคำสั่งซื้อ ${orderRef(row.id)}`}
         className="mt-1 h-4 w-4 accent-brand-700"
       />
       <div className="min-w-0 text-sm">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="font-mono text-xs text-slate-500">#{row.id.slice(0, 8)}</span>
+          <span className="font-mono text-xs text-slate-500">{orderRef(row.id)}</span>
           <span className="text-slate-600">{formatThaiDate(row.created_at, true)}</span>
           {row.shipping_status && (
             <span className={`rounded-full border px-2.5 py-0.5 text-xs font-medium ${SHIPPING_STATUS_STYLE[row.shipping_status]}`}>
@@ -285,7 +685,24 @@ function ShippingRow({
             </li>
           ))}
         </ul>
-        <p className="mt-2 font-semibold text-slate-900">ยอดชำระ ฿{(row.total_amount / 100).toLocaleString()}</p>
+        <div className="mt-2 flex items-center gap-2">
+          <Truck className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
+          {row.tracking_number ? (
+            <>
+              <span className="font-mono text-sm font-semibold text-slate-900">Flash {row.tracking_number}</span>
+              <button
+                type="button"
+                onClick={copy}
+                aria-label="คัดลอกเลขพัสดุ"
+                className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              >
+                {copied ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+              </button>
+            </>
+          ) : (
+            <span className="text-slate-500">ยังไม่มีเลขพัสดุ</span>
+          )}
+        </div>
         {row.history.length > 0 && (
           <details className="mt-2 text-xs text-slate-600">
             <summary className="cursor-pointer text-brand-700">ประวัติสถานะ ({row.history.length})</summary>
@@ -300,7 +717,28 @@ function ShippingRow({
           </details>
         )}
       </div>
-      <div className="flex flex-col gap-2 lg:w-56">
+      <div className="flex flex-col gap-2 lg:w-60">
+        {canEditTracking && (
+          <div className="flex gap-1.5">
+            <Input
+              value={tracking}
+              onChange={(e) => setTracking(e.target.value)}
+              placeholder="เลขพัสดุ (กรอกเอง)"
+              maxLength={40}
+              aria-label="เลขพัสดุ"
+              className="h-10 bg-white font-mono"
+            />
+            <Button
+              variant="outline"
+              onClick={saveTracking}
+              disabled={!tracking.trim() || !trackingChanged || saving !== null}
+              aria-label="บันทึกเลขพัสดุ"
+              className="h-10 shrink-0 border-brand-200 px-3 text-brand-700"
+            >
+              {saving === "tracking" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+            </Button>
+          </div>
+        )}
         <label className="text-xs font-medium text-slate-600" htmlFor={`status-${row.id}`}>
           เปลี่ยนสถานะ
         </label>
@@ -311,22 +749,23 @@ function ShippingRow({
           className="h-10 rounded-lg border border-slate-200 bg-white px-2 text-sm"
         >
           {SHIPPING_STATUSES.map((s) => (
-            <option key={s} value={s}>
+            <option key={s} value={s} disabled={s === "shipping" && !row.tracking_number}>
               {SHIPPING_STATUS_LABEL[s]}
+              {s === "shipping" && !row.tracking_number ? " (ต้องมีเลขพัสดุ)" : ""}
             </option>
           ))}
         </select>
         <Input
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="หมายเหตุพร้อมสถานะใหม่ เช่น เลขพัสดุ"
+          placeholder="หมายเหตุ (ถ้ามี)"
           maxLength={500}
           aria-label="หมายเหตุการเปลี่ยนสถานะ"
           className="h-10 bg-white"
         />
-        <Button onClick={save} disabled={!changed || saving} className="h-10 bg-brand-700 text-white hover:bg-brand-800">
-          {saving ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
-          บันทึก
+        <Button onClick={saveStatus} disabled={!changed || saving !== null} className="h-10 bg-brand-700 text-white hover:bg-brand-800">
+          {saving === "status" ? <Loader2 className="mr-1.5 h-4 w-4 animate-spin" /> : <Save className="mr-1.5 h-4 w-4" />}
+          บันทึกสถานะ
         </Button>
       </div>
     </li>

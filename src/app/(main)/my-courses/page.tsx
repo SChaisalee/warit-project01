@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
+import { MyBookDeliveries } from "@/components/checkout/MyBookDeliveries";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
@@ -286,6 +287,8 @@ export default function MyCoursesPage() {
             ))}
           </div>
         )}
+
+        {user && <MyBookDeliveries userId={user.id} />}
       </div>
     </div>
   );

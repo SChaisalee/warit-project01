@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
 import { useCart } from "@/lib/cart-store";
+import { DeliveryProgress } from "@/components/checkout/DeliveryProgress";
 
 type OrderRow = {
   id: string;
@@ -38,6 +39,7 @@ type OrderRow = {
   omise_charge_id: string | null;
   shipping_address: ShippingAddress | null;
   shipping_status: string | null;
+  tracking_number: string | null;
 };
 
 type OrderItemRow = {
@@ -624,8 +626,10 @@ function SuccessState({
             </div>
             {order.shipping_address && (
               <div className="mb-6">
+                <div className="mb-3 rounded-2xl border border-brand-100 bg-brand-50/40 p-4">
+                  <DeliveryProgress status={order.shipping_status} trackingNumber={order.tracking_number} />
+                </div>
                 <DeliveryAddress address={order.shipping_address} />
-                <p className="mt-2 text-xs text-slate-500">เราจะแจ้งสถานะเมื่อจัดส่งหนังสือแล้ว</p>
               </div>
             )}
 
