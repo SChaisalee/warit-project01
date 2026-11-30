@@ -28,6 +28,7 @@ import { useUser } from "@/lib/use-user";
 import { useCart } from "@/lib/cart-store";
 import { DeliveryProgress } from "@/components/checkout/DeliveryProgress";
 import { RefundNote } from "@/components/checkout/RefundNote";
+import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { ConfirmDeliveryButton } from "@/components/checkout/ConfirmDeliveryButton";
 
 type OrderRow = {
@@ -389,7 +390,11 @@ export default function CheckoutPage() {
               <p className="text-center text-slate-600 mb-4">
                 ใช้แอปธนาคารใดก็ได้ที่รองรับ PromptPay
               </p>
-              <RefundNote withBook={items.some((it) => it.book_qty > 0)} className="mx-auto mb-6 max-w-md" />
+              <RefundNote
+                withBook={items.some((it) => it.book_qty > 0)}
+                preorder={items.length > 0 && items.every((it) => isPreorder(it.course_id))}
+                className="mx-auto mb-6 max-w-md"
+              />
 
               <div className="flex justify-center mb-6">
                 <div className="relative">
@@ -566,6 +571,7 @@ function SuccessState({
 }) {
   // Local copy so a delivery confirmation updates the steps in place.
   const [order, setOrder] = useState<OrderRow>(initialOrder);
+  const preorderOnly = items.length > 0 && items.every((it) => isPreorder(it.course_id));
   return (
     <div className="bg-gradient-to-b from-emerald-50/50 to-transparent min-h-[calc(100vh-4rem)]">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
@@ -592,7 +598,7 @@ function SuccessState({
               ชำระเงินสำเร็จ! 🎉
             </h1>
             <p className="text-slate-600 mb-8 text-lg">
-              ขอบคุณที่ร่วมเรียนกับเรา คุณสามารถเริ่มเรียนได้ทันที
+              {preorderOnly ? PREORDER_TEXT.waiting : "ขอบคุณที่ร่วมเรียนกับเรา คุณสามารถเริ่มเรียนได้ทันที"}
             </p>
 
             <div className="bg-slate-50 rounded-2xl p-5 mb-6 text-left">
@@ -651,7 +657,7 @@ function SuccessState({
                 size="lg"
                 className="bg-brand-700 hover:bg-brand-800 text-white px-6 h-12"
               >
-                เริ่มเรียนเลย
+                {preorderOnly ? "ไปที่คอร์สของฉัน" : "เริ่มเรียนเลย"}
               </Button>
               <Button
                 render={<Link href="/courses" />}

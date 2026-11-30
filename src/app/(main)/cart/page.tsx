@@ -22,6 +22,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { ShippingForm } from "@/components/checkout/ShippingForm";
 import { RefundNote } from "@/components/checkout/RefundNote";
+import { isPreorder } from "@/lib/preorder";
 import { BookCover } from "@/components/course/BookOption";
 import { useCart } from "@/lib/cart-store";
 import { useUser } from "@/lib/use-user";
@@ -29,6 +30,7 @@ import { useBooks } from "@/lib/use-books";
 import { supabase } from "@/lib/supabase";
 import { normalizeCourseColor } from "@/lib/courses-db";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
+import { courses as staticCatalog } from "@/lib/data";
 import {
   EMPTY_SHIPPING,
   normalizeShipping,
@@ -42,7 +44,17 @@ const isOnSale = (id: number) => id >= 100 || isStaticCourseOnSale(id);
 export default function CartPage() {
   const router = useRouter();
   const [mounted, setMounted] = useState(false);
-  const items = useCart((s) => s.items);
+  const savedItems = useCart((s) => s.items);
+  // Prices saved in the cart can be out of date (e.g. a new pre-order price);
+  // show the catalog's current price. The server re-prices at checkout anyway.
+  const items = useMemo(
+    () =>
+      savedItems.map((i) => {
+        const current = staticCatalog.find((c) => c.id === i.id);
+        return current ? { ...i, price: current.price, originalPrice: current.originalPrice } : i;
+      }),
+    [savedItems]
+  );
   const removeItem = useCart((s) => s.removeItem);
   const setWithBook = useCart((s) => s.setWithBook);
   const clear = useCart((s) => s.clear);
@@ -385,7 +397,11 @@ export default function CartPage() {
                     </span>
                   </div>
 
-                  <RefundNote withBook={needsShipping} className="mb-3" />
+                  <RefundNote
+                    withBook={needsShipping}
+                    preorder={items.length > 0 && items.every((i) => isPreorder(i.id))}
+                    className="mb-3"
+                  />
                   <Button
                     onClick={handleCheckout}
                     disabled={userLoading || checkingOut || booksLoading}

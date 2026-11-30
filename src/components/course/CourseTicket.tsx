@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import {
   BookOpen,
   Bug,
@@ -46,9 +47,10 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
   const { route, topic } = splitTitle(course.title);
   const isExam = course.level === "ระดับสูง";
   const Icon = TOPIC_ICON[course.id] ?? BookOpen;
+  const preorder = isPreorder(course.id);
   return (
     <Link
-      href={owned ? `/learn/${course.id}` : `/courses/${course.id}`}
+      href={owned && !preorder ? `/learn/${course.id}` : `/courses/${course.id}`}
       className={`group flex flex-col overflow-hidden rounded-3xl border bg-white/70 backdrop-blur-md shadow-lg shadow-brand-900/5 transition-all hover:-translate-y-1 hover:bg-white/90 hover:shadow-xl hover:shadow-brand-900/10 ${
         isExam ? "border-gold-300/80" : "border-white/80"
       }`}
@@ -94,6 +96,11 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
         <span className="absolute left-4 top-4 rounded-full bg-white/20 px-2.5 py-1 text-[0.7rem] font-medium tracking-wider text-white backdrop-blur-md">
           WB{String(course.id).padStart(3, "0")}
         </span>
+        {preorder && (
+          <span className="absolute bottom-3 left-4 rounded-full bg-gold-400 px-2.5 py-1 text-[0.7rem] font-semibold text-brand-900 shadow-sm">
+            {PREORDER_TEXT.badge}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
@@ -126,7 +133,9 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
             <CheckCircle2 className="h-4 w-4" />
             เป็นเจ้าของแล้ว
           </span>
-          <span className="text-sm font-medium text-emerald-700 group-hover:underline">เข้าเรียน →</span>
+          <span className="text-sm font-medium text-emerald-700 group-hover:underline">
+            {preorder ? "เปิดเร็ว ๆ นี้" : "เข้าเรียน →"}
+          </span>
         </div>
       ) : (
         <div
@@ -134,8 +143,13 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
             isExam ? "border-gold-300 bg-gold-100/60" : "border-brand-200/80 bg-brand-100/40"
           }`}
         >
-          <span className={`text-xl font-bold ${isExam ? "text-gold-800" : "text-brand-700"}`}>
-            ฿{course.price.toLocaleString()}
+          <span className="flex items-baseline gap-2">
+            <span className={`text-xl font-bold ${isExam ? "text-gold-800" : "text-brand-700"}`}>
+              ฿{course.price.toLocaleString()}
+            </span>
+            {course.originalPrice > course.price && (
+              <span className="text-sm text-slate-400 line-through">฿{course.originalPrice.toLocaleString()}</span>
+            )}
           </span>
           <span
             className={`text-sm font-medium ${isExam ? "text-gold-800" : "text-brand-700"} group-hover:underline`}

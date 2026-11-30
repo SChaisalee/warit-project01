@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BookOption } from "@/components/course/BookOption";
 import { ShippingForm } from "@/components/checkout/ShippingForm";
 import { RefundNote } from "@/components/checkout/RefundNote";
+import { isPreorder } from "@/lib/preorder";
 import { supabase } from "@/lib/supabase";
 import type { CartItem } from "@/lib/cart-store";
 import type { CourseBook } from "@/lib/books";
@@ -181,7 +182,7 @@ export function BuyFlowDialog({
               </div>
             </dl>
 
-            <RefundNote withBook={withBook} className="mt-3" />
+            <RefundNote withBook={withBook} preorder={isPreorder(item.id)} className="mt-3" />
 
             {error && (
               <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-sm text-red-700">

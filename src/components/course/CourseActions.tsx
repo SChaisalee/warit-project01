@@ -13,7 +13,9 @@ import {
   AlertCircle,
   Ban,
   BookOpen,
+  CalendarClock,
 } from "lucide-react";
+import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { Button } from "@/components/ui/button";
 import { BuyFlowDialog } from "@/components/course/BuyFlowDialog";
 import { useCart, type CartItem } from "@/lib/cart-store";
@@ -52,6 +54,7 @@ export function CourseActions({ item, onSale = true }: Props) {
 
   const { books, loading: bookLoading } = useBooks(onSale ? [item.id] : []);
   const book = books.get(item.id) ?? null;
+  const preorder = isPreorder(item.id);
   // The book question (and, with the book, the delivery address) comes AFTER
   // the student presses "ซื้อคอร์สนี้", in BuyFlowDialog.
   const [flowOpen, setFlowOpen] = useState(false);
@@ -125,6 +128,29 @@ export function CourseActions({ item, onSale = true }: Props) {
       localStorage.removeItem(PENDING_KEY);
     }
   }, [mounted, loading, user, ownershipLoading, bookLoading, owned, onSale, item.id, addItem, beginPurchase]);
+
+  // OWNED, PRE-ORDER — the course isn't open yet.
+  if (mounted && owned && preorder) {
+    return (
+      <div className="space-y-2">
+        <div className="flex items-start gap-2 rounded-lg border border-gold-300 bg-gold-50 px-3 py-2.5">
+          <CalendarClock className="h-5 w-5 flex-shrink-0 text-gold-800" />
+          <div className="text-sm">
+            <div className="font-semibold text-gold-900">สั่งจองคอร์สนี้แล้ว</div>
+            <div className="text-xs text-gold-900/80">{PREORDER_TEXT.waiting}</div>
+          </div>
+        </div>
+        <Button
+          render={<Link href="/my-courses" />}
+          nativeButton={false}
+          variant="outline"
+          className="w-full h-11 border-brand-200 text-brand-700 hover:bg-brand-50"
+        >
+          ดูคอร์สและหนังสือของฉัน
+        </Button>
+      </div>
+    );
+  }
 
   // OWNED — show "เริ่มเรียน" CTA
   if (mounted && owned) {
@@ -216,6 +242,14 @@ export function CourseActions({ item, onSale = true }: Props) {
 
   return (
     <div className="space-y-3">
+      {preorder && (
+        <div className="flex items-start gap-2 rounded-xl border border-gold-300 bg-gold-50 px-3 py-2.5 text-sm">
+          <CalendarClock className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold-800" />
+          <p className="text-gold-900">
+            <span className="font-semibold">{PREORDER_TEXT.badge}</span> — {PREORDER_TEXT.notice}
+          </p>
+        </div>
+      )}
       {book && (
         <p className="flex items-center gap-1.5 rounded-xl bg-brand-50/70 px-3 py-2 text-xs text-brand-800">
           <BookOpen className="h-4 w-4 shrink-0 text-brand-600" aria-hidden="true" />
@@ -239,7 +273,7 @@ export function CourseActions({ item, onSale = true }: Props) {
           ) : (
             <>
               <ShoppingCart className="h-4 w-4 mr-1.5" />
-              ซื้อคอร์สนี้
+              {preorder ? "สั่งจองคอร์สนี้ (พรีออเดอร์)" : "ซื้อคอร์สนี้"}
             </>
           )}
         </Button>

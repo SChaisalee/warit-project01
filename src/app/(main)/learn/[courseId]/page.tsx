@@ -29,6 +29,7 @@ import { useIsCourseOwned } from "@/lib/use-ownership";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
+import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import {
   generateCurriculum,
   flattenLessons,
@@ -344,6 +345,11 @@ export default function LearnPage() {
 
   if (!owned) {
     return <NotOwnedState courseId={course.id} title={course.title} />;
+  }
+
+  // Pre-ordered but not open yet (admins can still preview it).
+  if (isPreorder(course.id) && !profile?.is_admin) {
+    return <NotFoundState title={`${PREORDER_TEXT.short} — เปิดให้เรียนเร็ว ๆ นี้`} message={PREORDER_TEXT.waiting} />;
   }
 
   // A DB course can exist with chapters but no lessons yet. Guard against an

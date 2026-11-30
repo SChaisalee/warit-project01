@@ -311,8 +311,9 @@ export const courses: Course[] = [
     students: 0,
     rating: 0,
     reviewsCount: 0,
-    price: 2990,
-    originalPrice: 2990,
+    // First round is a pre-order (see src/lib/preorder.ts): ฿1,790, normally ฿1,990.
+    price: 1790,
+    originalPrice: 1990,
     color: "from-brand-600 to-brand-950",
     instructor: INSTRUCTOR,
     whatYouLearn: [
@@ -363,6 +364,10 @@ export const faqs = [
   {
     q: "เรียนผ่านมือถือได้ไหม?",
     a: "ได้ทุกอุปกรณ์ ทั้งมือถือ แท็บเล็ต และคอมพิวเตอร์ ขอแค่มีอินเทอร์เน็ต",
+  },
+  {
+    q: "พรีออเดอร์ ATLAS คืออะไร?",
+    a: "เป็นการสั่งจองรอบแรกในราคาพิเศษ ฿1,790 (ปกติ ฿1,990) ชำระวันนี้ แล้วคอร์สจะเปิดให้เรียน และหนังสือ (ถ้าสั่ง +฿500) จะจัดส่งเมื่อพร้อม เราจะแจ้งวันให้ทราบอีกครั้ง ยกเลิกและรับเงินคืนเต็มจำนวนได้ก่อนวันเปิดให้เรียน",
   },
   {
     q: "สั่งหนังสือประกอบการเรียนได้อย่างไร?",

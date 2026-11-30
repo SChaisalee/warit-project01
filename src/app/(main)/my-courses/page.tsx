@@ -20,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
 import { MyBookDeliveries } from "@/components/checkout/MyBookDeliveries";
+import { isPreorder } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
@@ -235,8 +236,9 @@ export default function MyCoursesPage() {
                     </div>
                     {(() => {
                       const p = progressById[course.id] ?? { pct: 0, nextLesson: null };
-                      const label =
-                        p.pct >= 100
+                      const label = isPreorder(course.id)
+                        ? "พรีออเดอร์ · เปิดเร็ว ๆ นี้"
+                        : p.pct >= 100
                           ? "ทบทวนอีกครั้ง"
                           : p.pct > 0 || p.nextLesson
                             ? `เรียนต่อ${p.nextLesson ? ` บทที่ ${p.nextLesson}` : ""}`

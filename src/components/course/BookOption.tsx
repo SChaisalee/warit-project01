@@ -2,6 +2,7 @@
 
 import { BookOpen, Check, Truck } from "lucide-react";
 import type { CourseBook } from "@/lib/books";
+import { ATLAS_COURSE_ID } from "@/lib/atlas";
 
 // Optional printed book for a course: cover, title, short description, and a
 // two-way choice (no book is the default). The price shown is the one the
@@ -91,14 +92,19 @@ function Choice({
   );
 }
 
+// Until a real cover is uploaded, ATLAS shows the sample cover drawn like the
+// homepage hero book.
+const SAMPLE_COVERS: Record<number, string> = { [ATLAS_COURSE_ID]: "/atlas-book-cover.svg" };
+
 export function BookCover({ book, className = "w-16" }: { book: CourseBook; className?: string }) {
+  const src = book.cover_url || SAMPLE_COVERS[book.course_id];
   return (
     <div
       className={`relative aspect-[3/4] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-brand-600 to-brand-900 shadow-md shadow-brand-900/15 ${className}`}
     >
-      {book.cover_url ? (
+      {src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={book.cover_url} alt={`ปกหนังสือ ${book.title}`} className="absolute inset-0 h-full w-full object-cover" />
+        <img src={src} alt={`ปกหนังสือ ${book.title}`} className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center" aria-hidden="true">
           <BookOpen className="h-6 w-6 text-gold-300" strokeWidth={1.5} />
