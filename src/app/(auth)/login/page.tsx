@@ -18,6 +18,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { supabase } from "@/lib/supabase";
+import { ResendConfirmation } from "@/components/auth/ResendConfirmation";
 import {
   readOAuthError,
   safeNext,
@@ -33,6 +34,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [resetMsg, setResetMsg] = useState<string | null>(null);
+  const [unconfirmed, setUnconfirmed] = useState(false);
   const [nextParam, setNextParam] = useState("");
   const [googleLoading, setGoogleLoading] = useState(false);
   const googleEnabled = useGoogleAuthEnabled();
@@ -62,6 +64,7 @@ export default function LoginPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
+    setUnconfirmed(false);
     setLoading(true);
 
     const { error: authError } = await supabase.auth.signInWithPassword({
@@ -71,6 +74,7 @@ export default function LoginPage() {
     setLoading(false);
 
     if (authError) {
+      setUnconfirmed(authError.message.toLowerCase().includes("email not confirmed"));
       setError(translateAuthError(authError.message));
       return;
     }
@@ -118,7 +122,10 @@ export default function LoginPage() {
       {error && (
         <div className="mb-5 flex items-start gap-2.5 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
           <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
-          <span>{error}</span>
+          <div className="space-y-2">
+            <span>{error}</span>
+            {unconfirmed && <ResendConfirmation email={email} next={nextParam} />}
+          </div>
         </div>
       )}
 
@@ -252,7 +259,7 @@ function translateAuthError(message: string): string {
     return "อีเมลหรือรหัสผ่านไม่ถูกต้อง";
   }
   if (m.includes("email not confirmed")) {
-    return "กรุณายืนยันอีเมลก่อนเข้าสู่ระบบ (เช็คในกล่องอีเมลของคุณ)";
+    return "อีเมลนี้ยังไม่ได้ยืนยัน กรุณากดลิงก์ยืนยันในอีเมลที่เราส่งไปตอนสมัคร (ดูในโฟลเดอร์ Spam ด้วย)";
   }
   if (m.includes("rate limit") || m.includes("too many")) {
     return "พยายามมากเกินไป กรุณารอสักครู่แล้วลองใหม่";

@@ -22,6 +22,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { supabase } from "@/lib/supabase";
 import { NAME_MAX, validateNameParts, type NameErrors } from "@/lib/person-name";
+import { ResendConfirmation, confirmRedirectUrl } from "@/components/auth/ResendConfirmation";
 import {
   readOAuthError,
   safeNext,
@@ -114,9 +115,9 @@ export default function SignupPage() {
           last_name: names.value.last_name,
           full_name: `${names.value.first_name} ${names.value.last_name}`,
         },
-        // Anchor the confirmation link to the env we're actually browsing,
-        // not whatever default Site URL is set in Supabase.
-        emailRedirectTo: `${window.location.origin}/login`,
+        // The confirmation link signs the student in on the env we're actually
+        // browsing and lands on the page they were heading to.
+        emailRedirectTo: confirmRedirectUrl(nextParam),
       },
     });
     setLoading(false);
@@ -174,9 +175,12 @@ export default function SignupPage() {
           <br />
           กรุณาเปิดอีเมลเพื่อยืนยันบัญชี
         </p>
-        <p className="text-sm text-slate-500 mb-8">
-          ถ้าหาอีเมลไม่เจอ ลองดูในโฟลเดอร์ Spam หรือ Junk
+        <p className="text-sm text-slate-500 mb-4">
+          กดลิงก์ในอีเมลแล้วระบบจะพาเข้าสู่ระบบให้ทันที ถ้าหาอีเมลไม่เจอ ลองดูในโฟลเดอร์ Spam หรือ Promotions
         </p>
+        <div className="mb-8 flex justify-center">
+          <ResendConfirmation email={email} next={nextParam} />
+        </div>
         <Button
           render={<Link href={loginHref} />}
           nativeButton={false}
