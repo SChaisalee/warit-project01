@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/auth-server";
 import { omise } from "@/lib/omise-server";
 import { sendReceiptEmail } from "@/lib/email-server";
+import { SITE_URL } from "@/lib/site";
 import type { ShippingAddress } from "@/lib/shipping";
 
 export const runtime = "nodejs";
@@ -171,11 +172,7 @@ export async function POST(req: Request) {
           )
         );
         if (recipient) {
-          const siteUrl =
-            process.env.NEXT_PUBLIC_SITE_URL ??
-            (process.env.VERCEL_URL
-              ? `https://${process.env.VERCEL_URL}`
-              : "https://warit-project01.vercel.app");
+          const siteUrl = SITE_URL;
           await sendReceiptEmail({
             to: recipient,
             customerName: profile?.full_name ?? "",

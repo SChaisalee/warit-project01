@@ -2,7 +2,7 @@
 // in the UI (footer, instructor section, legal pages) instead of showing a
 // placeholder — fill these in once the real channels exist.
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL ?? "https://warit-project01.vercel.app";
+  process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.waritbiology.com";
 
 export const SITE_NAME = "Warit Biology";
 
