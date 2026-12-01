@@ -246,7 +246,10 @@ export function CourseActions({ item, onSale = true }: Props) {
         <div className="flex items-start gap-2 rounded-xl border border-gold-300 bg-gold-50 px-3 py-2.5 text-sm">
           <CalendarClock className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold-800" />
           <p className="text-gold-900">
-            <span className="font-semibold">{PREORDER_TEXT.badge}</span> — {PREORDER_TEXT.notice}
+            <span className="font-semibold">
+              {PREORDER_TEXT.badge} {PREORDER_TEXT.deadline}
+            </span>{" "}
+            — {PREORDER_TEXT.notice}
           </p>
         </div>
       )}

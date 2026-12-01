@@ -11,10 +11,12 @@ export function isPreorder(courseId: number): boolean {
 
 export const PREORDER_TEXT = {
   badge: "พรีออเดอร์ รอบแรก",
+  deadline: "(ถึง 28 ก.พ. 2570)",
   short: "พรีออเดอร์",
-  // Shown next to the buy button and in the purchase dialog.
+  // Shown next to the buy button (owner's copy, Course Description doc).
   notice:
-    "ชำระวันนี้ในราคาพรีออเดอร์ คอร์สจะเปิดให้เรียนและหนังสือจะจัดส่งเมื่อพร้อม เราจะแจ้งวันให้ทราบอีกครั้ง",
+    "จองสิทธิ์เรียนราคาพิเศษ ฿1,790 (ปกติ ฿1,990) สำหรับแบบไฟล์ PDF หรือเพิ่ม +฿500 (รวม ฿2,290 รวมส่ง) เพื่อรับชุดหนังสือ 4 เล่มด้วย เริ่มสอนสดผ่าน Zoom 1 เม.ย. 2570 และจัดส่งหนังสือกลาง มี.ค. 2570 ให้ถึงมือก่อนเปิดเรียน",
   // Shown to students who already bought it.
-  waiting: "ขอบคุณที่สั่งจอง คอร์สจะเปิดให้เรียนเร็ว ๆ นี้ เราจะแจ้งวันให้ทราบอีกครั้ง",
+  waiting:
+    "ขอบคุณที่สั่งจอง เริ่มสอนสดผ่าน Zoom วันที่ 1 เม.ย. 2570 เราจะแจ้งรายละเอียดการเข้าเรียนให้ทราบก่อนวันเปิดคอร์ส",
 };

@@ -51,7 +51,7 @@ export function FAQ() {
                 <AccordionTrigger className="text-left text-slate-900 font-medium py-5 hover:no-underline hover:text-brand-700">
                   {faq.q}
                 </AccordionTrigger>
-                <AccordionContent className="text-slate-600 leading-relaxed pb-5">
+                <AccordionContent className="text-slate-600 leading-relaxed pb-5 whitespace-pre-line">
                   {faq.a}
                 </AccordionContent>
               </AccordionItem>

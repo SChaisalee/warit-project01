@@ -115,10 +115,12 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
           {topic}
         </h3>
         <div className="mt-3 flex items-center gap-4 text-sm text-slate-500">
-          <span className="flex items-center gap-1.5">
-            <BookOpen className="h-4 w-4" />
-            {course.lessons} บท
-          </span>
+          {course.lessons > 0 && (
+            <span className="flex items-center gap-1.5">
+              <BookOpen className="h-4 w-4" />
+              {course.lessons} บท
+            </span>
+          )}
           <span className="flex items-center gap-1.5">
             <Clock className="h-4 w-4" />
             {course.hours} ชม.

@@ -7,7 +7,7 @@ import {
   YoutubeIcon,
 } from "@/components/icons/SocialIcons";
 import { reviews } from "@/lib/data";
-import { CONTACT, SOCIAL } from "@/lib/site";
+import { CONTACT, SELLER_NAME, SOCIAL } from "@/lib/site";
 
 const SOCIAL_LINKS = [
   { Icon: FacebookIcon, label: "Facebook", handle: "waritbiology", href: SOCIAL.facebook },
@@ -112,7 +112,7 @@ export function Footer() {
         </div>
 
         <div className="mt-12 pt-8 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-brand-200/60">
-          <p>© {new Date().getFullYear()} Warit Biology. สงวนลิขสิทธิ์ทุกประการ</p>
+          <p>© {new Date().getFullYear()} Warit Biology · ดำเนินการโดย {SELLER_NAME} · สงวนลิขสิทธิ์ทุกประการ</p>
           <div className="flex gap-6">
             <Link href="/privacy" className="hover:text-gold-300 transition-colors">
               นโยบายความเป็นส่วนตัว

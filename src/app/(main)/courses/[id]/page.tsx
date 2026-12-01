@@ -24,6 +24,7 @@ import { CourseActions } from "@/components/course/CourseActions";
 import { courses as staticCatalog, faqs } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
+import { isPreorder } from "@/lib/preorder";
 
 // Static IDs are known at build; DB IDs (100+) render on demand.
 export function generateStaticParams() {
@@ -294,10 +295,12 @@ export default async function CoursePage({
                     <span>{course.students.toLocaleString()} ผู้เรียน</span>
                   </div>
                 )}
-                <div className="flex items-center gap-1.5 text-slate-600">
-                  <BookOpen className="h-4 w-4" />
-                  <span>{course.lessons} บทเรียน</span>
-                </div>
+                {course.lessons > 0 && (
+                  <div className="flex items-center gap-1.5 text-slate-600">
+                    <BookOpen className="h-4 w-4" />
+                    <span>{course.lessons} บทเรียน</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-1.5 text-slate-600">
                   <Clock className="h-4 w-4" />
                   <span>{course.hours} ชั่วโมง</span>
@@ -351,7 +354,7 @@ export default async function CoursePage({
               <h2 className="text-2xl font-bold text-slate-900 mb-4">
                 เกี่ยวกับคอร์สนี้
               </h2>
-              <p className="text-slate-700 leading-relaxed">
+              <p className="text-slate-700 leading-relaxed whitespace-pre-line">
                 {course.longDescription}
               </p>
             </section>
@@ -440,7 +443,7 @@ export default async function CoursePage({
                       {faq.q}
                       <ChevronDown className="h-4 w-4 text-slate-400 shrink-0 transition-transform group-open:rotate-180" />
                     </summary>
-                    <p className="px-5 pb-4 text-sm text-slate-600 leading-relaxed">
+                    <p className="px-5 pb-4 text-sm text-slate-600 leading-relaxed whitespace-pre-line">
                       {faq.a}
                     </p>
                   </details>
@@ -520,7 +523,9 @@ export default async function CoursePage({
                 <div className="mt-5 rounded-xl bg-slate-50 p-4 space-y-2.5 text-xs text-slate-600">
                   <div className="flex items-start gap-2">
                     <QrCode className="h-4 w-4 text-brand-600 flex-shrink-0" />
-                    ชำระผ่าน QR พร้อมเพย์ เข้าเรียนได้ทันทีหลังจ่าย
+                    {isPreorder(course.id)
+                      ? "ชำระผ่าน QR พร้อมเพย์ ระบบยืนยันสิทธิ์อัตโนมัติ ไม่ต้องส่งสลิป"
+                      : "ชำระผ่าน QR พร้อมเพย์ เข้าเรียนได้ทันทีหลังจ่าย"}
                   </div>
                   <div className="flex items-start gap-2">
                     <InfinityIcon className="h-4 w-4 text-brand-600 flex-shrink-0" />

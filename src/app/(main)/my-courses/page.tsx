@@ -225,10 +225,12 @@ export default function MyCoursesPage() {
                       {course.title}
                     </h3>
                     <div className="flex items-center gap-3 text-sm text-slate-500">
-                      <div className="flex items-center gap-1.5">
-                        <BookOpen className="h-4 w-4" />
-                        {course.lessons} บทเรียน
-                      </div>
+                      {course.lessons > 0 && (
+                        <div className="flex items-center gap-1.5">
+                          <BookOpen className="h-4 w-4" />
+                          {course.lessons} บทเรียน
+                        </div>
+                      )}
                       <div className="flex items-center gap-1.5">
                         <Clock className="h-4 w-4" />
                         {course.hours} ชม.

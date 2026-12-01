@@ -6,6 +6,9 @@ export const SITE_URL =
 
 export const SITE_NAME = "Warit Biology";
 
+// The person who sells on this site (must match the Omise / bank account name).
+export const SELLER_NAME = "วริศ ฤทธิ์มานะ";
+
 export const CONTACT = {
   email: "forwaritweb@gmail.com",
   phone: "",

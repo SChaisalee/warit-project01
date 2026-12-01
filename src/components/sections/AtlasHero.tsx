@@ -401,8 +401,8 @@ export function AtlasHero() {
             >
               {[
                 { value: atlas.category, label: "ครบทุกบท" },
-                { value: `${atlas.lessons}`, label: "บทเรียน" },
-                { value: `${atlas.hours}`, label: "ชั่วโมง" },
+                atlas.lessons > 0 ? { value: `${atlas.lessons}`, label: "บทเรียน" } : { value: "4", label: "เล่ม" },
+                { value: `~${atlas.hours}`, label: "ชั่วโมง" },
               ].map((s) => (
                 <div key={s.label}>
                   <dt className="sr-only">{s.label}</dt>
