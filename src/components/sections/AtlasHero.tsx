@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronDown, Sparkles } from "lucide-react";
-import { ATLAS_COURSE_ID, ATLAS_HERO, ATLAS_STOPS } from "@/lib/atlas";
+import { ATLAS_BOOKS, ATLAS_COURSE_ID, ATLAS_HERO, ATLAS_STOPS } from "@/lib/atlas";
 import { courses } from "@/lib/data";
 import { LAND } from "@/lib/world-shapes";
 import {
@@ -243,13 +243,50 @@ export function PlanetBackdrop() {
   );
 }
 
-// The ATLAS book: real cover art when ATLAS_HERO.coverImage is set, otherwise
-// a drawn placeholder cover.
+// The printed set (ATLAS_BOOKS) fanned out like a hand of cards, book 1 in
+// front; tilt angles are per book, front first.
+const FAN_TILT = [-7, 4, 14, 24];
+
+function AtlasBookFan() {
+  const back_to_front = ATLAS_BOOKS.map((book, i) => ({ book, i })).reverse();
+  return (
+    <div className="atlas-float relative mx-auto w-[250px] sm:w-[300px] lg:w-[320px]">
+      <div className="relative aspect-[210/297] w-[74%]">
+        {back_to_front.map(({ book, i }) => (
+          <div
+            key={book.src}
+            className="absolute top-0 h-full w-full overflow-hidden rounded-md bg-white shadow-xl shadow-brand-950/30 ring-1 ring-black/5"
+            style={{
+              left: `${i * 7}%`,
+              transform: `rotate(${FAN_TILT[i] ?? 0}deg)`,
+              transformOrigin: "50% 100%",
+            }}
+          >
+            <Image
+              src={book.src}
+              alt={i === 0 ? "ปกหนังสือ BIO Atlas ชุด 4 เล่ม" : ""}
+              fill
+              priority={i === 0}
+              sizes="240px"
+              className="object-cover"
+            />
+          </div>
+        ))}
+      </div>
+      {/* ground shadow */}
+      <div className="mx-auto mt-6 h-4 w-3/4 rounded-full bg-brand-950/20 blur-md" />
+    </div>
+  );
+}
+
+// The ATLAS book: the real book set when there is one, else the single cover
+// image (ATLAS_HERO.coverImage), else a drawn placeholder cover.
 function AtlasBook() {
+  if (ATLAS_BOOKS.length > 1) return <AtlasBookFan />;
   return (
     <div className="atlas-float relative mx-auto w-[230px] sm:w-[280px] lg:w-[300px]" style={{ perspective: "1200px" }}>
       <div
-        className="relative aspect-[3/4] w-full"
+        className="relative aspect-[210/297] w-full"
         style={{ transform: "rotateY(-16deg) rotateX(3deg)", transformStyle: "preserve-3d" }}
       >
         {/* page block peeking out on the right */}
@@ -417,7 +454,7 @@ export function AtlasHero() {
         {/* Book with floating notes */}
         <div className="atlas-rise relative mx-auto w-full max-w-md" style={{ animationDelay: "0.25s" }}>
           <AtlasBook />
-          <div className="atlas-float-alt absolute left-0 top-6 flex items-center gap-3 rounded-2xl border border-white/80 bg-white/85 p-3 shadow-xl shadow-brand-900/10 backdrop-blur-md sm:-left-4 sm:p-4">
+          <div className="atlas-float-alt absolute left-0 top-[44%] flex items-center gap-3 rounded-2xl border border-white/80 bg-white/85 p-3 shadow-xl shadow-brand-900/10 backdrop-blur-md sm:-left-4 sm:p-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gold-100">
               <Sparkles className="h-5 w-5 text-gold-600" />
             </div>

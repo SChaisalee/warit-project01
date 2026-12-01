@@ -2,7 +2,7 @@
 
 import { BookOpen, Check, Truck } from "lucide-react";
 import type { CourseBook } from "@/lib/books";
-import { ATLAS_COURSE_ID } from "@/lib/atlas";
+import { ATLAS_BOOKS, ATLAS_COURSE_ID } from "@/lib/atlas";
 
 // Optional printed book for a course: cover, title, short description, and a
 // two-way choice (no book is the default). The price shown is the one the
@@ -24,7 +24,7 @@ export function BookOption({
     <fieldset className="rounded-2xl border border-brand-100 bg-brand-50/50 p-4" disabled={disabled}>
       <legend className="sr-only">หนังสือประกอบการเรียน</legend>
       <div className="flex gap-3">
-        <BookCover book={book} />
+        <BookCoverStack book={book} />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-brand-700">หนังสือประกอบการเรียน</p>
           <p className="mt-0.5 font-semibold leading-snug text-slate-900">{book.title}</p>
@@ -92,15 +92,45 @@ function Choice({
   );
 }
 
-// Until a real cover is uploaded, ATLAS shows the sample cover drawn like the
-// homepage hero book.
-const SAMPLE_COVERS: Record<number, string> = { [ATLAS_COURSE_ID]: "/atlas-book-cover.svg" };
+// Built-in cover art for courses whose book is a set (shown when no cover has
+// been uploaded in /admin/books). The first image is the main cover.
+const SET_COVERS: Record<number, string[]> = { [ATLAS_COURSE_ID]: ATLAS_BOOKS.map((b) => b.src) };
+
+function coversFor(book: CourseBook): string[] {
+  return book.cover_url ? [book.cover_url] : (SET_COVERS[book.course_id] ?? []);
+}
+
+// A set of books fanned out, front cover on top; a single cover otherwise.
+function BookCoverStack({ book }: { book: CourseBook }) {
+  const covers = coversFor(book);
+  if (covers.length <= 1) return <BookCover book={book} />;
+  const step = 9;
+  return (
+    <div className="relative shrink-0" style={{ width: `calc(4rem + ${(covers.length - 1) * step}px)` }}>
+      {covers
+        .map((src, i) => ({ src, i }))
+        .reverse()
+        .map(({ src, i }) => (
+          <div
+            key={src}
+            className="absolute top-0 aspect-[210/297] w-16 overflow-hidden rounded-md bg-white shadow-md shadow-brand-900/20 ring-1 ring-black/5"
+            style={{ left: i * step, transform: `rotate(${i * 3}deg)`, transformOrigin: "bottom left" }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt={i === 0 ? `ปกหนังสือ ${book.title}` : ""} className="h-full w-full object-cover" />
+          </div>
+        ))}
+      {/* reserve the height of one cover */}
+      <div className="invisible aspect-[210/297] w-16" />
+    </div>
+  );
+}
 
 export function BookCover({ book, className = "w-16" }: { book: CourseBook; className?: string }) {
-  const src = book.cover_url || SAMPLE_COVERS[book.course_id];
+  const src = coversFor(book)[0];
   return (
     <div
-      className={`relative aspect-[3/4] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-brand-600 to-brand-900 shadow-md shadow-brand-900/15 ${className}`}
+      className={`relative aspect-[210/297] shrink-0 overflow-hidden rounded-lg bg-gradient-to-br from-brand-600 to-brand-900 shadow-md shadow-brand-900/15 ${className}`}
     >
       {src ? (
         // eslint-disable-next-line @next/next/no-img-element

@@ -34,22 +34,6 @@ export function Footer() {
               ติวชีววิทยา ม.4–6 ออนไลน์ เน้นเข้าใจ ไม่ต้องท่องจำ
               พร้อมตะลุยโจทย์ A-Level กับครูวริศ
             </p>
-            {SOCIAL_LINKS.length > 0 && (
-              <div className="flex gap-3 mt-5">
-                {SOCIAL_LINKS.map(({ Icon, label, handle, href }) => (
-                  <a
-                    key={label}
-                    href={href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 hover:bg-gold-400 hover:text-brand-900 transition-colors"
-                    aria-label={handle ? `${label} ${handle}` : label}
-                  >
-                    <Icon className={label === "LINE" ? "h-5 w-5" : "h-4 w-4"} />
-                  </a>
-                ))}
-              </div>
-            )}
           </div>
 
           <div>
@@ -99,11 +83,12 @@ export function Footer() {
                   </a>
                 </li>
               )}
-              {SOCIAL_LINKS.filter((s) => s.handle).map(({ Icon, label, handle, href }) => (
+              {/* Social links live only here (with their handles), not as a separate icon row. */}
+              {SOCIAL_LINKS.map(({ Icon, label, handle, href }) => (
                 <li key={label} className="flex items-start gap-3">
                   <Icon className="h-4 w-4 mt-0.5 text-gold-400 flex-shrink-0" />
                   <a href={href} target="_blank" rel="noopener noreferrer" className="hover:text-gold-300 transition-colors">
-                    {label}: {handle}
+                    {handle ? `${label}: ${handle}` : label}
                   </a>
                 </li>
               ))}

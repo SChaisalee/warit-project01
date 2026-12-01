@@ -21,10 +21,13 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { VideoPreview } from "@/components/course/VideoPreview";
 import { CourseActions } from "@/components/course/CourseActions";
+import { MobileBuyBar } from "@/components/course/MobileBuyBar";
 import { courses as staticCatalog, faqs } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import { isPreorder } from "@/lib/preorder";
+import { ATLAS_BOOKS, ATLAS_COURSE_ID } from "@/lib/atlas";
+import Image from "next/image";
 
 // Static IDs are known at build; DB IDs (100+) render on demand.
 export function generateStaticParams() {
@@ -214,6 +217,8 @@ export default async function CoursePage({
     loadPreviewSource(course.id),
     loadCurriculum(course.id),
   ]);
+  // No uploaded clip and no YouTube preview = no video box at all.
+  const hasPreview = Boolean(previewSource?.endpoint || course.previewVideo);
   const curriculumLessonCount = curriculum.reduce((n, c) => n + c.lessons.length, 0);
   const curriculumSeconds = curriculum.reduce(
     (n, c) => n + c.lessons.reduce((m, l) => m + (l.durationSeconds ?? 0), 0),
@@ -226,6 +231,88 @@ export default async function CoursePage({
           ((course.originalPrice - course.price) / course.originalPrice) * 100
         )
       : 0;
+
+  // Price + buy card. On desktop it sits in the sticky right column; on phones
+  // it moves up under the instructor (id="buy", target of MobileBuyBar).
+  const priceCard = (
+    <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md p-6 shadow-xl shadow-slate-900/5">
+      <div className="flex items-end gap-3 mb-1">
+        <span className="text-3xl font-bold text-slate-900">
+          ฿{course.price.toLocaleString()}
+        </span>
+        {discount > 0 && (
+          <span className="text-base text-slate-400 line-through mb-1">
+            ฿{course.originalPrice.toLocaleString()}
+          </span>
+        )}
+      </div>
+      {discount > 0 ? (
+        <div className="flex items-center gap-2 mb-5">
+          <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0">
+            ลด {discount}%
+          </Badge>
+        </div>
+      ) : (
+        <div className="mb-5" />
+      )}
+
+      <CourseActions
+        item={{
+          id: course.id,
+          title: course.title,
+          instructor: course.instructor.name,
+          price: course.price,
+          originalPrice: course.originalPrice,
+          color: course.color,
+          category: course.category,
+        }}
+        onSale={course.id >= 100 || isStaticCourseOnSale(course.id)}
+      />
+
+
+      <div className="mt-6 pt-6 border-t border-slate-100">
+        <div className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-1.5">
+          <Award className="h-4 w-4 text-brand-600" />
+          คอร์สนี้รวม
+        </div>
+        <ul className="space-y-2.5">
+          {course.features.map((f) => (
+            <li
+              key={f}
+              className="flex items-center gap-2.5 text-sm text-slate-600"
+            >
+              <CheckCircle2 className="h-4 w-4 text-brand-600 flex-shrink-0" />
+              {f}
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div className="mt-5 rounded-xl bg-slate-50 p-4 space-y-2.5 text-xs text-slate-600">
+        <div className="flex items-start gap-2">
+          <QrCode className="h-4 w-4 text-brand-600 flex-shrink-0" />
+          {isPreorder(course.id)
+            ? "ชำระผ่าน QR พร้อมเพย์ ระบบยืนยันสิทธิ์อัตโนมัติ ไม่ต้องส่งสลิป"
+            : "ชำระผ่าน QR พร้อมเพย์ เข้าเรียนได้ทันทีหลังจ่าย"}
+        </div>
+        <div className="flex items-start gap-2">
+          <InfinityIcon className="h-4 w-4 text-brand-600 flex-shrink-0" />
+          ซื้อครั้งเดียว ไม่มีค่ารายเดือน
+        </div>
+        <div className="flex items-start gap-2">
+          <Lock className="h-4 w-4 text-brand-600 flex-shrink-0" />
+          <span>
+            อ่าน
+            <Link href="/terms" className="mx-1 text-brand-700 underline underline-offset-2">
+              เงื่อนไขการใช้งาน
+            </Link>
+            เรื่องการคืนเงินก่อนซื้อ
+          </span>
+        </div>
+      </div>
+
+    </div>
+  );
 
   return (
     <div>
@@ -308,7 +395,8 @@ export default async function CoursePage({
               </div>
             </div>
 
-            {/* Mobile video preview */}
+            {/* Mobile video preview (only when the course has one) */}
+            {hasPreview && (
             <div className="lg:hidden">
               <VideoPreview
                 color={course.color}
@@ -318,6 +406,7 @@ export default async function CoursePage({
                 previewDurationSeconds={previewSource?.duration_seconds}
               />
             </div>
+            )}
 
             {/* Instructor */}
             <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md p-5 shadow-sm">
@@ -349,6 +438,11 @@ export default async function CoursePage({
               </div>
             </div>
 
+            {/* Price + buy (phones) */}
+            <div id="buy" className="scroll-mt-24 lg:hidden">
+              {priceCard}
+            </div>
+
             {/* About this course */}
             <section>
               <h2 className="text-2xl font-bold text-slate-900 mb-4">
@@ -358,6 +452,35 @@ export default async function CoursePage({
                 {course.longDescription}
               </p>
             </section>
+
+            {/* BIO Atlas book set */}
+            {course.id === ATLAS_COURSE_ID && (
+              <section>
+                <h2 className="text-2xl font-bold text-slate-900 mb-1">ชุดหนังสือ 4 เล่ม</h2>
+                <p className="text-sm text-slate-600 mb-4">
+                  ได้รับไฟล์ PDF ครบทุกเล่ม หรือเพิ่ม +฿500 เพื่อรับเป็นรูปเล่ม (รวมค่าจัดส่ง)
+                </p>
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+                  {ATLAS_BOOKS.map((b) => (
+                    <figure key={b.src}>
+                      <div className="relative aspect-[210/297] overflow-hidden rounded-xl bg-white shadow-md shadow-brand-900/10 ring-1 ring-black/5">
+                        <Image
+                          src={b.src}
+                          alt={`ปกหนังสือ BIO Atlas ${b.label}`}
+                          fill
+                          sizes="(min-width: 640px) 180px, 45vw"
+                          className="object-cover"
+                        />
+                      </div>
+                      <figcaption className="mt-2 text-sm leading-snug">
+                        <span className="font-semibold text-slate-900">{b.label}</span>
+                        <span className="block text-xs text-slate-600">{b.topic}</span>
+                      </figcaption>
+                    </figure>
+                  ))}
+                </div>
+              </section>
+            )}
 
             {/* What you'll learn */}
             <section className="rounded-2xl border border-brand-100 bg-brand-50/40 p-6 lg:p-8">
@@ -453,9 +576,10 @@ export default async function CoursePage({
           </div>
 
           {/* Sticky right card (desktop) */}
-          <aside className="lg:col-span-1">
+          <aside className="hidden lg:block lg:col-span-1">
             <div className="lg:sticky lg:top-24 space-y-4">
-              {/* Video preview - desktop only */}
+              {/* Video preview - desktop only, when the course has one */}
+              {hasPreview && (
               <div className="hidden lg:block">
                 <VideoPreview
                 color={course.color}
@@ -465,89 +589,22 @@ export default async function CoursePage({
                 previewDurationSeconds={previewSource?.duration_seconds}
               />
               </div>
+              )}
 
-              {/* Price card */}
-              <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md p-6 shadow-xl shadow-slate-900/5">
-                <div className="flex items-end gap-3 mb-1">
-                  <span className="text-3xl font-bold text-slate-900">
-                    ฿{course.price.toLocaleString()}
-                  </span>
-                  {discount > 0 && (
-                    <span className="text-base text-slate-400 line-through mb-1">
-                      ฿{course.originalPrice.toLocaleString()}
-                    </span>
-                  )}
-                </div>
-                {discount > 0 ? (
-                  <div className="flex items-center gap-2 mb-5">
-                    <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0">
-                      ลด {discount}%
-                    </Badge>
-                  </div>
-                ) : (
-                  <div className="mb-5" />
-                )}
-
-                <CourseActions
-                  item={{
-                    id: course.id,
-                    title: course.title,
-                    instructor: course.instructor.name,
-                    price: course.price,
-                    originalPrice: course.originalPrice,
-                    color: course.color,
-                    category: course.category,
-                  }}
-                  onSale={course.id >= 100 || isStaticCourseOnSale(course.id)}
-                />
-
-
-                <div className="mt-6 pt-6 border-t border-slate-100">
-                  <div className="text-sm font-semibold text-slate-900 mb-3 flex items-center gap-1.5">
-                    <Award className="h-4 w-4 text-brand-600" />
-                    คอร์สนี้รวม
-                  </div>
-                  <ul className="space-y-2.5">
-                    {course.features.map((f) => (
-                      <li
-                        key={f}
-                        className="flex items-center gap-2.5 text-sm text-slate-600"
-                      >
-                        <CheckCircle2 className="h-4 w-4 text-brand-600 flex-shrink-0" />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <div className="mt-5 rounded-xl bg-slate-50 p-4 space-y-2.5 text-xs text-slate-600">
-                  <div className="flex items-start gap-2">
-                    <QrCode className="h-4 w-4 text-brand-600 flex-shrink-0" />
-                    {isPreorder(course.id)
-                      ? "ชำระผ่าน QR พร้อมเพย์ ระบบยืนยันสิทธิ์อัตโนมัติ ไม่ต้องส่งสลิป"
-                      : "ชำระผ่าน QR พร้อมเพย์ เข้าเรียนได้ทันทีหลังจ่าย"}
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <InfinityIcon className="h-4 w-4 text-brand-600 flex-shrink-0" />
-                    ซื้อครั้งเดียว ไม่มีค่ารายเดือน
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <Lock className="h-4 w-4 text-brand-600 flex-shrink-0" />
-                    <span>
-                      อ่าน
-                      <Link href="/terms" className="mx-1 text-brand-700 underline underline-offset-2">
-                        เงื่อนไขการใช้งาน
-                      </Link>
-                      เรื่องการคืนเงินก่อนซื้อ
-                    </span>
-                  </div>
-                </div>
-
-              </div>
+              {/* Price card (desktop) */}
+              {priceCard}
             </div>
           </aside>
         </div>
       </div>
+      {(course.id >= 100 || isStaticCourseOnSale(course.id)) && (
+        <MobileBuyBar
+          courseId={course.id}
+          price={course.price}
+          originalPrice={course.originalPrice}
+          label={isPreorder(course.id) ? "สั่งจองคอร์สนี้" : "ซื้อคอร์สนี้"}
+        />
+      )}
     </div>
   );
 }

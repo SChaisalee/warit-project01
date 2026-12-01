@@ -10,10 +10,17 @@ export const ATLAS_HERO = {
   title: "ATLAS",
   tagline: "ทุกบทคือจุดหมาย ทุกคอนเซปต์คือเส้นทาง",
   cta: "เริ่มออกเดินทาง",
-  // Real cover art for the hero book, e.g. "/atlas-cover.jpg" in /public.
-  // While null, the hero draws a placeholder cover.
-  coverImage: null as string | null,
+  // Real cover art for the hero book (A4 portrait). null = drawn placeholder.
+  coverImage: "/books/bio-atlas-1.webp" as string | null,
 };
+
+// The printed BIO Atlas set (covers from the owner's PDF, A4 portrait, 700px).
+export const ATLAS_BOOKS: { src: string; label: string; topic: string }[] = [
+  { src: "/books/bio-atlas-1.webp", label: "เล่ม 1 สีม่วง", topic: "เซลล์และพันธุศาสตร์" },
+  { src: "/books/bio-atlas-2.webp", label: "เล่ม 2 สีเขียว", topic: "พืช พฤติกรรม ระบบนิเวศ และอนุกรมวิธาน" },
+  { src: "/books/bio-atlas-3.webp", label: "เล่ม 3 สีแดงเลือดหมู", topic: "สรีรวิทยาของสัตว์และมนุษย์" },
+  { src: "/books/bio-atlas-4.webp", label: "เล่ม 4 ตะลุยข้อสอบเก่า", topic: "ข้อสอบจริง 20 ชุด แยกหัวข้อและรวมบท" },
+];
 
 // Stops along the flight route on the hero map, in route order.
 // lon/lat are real-world coordinates; labels are the course's main topics.
