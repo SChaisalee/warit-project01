@@ -26,6 +26,7 @@ import { courses as staticCatalog, faqs } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import { isPreorder } from "@/lib/preorder";
+import { SHARE_IMAGE } from "@/lib/site";
 import { ATLAS_BOOKS, ATLAS_COURSE_ID } from "@/lib/atlas";
 import Image from "next/image";
 
@@ -199,7 +200,7 @@ export async function generateMetadata({
       siteName: "Warit Biology",
       title,
       description: course.shortDescription,
-      images: ["/hero-warit.jpg"],
+      images: [SHARE_IMAGE],
     },
   };
 }

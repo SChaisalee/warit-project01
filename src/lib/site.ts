@@ -6,6 +6,14 @@ export const SITE_URL =
 
 export const SITE_NAME = "Warit Biology";
 
+// Link-preview image for LINE / Facebook / X (1200x630, homepage style).
+export const SHARE_IMAGE = {
+  url: "/og-image.jpg",
+  width: 1200,
+  height: 630,
+  alt: "Warit Biology — ATLAS ติวชีววิทยา ม.4–6 ออนไลน์ พร้อมหนังสือ BIO Atlas 4 เล่ม",
+};
+
 // The person who sells on this site (must match the Omise / bank account name).
 export const SELLER_NAME = "วริศ ฤทธิ์มานะ";
 

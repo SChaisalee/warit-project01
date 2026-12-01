@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, Prompt } from "next/font/google";
 import "./globals.css";
-import { SITE_NAME, SITE_URL } from "@/lib/site";
+import { SHARE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
 const prompt = Prompt({
   variable: "--font-sans",
@@ -31,13 +31,13 @@ export const metadata: Metadata = {
     siteName: SITE_NAME,
     title,
     description,
-    images: [{ url: "/hero-warit.jpg", alt: "ครูวริศ ฤทธิ์มานะ ติวเตอร์ชีววิทยา ม.ปลาย" }],
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["/hero-warit.jpg"],
+    images: [SHARE_IMAGE.url],
   },
 };
 
