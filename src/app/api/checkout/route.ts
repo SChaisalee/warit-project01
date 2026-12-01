@@ -6,6 +6,7 @@ import { rateLimit } from "@/lib/rate-limit";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import { BOOK_COLUMNS, buildLines, orderTotal, type CourseBook, type PricedLine } from "@/lib/books";
 import { validateShipping, type ShippingAddress } from "@/lib/shipping";
+import { hasNameParts } from "@/lib/person-name";
 
 export const runtime = "nodejs";
 
@@ -122,6 +123,19 @@ export async function POST(req: Request) {
     body = (await req.json()) as Body;
   } catch {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
+  }
+
+  // Receipts and book shipping need the buyer's real name (see /complete-profile).
+  const { data: buyer } = await adminClient()
+    .from("profiles")
+    .select("first_name, last_name")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!hasNameParts(buyer)) {
+    return NextResponse.json(
+      { error: "profile_incomplete", message: "กรุณากรอกชื่อและนามสกุลในหน้าโปรไฟล์ก่อนสั่งซื้อ" },
+      { status: 400 }
+    );
   }
 
   if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 20) {

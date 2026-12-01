@@ -3,6 +3,7 @@ import { Footer } from "@/components/layout/Footer";
 import { SkyBackdrop } from "@/components/layout/SkyBackdrop";
 import { HillsDivider } from "@/components/sections/HillsDivider";
 import { AuthProvider } from "@/lib/auth-context";
+import { ProfileGate } from "@/components/auth/ProfileGate";
 
 // ATLAS theme: every page sits on one continuous sky → mint gradient that
 // ends in rolling hills flowing into the footer. The negative margin tucks
@@ -17,6 +18,7 @@ export default function MainLayout({
 }) {
   return (
     <AuthProvider>
+      <ProfileGate />
       <Navbar />
       <main
         className="relative isolate flex flex-1 flex-col -mt-16 pt-16"

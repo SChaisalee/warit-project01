@@ -26,13 +26,15 @@ import { useUser, getInitials } from "@/lib/use-user";
 import { useOwnedCourseIds } from "@/lib/use-ownership";
 import { AvatarUploader } from "@/components/profile/AvatarUploader";
 import { CoinWallet } from "@/components/coins/CoinWallet";
+import { NAME_MAX, splitThaiFullName, validateNameParts } from "@/lib/person-name";
 
 export default function ProfilePage() {
   const router = useRouter();
   const { user, profile, loading, refresh } = useUser();
   const ownedIds = useOwnedCourseIds();
   const [editing, setEditing] = useState(false);
-  const [name, setName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -44,10 +46,12 @@ export default function ProfilePage() {
     }
   }, [loading, user, router]);
 
-  // Sync name field with profile when it loads
-  useEffect(() => {
-    if (profile?.full_name) setName(profile.full_name);
-  }, [profile?.full_name]);
+  // Fill the edit fields from the saved name parts (or a Thai full name).
+  const resetNameFields = () => {
+    const guess = splitThaiFullName(profile?.full_name);
+    setFirstName(profile?.first_name ?? guess.first_name);
+    setLastName(profile?.last_name ?? guess.last_name);
+  };
 
   // Auto-hide "saved" message
   useEffect(() => {
@@ -65,8 +69,9 @@ export default function ProfilePage() {
   }
 
   const handleSave = async () => {
-    if (!name.trim()) {
-      setError("กรุณากรอกชื่อ");
+    const checked = validateNameParts({ first_name: firstName, last_name: lastName });
+    if (!checked.ok) {
+      setError(checked.errors.first_name ?? checked.errors.last_name ?? "กรุณากรอกชื่อและนามสกุล");
       return;
     }
     setSaving(true);
@@ -74,13 +79,13 @@ export default function ProfilePage() {
 
     const { error: updateError } = await supabase
       .from("profiles")
-      .update({ full_name: name.trim() })
+      .update(checked.value)
       .eq("id", user.id);
 
     setSaving(false);
 
     if (updateError) {
-      setError(updateError.message);
+      setError("บันทึกชื่อไม่สำเร็จ กรุณาลองใหม่อีกครั้ง");
       return;
     }
     await refresh();
@@ -89,7 +94,7 @@ export default function ProfilePage() {
   };
 
   const handleCancel = () => {
-    setName(profile?.full_name ?? "");
+    resetNameFields();
     setEditing(false);
     setError(null);
   };
@@ -177,7 +182,10 @@ export default function ProfilePage() {
                   </h2>
                   {!editing && (
                     <Button
-                      onClick={() => setEditing(true)}
+                      onClick={() => {
+                        resetNameFields();
+                        setEditing(true);
+                      }}
                       variant="outline"
                       className="border-brand-200 text-brand-700 hover:bg-brand-50"
                     >
@@ -207,13 +215,28 @@ export default function ProfilePage() {
                       ชื่อ-นามสกุล
                     </Label>
                     {editing ? (
-                      <div className="relative">
-                        <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <div className="relative">
+                          <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                          <Input
+                            aria-label="ชื่อ"
+                            autoComplete="given-name"
+                            maxLength={NAME_MAX}
+                            value={firstName}
+                            onChange={(e) => setFirstName(e.target.value)}
+                            placeholder="ชื่อ"
+                            className="pl-10 h-11"
+                            disabled={saving}
+                          />
+                        </div>
                         <Input
-                          value={name}
-                          onChange={(e) => setName(e.target.value)}
-                          placeholder="สมชาย ใจดี"
-                          className="pl-10 h-11"
+                          aria-label="นามสกุล"
+                          autoComplete="family-name"
+                          maxLength={NAME_MAX}
+                          value={lastName}
+                          onChange={(e) => setLastName(e.target.value)}
+                          placeholder="นามสกุล"
+                          className="h-11"
                           disabled={saving}
                         />
                       </div>

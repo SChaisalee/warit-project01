@@ -21,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { supabase } from "@/lib/supabase";
+import { NAME_MAX, validateNameParts, type NameErrors } from "@/lib/person-name";
 import {
   readOAuthError,
   safeNext,
@@ -32,7 +33,9 @@ export default function SignupPage() {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-  const [fullName, setFullName] = useState("");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [nameErrors, setNameErrors] = useState<NameErrors>({});
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -80,6 +83,13 @@ export default function SignupPage() {
     e.preventDefault();
     setError(null);
 
+    const names = validateNameParts({ first_name: firstName, last_name: lastName });
+    if (!names.ok) {
+      setNameErrors(names.errors);
+      setError("กรุณากรอกชื่อและนามสกุล");
+      return;
+    }
+    setNameErrors({});
     if (!passwordValid) {
       setError("รหัสผ่านต้องมีอย่างน้อย 8 ตัวอักษร");
       return;
@@ -99,7 +109,11 @@ export default function SignupPage() {
       email,
       password,
       options: {
-        data: { full_name: fullName },
+        data: {
+          first_name: names.value.first_name,
+          last_name: names.value.last_name,
+          full_name: `${names.value.first_name} ${names.value.last_name}`,
+        },
         // Anchor the confirmation link to the env we're actually browsing,
         // not whatever default Site URL is set in Supabase.
         emailRedirectTo: `${window.location.origin}/login`,
@@ -183,7 +197,7 @@ export default function SignupPage() {
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-slate-900 mb-2">สมัครสมาชิก</h1>
         <p className="text-slate-600">
-          สร้างบัญชีแล้วเริ่มเรียนชีวะ ม.ปลาย กับครูวริศได้ทันที
+          สร้างบัญชีเพื่อเรียนชีวะ ม.ปลาย กับครูวริศ
         </p>
       </div>
 
@@ -213,22 +227,50 @@ export default function SignupPage() {
       )}
 
       <form className="space-y-4" onSubmit={handleSubmit}>
-        <div className="space-y-2">
-          <Label htmlFor="fullname" className="text-slate-700">
-            ชื่อ-นามสกุล
-          </Label>
-          <div className="relative">
-            <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-            <Input
-              id="fullname"
-              type="text"
-              placeholder="สมชาย ใจดี"
-              required
-              value={fullName}
-              onChange={(e) => setFullName(e.target.value)}
-              className="pl-10 h-11"
-              disabled={loading}
-            />
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="first_name" className="text-slate-700">
+              ชื่อ
+            </Label>
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+              <Input
+                id="first_name"
+                type="text"
+                autoComplete="given-name"
+                placeholder="สมชาย"
+                required
+                maxLength={NAME_MAX}
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+                aria-invalid={Boolean(nameErrors.first_name)}
+                className={`pl-10 h-11 ${nameErrors.first_name ? "border-red-300 focus-visible:ring-red-200" : ""}`}
+                disabled={loading}
+              />
+            </div>
+            {nameErrors.first_name && <p className="text-xs text-red-600">{nameErrors.first_name}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="last_name" className="text-slate-700">
+              นามสกุล
+            </Label>
+            <div className="relative">
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+              <Input
+                id="last_name"
+                type="text"
+                autoComplete="family-name"
+                placeholder="ใจดี"
+                required
+                maxLength={NAME_MAX}
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+                aria-invalid={Boolean(nameErrors.last_name)}
+                className={`pl-10 h-11 ${nameErrors.last_name ? "border-red-300 focus-visible:ring-red-200" : ""}`}
+                disabled={loading}
+              />
+            </div>
+            {nameErrors.last_name && <p className="text-xs text-red-600">{nameErrors.last_name}</p>}
           </div>
         </div>
 
