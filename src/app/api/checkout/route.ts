@@ -7,6 +7,8 @@ import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import { BOOK_COLUMNS, buildLines, orderTotal, type CourseBook, type PricedLine } from "@/lib/books";
 import { validateShipping, type ShippingAddress } from "@/lib/shipping";
 import { hasNameParts } from "@/lib/person-name";
+import { activePaymentProvider, STRIPE_QR_LIFETIME_MS } from "@/lib/payments";
+import { stripe } from "@/lib/stripe-server";
 
 export const runtime = "nodejs";
 
@@ -245,6 +247,8 @@ export async function POST(req: Request) {
     );
   }
 
+  const provider = activePaymentProvider();
+
   // Reuse an identical unpaid order from the last few minutes (double click,
   // resubmit, back button) rather than creating a second order and charge.
   const signature = itemSignature(
@@ -256,7 +260,9 @@ export async function POST(req: Request) {
     .select("id, total_amount, shipping_address, expires_at, order_items(course_id, book_qty)")
     .eq("user_id", user.id)
     .eq("status", "pending")
-    .not("omise_charge_id", "is", null)
+    .not("qr_image_url", "is", null)
+    // Only reuse a QR from the provider currently in use.
+    .eq("payment_provider", provider)
     .gte("created_at", new Date(Date.now() - REUSE_PENDING_MS).toISOString())
     .order("created_at", { ascending: false })
     .limit(5);
@@ -284,6 +290,7 @@ export async function POST(req: Request) {
       currency: "THB",
       status: "pending",
       payment_method: "promptpay",
+      payment_provider: provider,
       shipping_address: shipping,
     })
     .select()
@@ -327,7 +334,51 @@ export async function POST(req: Request) {
     if (saveErr) console.warn("[checkout] could not save address", saveErr);
   }
 
-  // 3. Create Omise PromptPay charge.
+  // 3a. Stripe PromptPay: a PaymentIntent confirmed with PromptPay returns the
+  // QR straight away. Idempotency key = order id, so a retry can't double-charge.
+  if (provider === "stripe") {
+    try {
+      const pi = await stripe().paymentIntents.create(
+        {
+          amount: totalSatang,
+          currency: "thb",
+          // PromptPay is turned on in the Stripe Dashboard; no redirect methods.
+          automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+          payment_method_data: {
+            type: "promptpay",
+            billing_details: { email: user.email ?? undefined },
+          },
+          confirm: true,
+          description: `Warit Biology order ${orderRow.id}`,
+          metadata: { order_id: orderRow.id, user_id: user.id },
+        },
+        { idempotencyKey: `order-${orderRow.id}` }
+      );
+      const qr = pi.next_action?.promptpay_display_qr_code;
+      if (!qr?.image_url_png) throw new Error(`no PromptPay QR (status ${pi.status})`);
+
+      await admin
+        .from("orders")
+        .update({
+          stripe_payment_intent_id: pi.id,
+          qr_image_url: qr.image_url_png,
+          expires_at: new Date(Date.now() + STRIPE_QR_LIFETIME_MS).toISOString(),
+        })
+        .eq("id", orderRow.id);
+
+      return NextResponse.json({ orderId: orderRow.id, amount: totalSatang });
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "unknown";
+      console.error("[checkout] stripe error", message);
+      await admin.from("orders").update({ status: "failed" }).eq("id", orderRow.id);
+      return NextResponse.json(
+        { error: "payment_error", message: "สร้าง QR ชำระเงินไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" },
+        { status: 502 }
+      );
+    }
+  }
+
+  // 3b. Create Omise PromptPay charge.
   // (omise SDK types are outdated and don't model the inline `source` field, so we cast.)
   try {
     const chargeRequest = {

@@ -40,6 +40,7 @@ type OrderRow = {
   expires_at: string | null;
   paid_at: string | null;
   omise_charge_id: string | null;
+  payment_provider?: "omise" | "stripe";
   shipping_address: ShippingAddress | null;
   shipping_status: string | null;
   tracking_number: string | null;
@@ -182,10 +183,29 @@ export default function CheckoutPage() {
   // user is in their banking app. Poll while pending, and re-check as soon as
   // the tab becomes visible again.
   const isPending = order?.status === "pending";
+  const isStripe = order?.payment_provider === "stripe";
   useEffect(() => {
     if (!isPending || !orderId) return;
     let active = true;
     const check = async () => {
+      // Stripe orders: ask the server to re-check the PaymentIntent first, so
+      // a slow or missed webhook can't leave the student waiting.
+      if (isStripe) {
+        try {
+          const {
+            data: { session },
+          } = await supabase.auth.getSession();
+          if (session) {
+            await fetch(`/api/orders/${orderId}/sync`, {
+              method: "POST",
+              headers: { Authorization: `Bearer ${session.access_token}` },
+            });
+          }
+        } catch {
+          // the plain status read below still runs
+        }
+      }
+      if (!active) return;
       const { data } = await supabase
         .from("orders")
         .select("*")
@@ -210,7 +230,7 @@ export default function CheckoutPage() {
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };
-  }, [isPending, orderId, clearCart]);
+  }, [isPending, isStripe, orderId, clearCart]);
 
   // Countdown
   useEffect(() => {

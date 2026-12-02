@@ -5,9 +5,7 @@ import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/auth-server";
 import { omise } from "@/lib/omise-server";
-import { sendReceiptEmail } from "@/lib/email-server";
-import { SITE_URL } from "@/lib/site";
-import type { ShippingAddress } from "@/lib/shipping";
+import { fulfilPaidOrder } from "@/lib/fulfil-order";
 
 export const runtime = "nodejs";
 
@@ -123,85 +121,13 @@ export async function POST(req: Request) {
   }
 
   if (status === "successful") {
-    // Mark paid + grant entitlements ATOMICALLY in a single DB transaction.
-    // Idempotent: a retry re-grants if a previous attempt marked the order
-    // paid but failed to grant (fixes the "paid but 0 courses" bug, C1/CQ#1),
-    // and reports whether the order was already paid so we don't double-send
-    // the receipt.
-    const { data: rows, error: rpcErr } = await admin.rpc("fulfill_paid_order", {
-      p_order_id: orderId,
-    });
-    if (rpcErr) {
-      console.error("[webhook] fulfill_paid_order failed", rpcErr);
-      // 500 → Omise retries the webhook until fulfillment succeeds.
+    // Mark paid + grant entitlements atomically (idempotent), receipt on the
+    // first fulfilment only. A failure returns 500 so Omise retries.
+    const result = await fulfilPaidOrder(admin, order, "webhook");
+    if (!result.ok) {
       return NextResponse.json({ error: "fulfill_failed" }, { status: 500 });
     }
-
-    const items =
-      (rows as
-        | {
-            course_id: number;
-            course_title: string;
-            price: number;
-            was_already_paid: boolean;
-          }[]
-        | null) ?? [];
-    const alreadyPaid = items[0]?.was_already_paid ?? false;
-
-    // Send receipt only on the first successful fulfillment.
-    if (!alreadyPaid) {
-      try {
-        const { data: profile } = await admin
-          .from("profiles")
-          .select("full_name, email")
-          .eq("id", order.user_id)
-          .maybeSingle();
-        const recipient = profile?.email;
-        // Book lines and the delivery address aren't in the RPC result.
-        const [{ data: bookRows }, { data: shippingRow }] = await Promise.all([
-          admin
-            .from("order_items")
-            .select("course_id, book_title, book_price, book_qty")
-            .eq("order_id", orderId)
-            .gt("book_qty", 0),
-          admin.from("orders").select("shipping_address").eq("id", orderId).maybeSingle(),
-        ]);
-        const bookByCourse = new Map(
-          ((bookRows ?? []) as { course_id: number; book_title: string; book_price: number; book_qty: number }[]).map(
-            (b) => [b.course_id, b]
-          )
-        );
-        if (recipient) {
-          const siteUrl = SITE_URL;
-          await sendReceiptEmail({
-            to: recipient,
-            customerName: profile?.full_name ?? "",
-            orderId,
-            totalAmount: order.total_amount,
-            paidAt: new Date().toISOString(),
-            items: items.map((i) => {
-              const book = bookByCourse.get(i.course_id);
-              return {
-                course_id: i.course_id,
-                course_title: i.course_title,
-                price: i.price,
-                book: book
-                  ? { title: book.book_title, price: book.book_price, qty: book.book_qty }
-                  : null,
-              };
-            }),
-            shippingAddress: (shippingRow?.shipping_address as ShippingAddress | null) ?? null,
-            siteUrl,
-          });
-        } else {
-          console.warn("[webhook] no email for user, skipping receipt", order.user_id);
-        }
-      } catch (e) {
-        console.error("[webhook] receipt email error (non-fatal)", e);
-      }
-    }
-
-    return NextResponse.json({ ok: true, status: "paid", idempotent: alreadyPaid });
+    return NextResponse.json({ ok: true, status: "paid", idempotent: result.alreadyPaid });
   }
 
   // Non-success events must NEVER downgrade an already-paid order. The `neq`
