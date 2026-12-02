@@ -543,7 +543,7 @@ export default function CheckoutPage() {
 
               <div className="flex items-center justify-center gap-1.5 mt-4 text-xs text-slate-500">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                ชำระผ่าน Omise — ปลอดภัย 100%
+                ชำระผ่าน {isStripe ? "Stripe" : "Omise"} — ปลอดภัย 100%
               </div>
             </div>
           </aside>

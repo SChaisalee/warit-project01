@@ -437,7 +437,7 @@ export default function CartPage() {
 
                   <div className="flex items-center justify-center gap-1.5 mt-4 text-xs text-slate-500">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-                    ชำระผ่าน PromptPay โดย Omise
+                    ชำระผ่าน QR พร้อมเพย์ อย่างปลอดภัย
                   </div>
                 </div>
 
