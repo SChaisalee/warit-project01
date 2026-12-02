@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { courses as staticCatalog } from "@/lib/data";
+import { supabase } from "@/lib/supabase";
+import { courses as staticCatalog, type Course } from "@/lib/data";
+import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
 import { useOwnedCourseIds } from "@/lib/use-ownership";
 import { ATLAS_COURSE_ID } from "@/lib/atlas";
 import { COMING_SOON_COURSES } from "@/lib/sale-policy";
@@ -18,6 +21,29 @@ const atlas = staticCatalog.find((c) => c.id === ATLAS_COURSE_ID);
 
 export default function CoursesPage() {
   const ownedIds = useOwnedCourseIds();
+  // Admin-created courses (ids ≥ 100) that are published in the database.
+  const [dbCourses, setDbCourses] = useState<Course[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    supabase
+      .from("courses")
+      .select("*")
+      .eq("is_published", true)
+      .gte("id", 100)
+      .order("id")
+      .then(({ data, error }) => {
+        if (!active) return;
+        if (error) {
+          console.error("[courses] published DB courses failed", error.message);
+          return;
+        }
+        setDbCourses(((data as DBCourseRow[]) ?? []).map(dbRowToCourse));
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
@@ -60,6 +86,17 @@ export default function CoursesPage() {
               <CourseTicket course={atlas} owned={ownedIds?.has(atlas.id) ?? false} />
             </motion.div>
           )}
+          {dbCourses.map((course, i) => (
+            <motion.div
+              key={course.id}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, delay: (i + 1) * 0.05 }}
+              className="grid"
+            >
+              <CourseTicket course={course} owned={ownedIds?.has(course.id) ?? false} />
+            </motion.div>
+          ))}
           {COMING_SOON_COURSES.map((c, i) => (
             <motion.div
               key={c.key}
