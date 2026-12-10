@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Chapter } from "@/lib/lessons";
-import { Explorer } from "@/components/sections/atlas-art";
 
 // Journey map shown when a student opens a course. The drawn map has a blue
 // path; every chapter gets a white pedestal spaced evenly along that path in
@@ -11,8 +10,7 @@ import { Explorer } from "@/components/sections/atlas-art";
 // finished (one per third). The explorer stands on the chapter in progress.
 // No chapter numbers: the start sign and the goal flag show the direction.
 //
-// Pedestal, stars, explorer, sign and flag are drawn in code for now; they
-// will be swapped for the drawn art once it exists.
+// Art pieces (cut out, WebP) live in /public/journey.
 
 const MAP = {
   w: 2986,
@@ -88,20 +86,37 @@ function goldStars(done: number, total: number): number {
   return Math.min(2, Math.floor((3 * done) / total));
 }
 
-// Pedestal art box, in its own units. The path point sits at PED_ANCHOR_Y.
-const PED_VIEW = { x: -80, y: -125, w: 160, h: 205 };
-const PED_ANCHOR_Y = 50;
-// Width of a pedestal on the map, in map pixels.
-const PED_MAP_W = 215;
+// Pedestal art box, in its own units: (0, 0) is the middle of the pedestal's
+// top (where the explorer stands); the path point sits at PED_ANCHOR_Y, the
+// ground line under the stone.
+const PED_VIEW = { x: -90, y: -138, w: 180, h: 238 };
+const PED_ANCHOR_Y = 72;
+// Width of a pedestal box on the map, in map pixels.
+const PED_MAP_W = 195;
 
-const STAR_POINTS = "0,-11 2.6,-3.6 10.5,-3.4 4.2,1.4 6.5,8.9 0,4.4 -6.5,8.9 -4.2,1.4 -10.5,-3.4 -2.6,-3.6";
+const ART = {
+  pedestal: "/journey/pedestal.webp", // 460 × 311
+  starGrey: "/journey/star-grey.webp", // 200 × 197
+  starGold: "/journey/star-gold.webp",
+  explorer: "/journey/explorer.webp", // 219 × 420
+  sign: "/journey/sign-start.webp", // 300 × 407
+  flag: "/journey/flag-end.webp", // 326 × 400
+};
+
+// Three stars stand in front of the base, the middle one a step forward.
+const STARS: { x: number; y: number }[] = [
+  { x: -50, y: 45 },
+  { x: 0, y: 51 },
+  { x: 50, y: 45 },
+];
+const STAR_W = 44;
+const STAR_H = (STAR_W * 197) / 200;
 
 function Pedestal({ gold, current }: { gold: number; current: boolean }) {
-  const stars: [number, number][] = [
-    [-32, 58],
-    [0, 67],
-    [32, 58],
-  ];
+  const pedW = 160;
+  const pedH = (pedW * 311) / 460;
+  const expH = 134;
+  const expW = (expH * 219) / 420;
   return (
     <svg
       viewBox={`${PED_VIEW.x} ${PED_VIEW.y} ${PED_VIEW.w} ${PED_VIEW.h}`}
@@ -109,34 +124,21 @@ function Pedestal({ gold, current }: { gold: number; current: boolean }) {
       aria-hidden="true"
     >
       {current && (
-        <ellipse cx="0" cy="34" rx="68" ry="22" fill="#FDE68A" opacity="0.55" className="motion-safe:animate-pulse" />
+        <ellipse cx="0" cy="58" rx="88" ry="28" fill="#FDE68A" opacity="0.6" className="motion-safe:animate-pulse" />
       )}
-      {/* body + top */}
-      <path d="M-48,0 L-48,34 A48,13 0 0 0 48,34 L48,0 Z" fill="#FFFFFF" stroke="#3B3B46" strokeWidth="2.5" />
-      <path d="M-48,4 L-48,34 A48,13 0 0 0 -22,45 L-22,10 Z" fill="#E7E8EE" />
-      <ellipse cx="0" cy="0" rx="48" ry="13" fill="#FFFFFF" stroke="#3B3B46" strokeWidth="2.5" />
-      <ellipse cx="0" cy="0" rx="36" ry="8.5" fill="none" stroke="#C9CBD4" strokeWidth="1.5" />
-      {/* three stars in front of the base */}
-      {stars.map(([x, y], i) => {
-        const isGold = i < gold;
-        return (
-          <polygon
-            key={i}
-            points={STAR_POINTS}
-            transform={`translate(${x} ${y}) scale(1.6)`}
-            fill={isGold ? "#F7C548" : "#D3D5DC"}
-            stroke={isGold ? "#8A5A00" : "#6B6F7B"}
-            strokeWidth="1.3"
-            strokeLinejoin="round"
-            className="transition-colors duration-500"
-          />
-        );
-      })}
-      {current && (
-        <g transform="translate(0 -2) scale(1.25)">
-          <Explorer />
-        </g>
-      )}
+      {/* top centre of the drawn pedestal is 260 px down its 960 px height */}
+      <image href={ART.pedestal} x={-pedW / 2} y={-(260 / 960) * pedH} width={pedW} height={pedH} />
+      {STARS.map((st, i) => (
+        <image
+          key={i}
+          href={i < gold ? ART.starGold : ART.starGrey}
+          x={st.x - STAR_W / 2}
+          y={st.y}
+          width={STAR_W}
+          height={STAR_H}
+        />
+      ))}
+      {current && <image href={ART.explorer} x={-expW / 2} y={2 - expH} width={expW} height={expH} />}
     </svg>
   );
 }
@@ -238,31 +240,26 @@ export function JourneyMap({
           {/* Start sign, by the first pedestal */}
           <div
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-full"
-            style={{ ...at(start[0] - 95, start[1] - 20), width: mapWidthPct(150) }}
+            style={{ ...at(start[0] - 115, start[1] + 15), width: mapWidthPct(150) }}
             aria-hidden="true"
           >
-            <svg viewBox="0 0 150 130" className="block h-auto w-full">
-              <rect x="70" y="40" width="10" height="90" rx="3" fill="#8B5A2B" stroke="#3B2A1A" strokeWidth="2.5" />
-              <rect x="8" y="14" width="134" height="48" rx="8" fill="#E9C48A" stroke="#3B2A1A" strokeWidth="3" />
-              <text x="75" y="47" textAnchor="middle" fontSize="26" fontWeight="700" fill="#4A2E12">
+            <svg viewBox="0 0 300 407" className="block h-auto w-full">
+              <image href={ART.sign} x="0" y="0" width="300" height="407" />
+              <text x="150" y="140" textAnchor="middle" fontSize="64" fontWeight="700" fill="#5A3714">
                 เริ่มต้น
               </text>
             </svg>
           </div>
 
           {/* Goal flag, beside the last pedestal */}
-          <div
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-full"
-            style={{ ...at(end[0] - 95, end[1] + 10), width: mapWidthPct(110) }}
-            aria-hidden="true"
-          >
-            <svg viewBox="0 0 110 170" className="block h-auto w-full">
-              <ellipse cx="40" cy="162" rx="30" ry="8" fill="#3F5E2A" />
-              <rect x="36" y="12" width="8" height="152" rx="3" fill="#8B5A2B" stroke="#3B2A1A" strokeWidth="2.5" />
-              <path d="M44 16 L104 34 L44 58 Z" fill="#E0483E" stroke="#5A1612" strokeWidth="3" strokeLinejoin="round" />
-              <polygon points={STAR_POINTS} transform="translate(64 37) scale(0.9)" fill="#F7C548" />
-            </svg>
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={ART.flag}
+            alt=""
+            draggable={false}
+            className="pointer-events-none absolute -translate-x-1/2 -translate-y-full select-none"
+            style={{ ...at(end[0] - 100, end[1] + 15), width: mapWidthPct(140) }}
+          />
 
           {/* Pedestals */}
           {chapters.map((ch, i) => {
