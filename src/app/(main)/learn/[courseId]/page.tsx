@@ -178,6 +178,15 @@ export default function LearnPage() {
   const [completed, setCompleted] = useState<Record<string, true>>({});
   // Opening a course lands on the journey map; picking a node opens a lesson.
   const [view, setView] = useState<"map" | "lesson">("map");
+  // Back/Forward move between the map and the lesson opened from it.
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      setView(e.state?.journey === "lesson" ? "lesson" : "map");
+      window.scrollTo({ top: 0 });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   // R2 signed URL for the active lesson — refetched whenever the active
   // lesson changes (and refreshed before the 1-hour URL expires).
@@ -389,12 +398,20 @@ export default function LearnPage() {
     if (idx < 0) return;
     setActiveLessonIdx(idx);
     setView("lesson");
-    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+    // Give the lesson its own history entry, so the browser's Back button
+    // (or a back swipe) returns to the map instead of leaving the course.
+    window.history.pushState({ journey: "lesson" }, "");
+    window.scrollTo({ top: 0 });
   };
 
   const backToMap = () => {
+    // Undo the entry pushed by openChapter; the popstate handler shows the map.
+    if (window.history.state?.journey === "lesson") {
+      window.history.back();
+      return;
+    }
     setView("map");
-    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+    window.scrollTo({ top: 0 });
   };
 
   const toggleComplete = (lessonId: string) => {
@@ -457,26 +474,27 @@ export default function LearnPage() {
         // screen; the title and progress float on top of it.
         <div className="relative -mt-16 h-[100svh] min-h-[560px]">
           <JourneyMap chapters={chapters} completed={completed} onSelectChapter={openChapter}>
-            <div className="pointer-events-none absolute inset-x-0 top-20 px-4 sm:px-6 lg:px-8">
-              <div className="pointer-events-auto w-full max-w-sm rounded-3xl border border-white/80 bg-white/75 p-4 shadow-xl shadow-brand-900/10 backdrop-blur-md sm:p-5">
+            {/* Slim bar at the top centre, over the mountains, clear of the pedestals */}
+            <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center px-4">
+              <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md">
                 <Link
                   href="/my-courses"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-900"
+                  aria-label="กลับไปคอร์สของฉัน"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100"
                 >
-                  <ArrowLeft className="h-3.5 w-3.5" />
-                  คอร์สของฉัน
+                  <ArrowLeft className="h-4 w-4" />
                 </Link>
-                <h1 className="mt-1.5 text-lg font-bold leading-snug text-brand-900 sm:text-xl">{course.title}</h1>
-                <div className="mt-3 mb-1.5 flex justify-between text-xs text-slate-600">
-                  <span>ความคืบหน้า</span>
-                  <span className="font-semibold text-brand-800">
-                    {completedCount}/{lessons.length} บทเรียน
-                  </span>
+                <div className="min-w-0 flex-1">
+                  <h1 className="truncate text-sm font-bold text-brand-900 sm:text-base">{course.title}</h1>
+                  <div className="mt-1 flex items-center gap-2">
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-100">
+                      <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${progress}%` }} />
+                    </div>
+                    <span className="shrink-0 text-[11px] font-semibold text-brand-800">
+                      {completedCount}/{lessons.length} บทเรียน
+                    </span>
+                  </div>
                 </div>
-                <div className="h-2 overflow-hidden rounded-full bg-brand-100">
-                  <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${progress}%` }} />
-                </div>
-                <p className="mt-2.5 hidden text-xs text-slate-600 sm:block">เลือกจุดหมายบนแผนที่เพื่อเริ่มเรียน</p>
               </div>
             </div>
           </JourneyMap>
