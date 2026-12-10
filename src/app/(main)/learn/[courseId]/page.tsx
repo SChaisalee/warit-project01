@@ -430,8 +430,8 @@ export default function LearnPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      {/* Top breadcrumb */}
-      <div className="border-b border-white/60">
+      {/* Top breadcrumb (the map view carries its own back link) */}
+      <div className={`border-b border-white/60 ${view === "map" ? "hidden" : ""}`}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
           <nav className="flex items-center gap-1.5 text-sm text-slate-500 min-w-0">
             <Link href="/" className="hover:text-brand-700 transition-colors">
@@ -453,27 +453,33 @@ export default function LearnPage() {
       </div>
 
       {view === "map" ? (
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-brand-700">แผนที่การเดินทาง</p>
-              <h1 className="mt-1 text-2xl font-bold leading-tight text-brand-900 sm:text-3xl">{course.title}</h1>
-              <p className="mt-2 text-sm text-slate-600">เลือกจุดหมายบนแผนที่เพื่อเริ่มเรียน</p>
-            </div>
-            <div className="w-full shrink-0 sm:w-64">
-              <div className="mb-1.5 flex justify-between text-xs text-slate-600">
-                <span>ความคืบหน้า</span>
-                <span className="font-semibold text-brand-800">
-                  {completedCount}/{lessons.length} บทเรียน
-                </span>
+        // Full-bleed map: runs under the transparent navbar and fills the
+        // screen; the title and progress float on top of it.
+        <div className="relative -mt-16 h-[100svh] min-h-[560px]">
+          <JourneyMap chapters={chapters} completed={completed} onSelectChapter={openChapter}>
+            <div className="pointer-events-none absolute inset-x-0 top-20 px-4 sm:px-6 lg:px-8">
+              <div className="pointer-events-auto w-full max-w-sm rounded-3xl border border-white/80 bg-white/75 p-4 shadow-xl shadow-brand-900/10 backdrop-blur-md sm:p-5">
+                <Link
+                  href="/my-courses"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:text-brand-900"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  คอร์สของฉัน
+                </Link>
+                <h1 className="mt-1.5 text-lg font-bold leading-snug text-brand-900 sm:text-xl">{course.title}</h1>
+                <div className="mt-3 mb-1.5 flex justify-between text-xs text-slate-600">
+                  <span>ความคืบหน้า</span>
+                  <span className="font-semibold text-brand-800">
+                    {completedCount}/{lessons.length} บทเรียน
+                  </span>
+                </div>
+                <div className="h-2 overflow-hidden rounded-full bg-brand-100">
+                  <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${progress}%` }} />
+                </div>
+                <p className="mt-2.5 hidden text-xs text-slate-600 sm:block">เลือกจุดหมายบนแผนที่เพื่อเริ่มเรียน</p>
               </div>
-              <div className="h-2 overflow-hidden rounded-full bg-white/80">
-                <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${progress}%` }} />
-              </div>
             </div>
-          </div>
-          <JourneyMap chapters={chapters} completed={completed} onSelectChapter={openChapter} />
-          <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">เลื่อนแผนที่ไปทางขวาเพื่อดูจุดถัดไป</p>
+          </JourneyMap>
         </div>
       ) : (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">

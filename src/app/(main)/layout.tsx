@@ -2,6 +2,7 @@ import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 import { SkyBackdrop } from "@/components/layout/SkyBackdrop";
 import { HillsDivider } from "@/components/sections/HillsDivider";
+import { HideOnLearn } from "@/components/layout/HideOnLearn";
 import { AuthProvider } from "@/lib/auth-context";
 import { ProfileGate } from "@/components/auth/ProfileGate";
 
@@ -26,9 +27,13 @@ export default function MainLayout({
       >
         <SkyBackdrop />
         <div className="flex-1">{children}</div>
-        <HillsDivider />
+        <HideOnLearn>
+          <HillsDivider />
+        </HideOnLearn>
       </main>
-      <Footer />
+      <HideOnLearn>
+        <Footer />
+      </HideOnLearn>
     </AuthProvider>
   );
 }
