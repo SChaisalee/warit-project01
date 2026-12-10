@@ -17,7 +17,9 @@ import {
   Loader2,
   Sparkles,
   RotateCw,
+  Map as MapIcon,
 } from "lucide-react";
+import { JourneyMap } from "@/components/course/JourneyMap";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -174,6 +176,8 @@ export default function LearnPage() {
 
   const [activeLessonIdx, setActiveLessonIdx] = useState(0);
   const [completed, setCompleted] = useState<Record<string, true>>({});
+  // Opening a course lands on the journey map; picking a node opens a lesson.
+  const [view, setView] = useState<"map" | "lesson">("map");
 
   // R2 signed URL for the active lesson — refetched whenever the active
   // lesson changes (and refreshed before the 1-hour URL expires).
@@ -376,6 +380,23 @@ export default function LearnPage() {
     }
   };
 
+  // From the map: open the chapter's first unfinished lesson (or its first).
+  const openChapter = (chapterIdx: number) => {
+    const chapterLessons = chapters[chapterIdx]?.lessons ?? [];
+    const target = chapterLessons.find((l) => !completed[l.id]) ?? chapterLessons[0];
+    if (!target) return;
+    const idx = lessons.findIndex((l) => l.id === target.id);
+    if (idx < 0) return;
+    setActiveLessonIdx(idx);
+    setView("lesson");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  };
+
+  const backToMap = () => {
+    setView("map");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0 });
+  };
+
   const toggleComplete = (lessonId: string) => {
     const nowComplete = !completed[lessonId];
     setCompleted((prev) => {
@@ -431,7 +452,39 @@ export default function LearnPage() {
         </div>
       </div>
 
+      {view === "map" ? (
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+          <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-brand-700">แผนที่การเดินทาง</p>
+              <h1 className="mt-1 text-2xl font-bold leading-tight text-brand-900 sm:text-3xl">{course.title}</h1>
+              <p className="mt-2 text-sm text-slate-600">เลือกจุดหมายบนแผนที่เพื่อเริ่มเรียน</p>
+            </div>
+            <div className="w-full shrink-0 sm:w-64">
+              <div className="mb-1.5 flex justify-between text-xs text-slate-600">
+                <span>ความคืบหน้า</span>
+                <span className="font-semibold text-brand-800">
+                  {completedCount}/{lessons.length} บทเรียน
+                </span>
+              </div>
+              <div className="h-2 overflow-hidden rounded-full bg-white/80">
+                <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${progress}%` }} />
+              </div>
+            </div>
+          </div>
+          <JourneyMap chapters={chapters} completed={completed} onSelectChapter={openChapter} />
+          <p className="mt-3 text-center text-xs text-slate-500 sm:hidden">เลื่อนแผนที่ไปทางขวาเพื่อดูจุดถัดไป</p>
+        </div>
+      ) : (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+        <button
+          type="button"
+          onClick={backToMap}
+          className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-4 py-2 text-sm font-medium text-brand-800 shadow-sm backdrop-blur-md transition-colors hover:bg-white"
+        >
+          <MapIcon className="h-4 w-4" />
+          กลับไปที่แผนที่
+        </button>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Main video + lesson content */}
           <div className="lg:col-span-2 space-y-6">
@@ -726,6 +779,7 @@ export default function LearnPage() {
           </aside>
         </div>
       </div>
+      )}
     </div>
   );
 }
