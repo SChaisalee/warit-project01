@@ -28,7 +28,7 @@ in DB/cart are remapped by `normalizeCourseColor()`. `emerald` = success state,
 arbitrary hex (`bg-[#015639]`).
 
 - **Live:** https://warit-project01.vercel.app
-- **Repo:** github.com/naphawich/warit-project01 (PUBLIC — never commit secrets here)
+- **Repo:** github.com/SChaisalee/warit-project01 (PUBLIC — never commit secrets here)
 
 ## Tech stack
 
