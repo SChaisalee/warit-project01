@@ -3,13 +3,7 @@ import { THEME } from "@/lib/theme";
 import { SkyClouds, SkyStars } from "@/components/layout/SkyBackdrop";
 
 const WALK = THEME.explorer.walk;
-import {
-  GraduationCap,
-  Sparkles,
-  ShieldCheck,
-  Award,
-  ArrowLeft,
-} from "lucide-react";
+import { GraduationCap, ArrowLeft } from "lucide-react";
 
 export default function AuthLayout({
   children,
@@ -50,37 +44,22 @@ export default function AuthLayout({
             <br />
             พร้อมพิชิต A-Level
           </h2>
-          <p className="text-night-body text-lg leading-relaxed mb-8 max-w-md">
+          <p className="text-night-body text-lg leading-relaxed max-w-md">
             สมัครสมาชิกแล้วเริ่มเรียนชีววิทยากับครูวริศ{" "}
             <span className="whitespace-nowrap">ได้ทุกที่ ทุกเวลา</span>
           </p>
-
-          <div className="space-y-4">
-            {[
-              { icon: Sparkles, text: "เน้นเข้าใจ ไม่ต้องท่องจำ" },
-              { icon: Award, text: "ครบทุกบท ม.4–6 ตามหลักสูตร สสวท." },
-              { icon: ShieldCheck, text: "ซื้อครั้งเดียว ดูซ้ำได้ตลอดชีพ" },
-            ].map((item) => (
-              <div key={item.text} className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 backdrop-blur-md border border-white/80 text-brand-700 flex-shrink-0">
-                  <item.icon className="h-4 w-4" />
-                </div>
-                <span>{item.text}</span>
-              </div>
-            ))}
-          </div>
         </div>
 
         {/* The forest entrance (lib/theme.ts) fills the space under the copy,
             dimmed for night, with the explorer walking up its path into the
-            forest. It grows with that space (container units) so the top 84%
+            forest. It grows with that space (container units) so the top 70%
             of the art - trees, mushrooms and the path up to the entrance,
             explorer well above the copyright line - always shows; the rest of
             the foreground is cut off at the panel's bottom edge, and its
             sides fade into the dark. */}
-        <div className="pointer-events-none relative -mx-10 -mb-10 mt-2 min-h-0 flex-1 overflow-hidden [container-type:size]" aria-hidden="true">
+        <div className="pointer-events-none relative -mx-10 -mb-10 mt-4 min-h-0 flex-1 overflow-hidden [container-type:size]" aria-hidden="true">
           <div
-            className="absolute left-1/2 top-0 w-[min(110cqw,calc(100cqh/0.84*1440/883))] -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+            className="absolute left-1/2 top-0 w-[min(140cqw,calc(100cqh/0.7*1440/883))] -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
             style={{ aspectRatio: `${THEME.loginScene.w} / ${THEME.loginScene.h}` }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -26,11 +26,11 @@ full loads, `RandomTrailStart` for in-site visits).
 Text set straight on the sky uses the `night-*` colours (`text-night-ink`
 headings, `-body` paragraphs, `-muted` small print, `-accent` eyebrows/links;
 tokens in globals.css); text inside glass cards keeps its usual dark colours.
-Long text (legal pages) goes on a glass card. Navbar is frosted deep green
-(`brand-900/90`, full width, white text; avatar shows one letter); `HillsDivider` is a
+Long text (legal pages) goes on a glass card. Navbar is frosted darker night sky
+(`#0b0d13/90`, full width, white text; avatar shows one letter); `HillsDivider` is a
 repeating forest strip whose bottom band = footer colour `brand-900`; auth
 side panel = night sky (stars + clouds) + the forest-entrance scene filling
-the space under the copy (top 84% shown) with the explorer walking up its
+the space under the copy (top 70% shown) with the explorer walking up its
 path; on desktop auth pages are one screen and never scroll; empty states / 404 / payment
 success use `ThemeExplorer` poses.
 Don't add per-section backgrounds. Cards are glass: `bg-white/90

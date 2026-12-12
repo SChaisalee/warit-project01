@@ -70,7 +70,7 @@ export function Navbar() {
 
   return (
     <header
-      className="sticky top-0 z-50 w-full border-b border-white/10 bg-brand-900/90 shadow-md shadow-black/20 backdrop-blur-md"
+      className="sticky top-0 z-50 w-full border-b border-white/10 bg-[#0b0d13]/90 shadow-md shadow-black/30 backdrop-blur-md"
     >
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr]">
