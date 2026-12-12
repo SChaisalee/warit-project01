@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { GraduationCap, Mail, Phone, MapPin } from "lucide-react";
+import { BrandMark } from "@/components/layout/BrandMark";
+import { Mail, Phone, MapPin } from "lucide-react";
 import {
   FacebookIcon,
   InstagramIcon,
@@ -25,9 +26,7 @@ export function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
           <div>
             <Link href="/" className="flex items-center gap-2 mb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-gold-400 text-brand-900">
-                <GraduationCap className="h-5 w-5" />
-              </div>
+              <BrandMark className="h-10 w-10" />
               <span className="text-lg font-semibold text-white">
                 Warit<span className="text-gold-300">Biology</span>
               </span>

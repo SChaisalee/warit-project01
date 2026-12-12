@@ -1,9 +1,10 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/layout/BrandMark";
 import { THEME } from "@/lib/theme";
 import { SkyClouds, SkyStars } from "@/components/layout/SkyBackdrop";
 
 const WALK = THEME.explorer.walk;
-import { GraduationCap, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export default function AuthLayout({
   children,
@@ -31,9 +32,7 @@ export default function AuthLayout({
 
         <div className="relative">
           <Link href="/" className="flex items-center gap-2 w-fit">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-md shadow-brand-700/20">
-              <GraduationCap className="h-5 w-5" />
-            </div>
+            <BrandMark className="h-11 w-11" />
             <span className="text-xl font-semibold">Warit Biology</span>
           </Link>
         </div>
@@ -102,9 +101,7 @@ export default function AuthLayout({
             กลับหน้าหลัก
           </Link>
           <Link href="/" className="flex items-center gap-2 lg:hidden">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-700 text-white">
-              <GraduationCap className="h-4 w-4" />
-            </div>
+            <BrandMark className="h-9 w-9" />
             <span className="font-semibold text-slate-900">Warit Biology</span>
           </Link>
         </div>

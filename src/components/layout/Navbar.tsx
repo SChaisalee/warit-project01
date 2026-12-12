@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
+import { BrandMark } from "@/components/layout/BrandMark";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import {
-  GraduationCap,
   Menu,
   X,
   ShoppingCart,
@@ -75,9 +75,7 @@ export function Navbar() {
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr]">
           <Link href="/" className="flex items-center gap-2 justify-self-start">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white ring-1 ring-white/15 shadow-md shadow-black/20">
-              <GraduationCap className="h-5 w-5" />
-            </div>
+            <BrandMark className="h-10 w-10" />
             <span className="text-lg font-semibold tracking-tight text-white">
               Warit<span className="text-brand-300">Biology</span>
             </span>
