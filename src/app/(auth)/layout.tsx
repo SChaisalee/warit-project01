@@ -17,7 +17,7 @@ export default function AuthLayout({
     <div className="min-h-screen grid lg:grid-cols-2 bg-white">
       {/* Brand side — pinned to the viewport so the logo and footer stay put
           while a longer form (signup) scrolls. */}
-      <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col justify-between p-10 overflow-hidden isolate text-brand-900"
+      <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col justify-between p-10 overflow-hidden isolate text-night-ink"
         style={{ background: THEME.sky.page }}
       >
         {/* Theme scene (lib/theme.ts) along the bottom, with the explorer
@@ -54,7 +54,7 @@ export default function AuthLayout({
             <br />
             พร้อมพิชิต A-Level
           </h2>
-          <p className="text-brand-800 text-lg leading-relaxed mb-10 max-w-md">
+          <p className="text-night-body text-lg leading-relaxed mb-10 max-w-md">
             สมัครสมาชิกแล้วเริ่มเรียนชีววิทยากับครูวริศ{" "}
             <span className="whitespace-nowrap">ได้ทุกที่ ทุกเวลา</span>
           </p>
@@ -69,7 +69,7 @@ export default function AuthLayout({
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/70 backdrop-blur-md border border-white/80 text-brand-700 flex-shrink-0">
                   <item.icon className="h-4 w-4" />
                 </div>
-                <span className="text-brand-900">{item.text}</span>
+                <span>{item.text}</span>
               </div>
             ))}
           </div>

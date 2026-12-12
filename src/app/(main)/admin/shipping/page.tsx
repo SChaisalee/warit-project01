@@ -336,11 +336,11 @@ export default function AdminShippingPage() {
 
       {/* Date filter */}
       <div className="mb-4 flex flex-wrap items-end gap-3">
-        <label className="text-sm text-slate-700">
+        <label className="text-sm text-night-body">
           <span className="mb-1 block">สั่งซื้อตั้งแต่วันที่</span>
           <Input type="date" value={from} onChange={(e) => { setFrom(e.target.value); setPage(1); }} className="h-10 bg-white" />
         </label>
-        <label className="text-sm text-slate-700">
+        <label className="text-sm text-night-body">
           <span className="mb-1 block">ถึงวันที่</span>
           <Input type="date" value={to} onChange={(e) => { setTo(e.target.value); setPage(1); }} className="h-10 bg-white" />
         </label>

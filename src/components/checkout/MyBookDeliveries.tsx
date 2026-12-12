@@ -45,15 +45,15 @@ export function MyBookDeliveries({ userId }: { userId: string }) {
 
   return (
     <section aria-labelledby="my-books-heading" className="mt-12">
-      <h2 id="my-books-heading" className="mb-4 flex items-center gap-2 text-xl font-bold text-brand-900">
-        <BookOpen className="h-5 w-5 text-brand-700" />
+      <h2 id="my-books-heading" className="mb-4 flex items-center gap-2 text-xl font-bold text-night-ink">
+        <BookOpen className="h-5 w-5 text-night-accent" />
         หนังสือของฉัน
       </h2>
       <ul className="grid gap-4 lg:grid-cols-2">
         {rows.map((o) => {
           const books = o.order_items.filter((i) => i.book_qty > 0);
           return (
-            <li key={o.id} className="rounded-3xl border border-white/80 bg-white/75 p-5 shadow-sm backdrop-blur-md">
+            <li key={o.id} className="rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm backdrop-blur-md">
               <div className="mb-4 flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="font-semibold text-slate-900 line-clamp-2">

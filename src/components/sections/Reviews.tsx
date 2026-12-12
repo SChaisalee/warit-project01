@@ -41,7 +41,7 @@ export function Reviews() {
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true, margin: "-50px" }}
               transition={{ duration: 0.5, delay: i * 0.1 }}
-              className="relative bg-white/75 backdrop-blur-md rounded-3xl p-7 border border-white/80 hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all duration-300"
+              className="relative bg-white/90 backdrop-blur-md rounded-3xl p-7 border border-white/80 hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all duration-300"
             >
               <Quote className="absolute top-5 right-5 h-8 w-8 text-brand-100" />
 

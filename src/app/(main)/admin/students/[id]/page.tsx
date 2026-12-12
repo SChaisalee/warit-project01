@@ -99,7 +99,7 @@ export default function AdminStudentDetailPage() {
         </div>
       ) : (
         <div className="space-y-6">
-          <h1 className="text-3xl font-bold text-brand-900">{data.profile.full_name || "ยังไม่ได้ตั้งชื่อ"}</h1>
+          <h1 className="text-3xl font-bold text-night-ink">{data.profile.full_name || "ยังไม่ได้ตั้งชื่อ"}</h1>
 
           {/* A. Personal */}
           <Card icon={User} title="ข้อมูลส่วนตัว">

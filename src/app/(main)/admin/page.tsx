@@ -40,14 +40,14 @@ export default function AdminHome() {
 
   return (
     <div>
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium">Admin</span>
+            <span className="text-night-ink font-medium">Admin</span>
           </nav>
         </div>
       </div>
@@ -58,10 +58,10 @@ export default function AdminHome() {
             <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 mb-3">
               จัดการคอร์ส
             </Badge>
-            <h1 className="text-3xl lg:text-4xl font-bold text-brand-900 mb-2">
+            <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-2">
               คอร์สทั้งหมด
             </h1>
-            <p className="text-slate-600">
+            <p className="text-night-body">
               เลือกคอร์สที่ต้องการจัดการบทเรียน หรือสร้างคอร์สใหม่
             </p>
           </div>
@@ -107,7 +107,7 @@ export default function AdminHome() {
             >
               <Link
                 href={`/admin/courses/${course.id}`}
-                className="group block bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
+                className="group block bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
               >
                 <div
                   className={`aspect-video bg-gradient-to-br ${course.color} flex items-center justify-center`}

@@ -448,21 +448,21 @@ export default function LearnPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       {/* Top breadcrumb (the map view carries its own back link) */}
-      <div className={`border-b border-white/60 ${view === "map" ? "hidden" : ""}`}>
+      <div className={`border-b border-white/10 ${view === "map" ? "hidden" : ""}`}>
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500 min-w-0">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted min-w-0">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4 flex-shrink-0" />
             <Link
               href="/my-courses"
-              className="hover:text-brand-700 transition-colors"
+              className="hover:text-night-ink transition-colors"
             >
               คอร์สของฉัน
             </Link>
             <ChevronRight className="h-4 w-4 flex-shrink-0" />
-            <span className="text-slate-900 font-medium truncate">
+            <span className="text-night-ink font-medium truncate">
               {course.title}
             </span>
           </nav>
@@ -613,7 +613,7 @@ export default function LearnPage() {
               )}
 
               {/* Lesson info */}
-              <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 mt-6 shadow-sm">
+              <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-6 mt-6 shadow-sm">
                 <div className="flex items-start justify-between gap-4 mb-4">
                   <div className="flex-1 min-w-0">
                     <div className="text-xs font-medium uppercase tracking-wider text-brand-700 mb-1">
@@ -692,7 +692,7 @@ export default function LearnPage() {
 
           {/* Sidebar: chapters + lessons */}
           <aside className="lg:col-span-1">
-            <div className="lg:sticky lg:top-24 bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm overflow-hidden">
+            <div className="lg:sticky lg:top-24 bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm overflow-hidden">
               <div className="p-5 border-b border-slate-100">
                 <div className="flex items-center justify-between mb-2">
                   <h2 className="font-bold text-slate-900">
@@ -817,7 +817,7 @@ function NotOwnedState({
 }) {
   return (
     <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-      <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
+      <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
         <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center mb-5">
           <Lock className="h-8 w-8 text-amber-700" />
         </div>
@@ -863,8 +863,8 @@ function NotFoundState({
 }) {
   return (
     <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24 text-center">
-      <h1 className="text-2xl font-bold text-slate-900 mb-3">{title}</h1>
-      <p className="text-slate-600 mb-8">{message}</p>
+      <h1 className="text-2xl font-bold text-night-ink mb-3">{title}</h1>
+      <p className="text-night-body mb-8">{message}</p>
       <Button
         render={<Link href="/courses" />}
         nativeButton={false}

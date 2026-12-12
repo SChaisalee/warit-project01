@@ -3,7 +3,7 @@
 // page layout, fonts, text and buttons never change with the theme.
 //
 // Current theme: the pixel-art biology map (same world as the learn-page
-// journey map). Night sky at the top of the home page, light pages below.
+// journey map). Night sky behind every page.
 
 const ART_DIR = "/theme";
 const art = (name: string) => `${ART_DIR}/${name}.webp`;
@@ -13,12 +13,13 @@ const img = (name: string, w: number, h: number): ThemeImage => ({ src: art(name
 
 export const THEME = {
   // Backgrounds. `hero`: the home hero's night sky (painted on the hero
-  // itself, so it always covers the hero's full height), easing into the
-  // light page background at its bottom edge (fades to transparent). `page`: every page's light
-  // background, so headings keep their usual dark text.
+  // itself, so it always covers the hero's full height), fading out at its
+  // bottom edge into `page`: the same night sky behind every page. Text set
+  // straight on it is cream (`text-sky-*` utilities in globals.css); glass
+  // cards stay white with their usual dark text.
   sky: {
     hero: "linear-gradient(180deg, #12141c 0%, #161a25 40%, #1e2534 72%, #2c3a44 86%, rgb(44 58 68 / 0) 100%)",
-    page: "linear-gradient(180deg, #dce8e0 0px, #e5eee6 420px, #edf3eb 900px, #f1f5ee 1700px)",
+    page: "linear-gradient(180deg, #12141c 0px, #161a25 420px, #1a2030 1100px, #1c2333 1900px)",
   },
 
   clouds: [img("cloud-1", 520, 201), img("cloud-2", 520, 223), img("cloud-3", 400, 198)],

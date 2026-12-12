@@ -19,7 +19,7 @@ export default function CourseDetailLoading() {
           </div>
           {/* Sidebar */}
           <div className="space-y-4">
-            <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 space-y-4">
+            <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-6 space-y-4">
               <div className="h-7 w-24 bg-muted rounded animate-pulse" />
               <div className="h-12 w-full bg-muted rounded-xl animate-pulse" />
               <div className="space-y-2">

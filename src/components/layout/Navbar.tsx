@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import {
   GraduationCap,
   Menu,
@@ -38,28 +38,18 @@ const navItems = [
 ];
 
 export function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
-  // The learning area (full-screen journey map) and the home page (night sky
-  // behind the hero) sit on dark art, so the bar keeps its frosted background
-  // there even at the top of the page; its dark text stays readable.
-  const pathname = usePathname();
-  const onDarkArt = pathname === "/" || (pathname?.startsWith("/learn/") ?? false);
+  // Every page sits on the dark night sky (lib/theme.ts), so the bar keeps its
+  // frosted background even at the top of the page; its dark text stays readable.
   const [open, setOpen] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  // false on the server, true in the browser: the cart count lives in
+  // localStorage, so it only shows after hydration.
+  const mounted = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const { user, loading: userLoading } = useUser();
   // The purchased-course library sits in the top bar, not only behind the
   // profile menu — it's what returning students come for.
   const showMyCourses = !userLoading && !!user;
   const cartCount = useCart((s) => s.items.length);
   const { balance: coins } = useCoins();
-
-  useEffect(() => {
-    setMounted(true);
-    const onScroll = () => setScrolled(window.scrollY > 16);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -80,11 +70,7 @@ export function Navbar() {
 
   return (
     <header
-      className={`sticky top-0 z-50 w-full transition-all duration-300 ${
-        scrolled || onDarkArt
-          ? "bg-white/85 backdrop-blur-md shadow-sm border-b border-slate-200/70"
-          : "bg-transparent"
-      }`}
+      className="sticky top-0 z-50 w-full border-b border-slate-200/70 bg-white/85 shadow-sm backdrop-blur-md"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
@@ -186,6 +172,8 @@ export function Navbar() {
 
 // Hidden while the cart is empty — most visits are students returning to
 // learn, so the cart only earns its spot once something is in it.
+const noopSubscribe = () => () => {};
+
 function CartButton({ mounted, count }: { mounted: boolean; count: number }) {
   if (!mounted || count === 0) return null;
   return (

@@ -180,14 +180,14 @@ export default function CartPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       {/* Breadcrumb */}
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium">ตะกร้าสินค้า</span>
+            <span className="text-night-ink font-medium">ตะกร้าสินค้า</span>
           </nav>
         </div>
       </div>
@@ -195,17 +195,17 @@ export default function CartPage() {
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
         <div className="flex items-end justify-between mb-8">
           <div>
-            <h1 className="text-3xl lg:text-4xl font-bold text-brand-900 mb-2">
+            <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-2">
               ตะกร้าสินค้า
             </h1>
-            <p className="text-slate-600">
+            <p className="text-night-body">
               {mounted ? `${items.length} คอร์สในตะกร้า` : "กำลังโหลด..."}
             </p>
           </div>
           {mounted && items.length > 0 && (
             <button
               onClick={clear}
-              className="text-sm text-slate-500 hover:text-red-600 transition-colors"
+              className="text-sm text-night-muted hover:text-red-300 transition-colors"
             >
               ล้างตะกร้า
             </button>
@@ -227,7 +227,7 @@ export default function CartPage() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, x: -20, transition: { duration: 0.2 } }}
                     transition={{ duration: 0.3 }}
-                    className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-brand-200 transition-all"
+                    className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-brand-200 transition-all"
                   >
                     <div className="flex gap-4">
                       <Link
@@ -313,7 +313,7 @@ export default function CartPage() {
                   id="shipping"
                   ref={shippingRef}
                   aria-labelledby="shipping-title"
-                  className="scroll-mt-24 rounded-3xl border border-white/80 bg-white/75 p-5 shadow-sm backdrop-blur-md sm:p-6"
+                  className="scroll-mt-24 rounded-3xl border border-white/80 bg-white/90 p-5 shadow-sm backdrop-blur-md sm:p-6"
                 >
                   <div className="mb-5 flex items-start gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-700">
@@ -342,7 +342,7 @@ export default function CartPage() {
 
               <Link
                 href="/courses"
-                className="inline-flex items-center gap-1.5 text-sm text-brand-700 hover:text-brand-800 hover:underline mt-4 font-medium"
+                className="inline-flex items-center gap-1.5 text-sm text-night-accent hover:text-night-ink hover:underline mt-4 font-medium"
               >
                 <ArrowLeft className="h-4 w-4" />
                 เลือกคอร์สเพิ่มเติม
@@ -352,7 +352,7 @@ export default function CartPage() {
             {/* Summary */}
             <aside>
               <div className="lg:sticky lg:top-24">
-                <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-xl shadow-slate-900/5">
+                <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-xl shadow-slate-900/5">
                   <h2 className="text-lg font-bold text-slate-900 mb-5">
                     สรุปคำสั่งซื้อ
                   </h2>
@@ -452,7 +452,7 @@ export default function CartPage() {
 
 function EmptyCart() {
   return (
-    <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
+    <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
       <ThemeExplorer pose="wave" className="h-28 mb-6" />
       <h2 className="text-2xl font-bold text-slate-900 mb-2">
         ตะกร้าของคุณว่างเปล่า

@@ -20,7 +20,7 @@ const ADMIN_TABS = [
 function AdminTabs() {
   const pathname = usePathname();
   return (
-    <div className="border-b border-white/60">
+    <div className="border-b border-white/10">
       <nav
         aria-label="เมนูผู้ดูแลระบบ"
         className="mx-auto flex max-w-7xl gap-1 overflow-x-auto px-4 py-2 sm:px-6 lg:px-8 [scrollbar-width:none]"
@@ -33,7 +33,7 @@ function AdminTabs() {
               href={href}
               aria-current={active ? "page" : undefined}
               className={`inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-medium transition-colors ${
-                active ? "bg-brand-700 text-white shadow-sm" : "text-brand-800 hover:bg-white/70"
+                active ? "bg-brand-700 text-white shadow-sm" : "text-night-body hover:bg-white/10 hover:text-night-ink"
               }`}
             >
               <Icon className="h-4 w-4" />
@@ -87,7 +87,7 @@ export default function AdminLayout({
   if (check === "denied") {
     return (
       <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-        <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
+        <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center mb-5">
             <AlertCircle className="h-8 w-8 text-amber-700" />
           </div>

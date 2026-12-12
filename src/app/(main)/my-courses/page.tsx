@@ -151,14 +151,14 @@ export default function MyCoursesPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium">คอร์สของฉัน</span>
+            <span className="text-night-ink font-medium">คอร์สของฉัน</span>
           </nav>
         </div>
       </div>
@@ -169,10 +169,10 @@ export default function MyCoursesPage() {
             <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
               คอร์สของฉัน
             </Badge>
-            <h1 className="text-3xl lg:text-4xl font-bold text-brand-900 mb-3">
+            <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-3">
               พื้นที่เรียนรู้ของคุณ
             </h1>
-            <p className="text-slate-600 leading-relaxed">
+            <p className="text-night-body leading-relaxed">
               คอร์สทั้งหมดที่คุณซื้อแล้ว เรียนได้ตลอดชีพ
               ทบทวนซ้ำได้ไม่จำกัด
             </p>
@@ -196,7 +196,7 @@ export default function MyCoursesPage() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: Math.min(i, 6) * 0.04 }}
-                className="group bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
+                className="group bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
               >
                 <Link
                   href={`/learn/${course.id}`}
@@ -300,7 +300,7 @@ export default function MyCoursesPage() {
 
 function LoadErrorState({ onRetry }: { onRetry: () => void }) {
   return (
-    <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
+    <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
       <div className="mx-auto w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mb-5">
         <AlertCircle className="h-8 w-8 text-red-600" />
       </div>
@@ -323,7 +323,7 @@ function LoadErrorState({ onRetry }: { onRetry: () => void }) {
 
 function EmptyState() {
   return (
-    <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
+    <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
       <ThemeExplorer pose="read" className="h-28 mb-6" />
       <h2 className="text-2xl font-bold text-slate-900 mb-2">
         ยังไม่มีคอร์สที่ซื้อ

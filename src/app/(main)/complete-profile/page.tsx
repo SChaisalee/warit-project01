@@ -134,7 +134,7 @@ export default function CompleteProfilePage() {
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-lg items-start px-4 py-10 sm:py-16">
-      <div className="w-full rounded-3xl border border-white/80 bg-white/75 p-6 shadow-sm backdrop-blur-md sm:p-8">
+      <div className="w-full rounded-3xl border border-white/80 bg-white/90 p-6 shadow-sm backdrop-blur-md sm:p-8">
         <h1 className="text-2xl font-bold text-slate-900">กรอกข้อมูลให้ครบ</h1>
         <p className="mt-1.5 text-slate-600">
           {needsPassword

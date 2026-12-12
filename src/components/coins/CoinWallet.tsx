@@ -54,7 +54,7 @@ export function CoinWallet() {
     <section
       id="coins"
       aria-labelledby="coins-title"
-      className="scroll-mt-24 rounded-3xl border border-white/80 bg-white/75 p-6 shadow-sm backdrop-blur-md"
+      className="scroll-mt-24 rounded-3xl border border-white/80 bg-white/90 p-6 shadow-sm backdrop-blur-md"
     >
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <h2 id="coins-title" className="text-lg font-bold text-slate-900">

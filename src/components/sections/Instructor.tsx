@@ -66,7 +66,7 @@ export function Instructor() {
                 whileInView={{ opacity: 1, scale: 1 }}
                 viewport={{ once: true }}
                 transition={{ duration: 0.5, delay: 0.4 }}
-                className="absolute -bottom-2 -right-2 bg-white/75 backdrop-blur-md rounded-3xl shadow-xl px-5 py-3 border border-white/80"
+                className="absolute -bottom-2 -right-2 bg-white/90 backdrop-blur-md rounded-3xl shadow-xl px-5 py-3 border border-white/80"
               >
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-5 w-5 text-brand-600" />
@@ -91,14 +91,14 @@ export function Instructor() {
             <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
               พบกับผู้สอน
             </Badge>
-            <h2 className="text-3xl sm:text-4xl font-bold text-brand-900 mb-2">
+            <h2 className="text-3xl sm:text-4xl font-bold text-night-ink mb-2">
               วริศ ฤทธิ์มานะ
             </h2>
-            <p className="text-brand-700 font-medium mb-5">
+            <p className="text-night-accent font-medium mb-5">
               ครูชีววิทยา ระดับมัธยมศึกษาตอนปลาย
             </p>
 
-            <p className="text-slate-600 leading-relaxed mb-6">
+            <p className="text-night-body leading-relaxed mb-6">
               ติวเตอร์ชีววิทยาระดับมัธยมศึกษาตอนปลาย
               ผ่านการอบรมโครงการ สอวน. ค่าย 2 ที่มหาวิทยาลัยเชียงใหม่
               มีประสบการณ์การสอนน้องๆ เตรียมตัวสอบเข้ามหาวิทยาลัย
@@ -109,19 +109,19 @@ export function Instructor() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-8">
               {expertise.map((item) => (
                 <div key={item} className="flex items-center gap-2">
-                  <CheckCircle2 className="h-5 w-5 text-brand-600 flex-shrink-0" />
-                  <span className="text-sm text-slate-700">{item}</span>
+                  <CheckCircle2 className="h-5 w-5 text-night-accent flex-shrink-0" />
+                  <span className="text-sm text-night-body">{item}</span>
                 </div>
               ))}
             </div>
 
-            <div className="flex items-center gap-8 py-6 border-y border-slate-200 mb-6">
+            <div className="flex items-center gap-8 py-6 border-y border-white/15 mb-6">
               {stats.map((s) => (
                 <div key={s.label}>
-                  <div className="text-3xl font-bold text-brand-700">
+                  <div className="text-3xl font-bold text-night-ink">
                     {s.value}
                   </div>
-                  <div className="text-sm text-slate-500">{s.label}</div>
+                  <div className="text-sm text-night-muted">{s.label}</div>
                 </div>
               ))}
             </div>

@@ -14,13 +14,13 @@ export function PopularCourses() {
     <section id="courses" className="pt-10 pb-16 lg:pt-16 lg:pb-20 scroll-mt-16">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <p className="text-xs tracking-[0.3em] text-brand-700 font-semibold">
+          <p className="text-xs tracking-[0.3em] text-night-accent font-semibold">
             OUR ROUTES
           </p>
-          <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-brand-900">
+          <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-night-ink">
             คอร์สแนะนำ
           </h2>
-          <p className="mt-3 text-brand-800/80">
+          <p className="mt-3 text-night-body">
             เลือกเส้นทางที่ใช่ แล้วออกเดินทางไปด้วยกัน
           </p>
         </div>

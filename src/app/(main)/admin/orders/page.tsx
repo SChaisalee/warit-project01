@@ -169,7 +169,7 @@ export default function AdminOrdersPage() {
             />
           </div>
         </div>
-        <label className="text-sm text-slate-700">
+        <label className="text-sm text-night-body">
           <span className="mb-1 block">ตั้งแต่วันที่</span>
           <input
             type="date"
@@ -181,7 +181,7 @@ export default function AdminOrdersPage() {
             className="h-11 rounded-lg border border-slate-200 bg-white px-3"
           />
         </label>
-        <label className="text-sm text-slate-700">
+        <label className="text-sm text-night-body">
           <span className="mb-1 block">ถึงวันที่</span>
           <input
             type="date"

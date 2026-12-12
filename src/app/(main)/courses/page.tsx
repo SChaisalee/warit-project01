@@ -48,14 +48,14 @@ export default function CoursesPage() {
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       {/* Breadcrumb */}
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium">คอร์สเรียนทั้งหมด</span>
+            <span className="text-night-ink font-medium">คอร์สเรียนทั้งหมด</span>
           </nav>
         </div>
       </div>
@@ -66,10 +66,10 @@ export default function CoursesPage() {
           <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
             คอร์สเรียนทั้งหมด
           </Badge>
-          <h1 className="text-3xl lg:text-4xl font-bold text-brand-900 mb-3">
+          <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-3">
             คอร์สชีววิทยา
           </h1>
-          <p className="text-slate-600 leading-relaxed">
+          <p className="text-night-body leading-relaxed">
             เริ่มเดินทางกับ ATLAS คอร์สชีววิทยา ม.4–6 ครบทุกบท สอนโดยครูวริศ
             และติดตามคอร์สใหม่ที่กำลังจะเปิดเร็ว ๆ นี้
           </p>

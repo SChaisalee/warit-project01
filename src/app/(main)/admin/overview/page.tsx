@@ -99,7 +99,7 @@ export default function AdminOverviewPage() {
         </div>
       ) : (
         <>
-          <h2 className="mb-3 text-sm font-semibold text-slate-700">ยอดขาย</h2>
+          <h2 className="mb-3 text-sm font-semibold text-night-body">ยอดขาย</h2>
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat icon={CreditCard} label="ยอดชำระสำเร็จทั้งหมด" value={baht(data.revenuePaid)} hint={`จาก ${data.orders.paid} คำสั่งซื้อ`} href="/admin/orders" />
             <Stat icon={CreditCard} label="ยอดชำระสำเร็จ 30 วันล่าสุด" value={baht(data.revenue30d)} />
@@ -107,7 +107,7 @@ export default function AdminOverviewPage() {
             <Stat icon={ShoppingBag} label="คำสั่งซื้อทั้งหมด" value={data.orders.total} hint="รวมทุกสถานะ (ไม่ใช่ยอดขาย)" href="/admin/orders" />
           </div>
 
-          <h2 className="mb-3 text-sm font-semibold text-slate-700">ผู้เรียนและคอร์ส</h2>
+          <h2 className="mb-3 text-sm font-semibold text-night-body">ผู้เรียนและคอร์ส</h2>
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat icon={Users} label="ผู้เรียนทั้งหมด" value={data.students} href="/admin/students" />
             <Stat icon={GraduationCap} label="คอร์สที่เปิดขาย" value={data.coursesOnSale} href="/admin" />
@@ -115,13 +115,13 @@ export default function AdminOverviewPage() {
             <Stat icon={BookOpen} label="คำสั่งซื้อที่มีหนังสือ (ชำระแล้ว)" value={data.books.paidOrders} href="/admin/shipping" />
           </div>
 
-          <h2 className="mb-3 text-sm font-semibold text-slate-700">การจัดส่งหนังสือ</h2>
+          <h2 className="mb-3 text-sm font-semibold text-night-body">การจัดส่งหนังสือ</h2>
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Stat icon={Package} label="รอจัดส่ง" value={data.books.toShip} href="/admin/shipping" />
             <Stat icon={Truck} label="กำลังจัดส่ง" value={data.books.inTransit} href="/admin/shipping" />
           </div>
 
-          <h2 className="mb-3 text-sm font-semibold text-slate-700">กิจกรรมล่าสุดของผู้ดูแล</h2>
+          <h2 className="mb-3 text-sm font-semibold text-night-body">กิจกรรมล่าสุดของผู้ดูแล</h2>
           <div className="overflow-hidden rounded-3xl border border-white/80 bg-white/80 shadow-sm backdrop-blur-md">
             {data.activity.length === 0 ? (
               <p className="px-5 py-8 text-center text-sm text-slate-600">ยังไม่มีกิจกรรมที่บันทึกไว้</p>

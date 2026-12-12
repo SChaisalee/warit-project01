@@ -229,7 +229,7 @@ export default function AdminCoursePage() {
   if (!course) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-16 text-center">
-        <h1 className="text-2xl font-bold text-slate-900 mb-3">ไม่พบคอร์ส</h1>
+        <h1 className="text-2xl font-bold text-night-ink mb-3">ไม่พบคอร์ส</h1>
         <Button
           render={<Link href="/admin" />}
           nativeButton={false}
@@ -245,21 +245,21 @@ export default function AdminCoursePage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
             <Link
               href="/admin"
-              className="hover:text-brand-700 transition-colors"
+              className="hover:text-night-ink transition-colors"
             >
               Admin
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium truncate">
+            <span className="text-night-ink font-medium truncate">
               {course.title}
             </span>
           </nav>
@@ -271,7 +271,7 @@ export default function AdminCoursePage() {
           <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 mb-3">
             จัดการคอร์ส
           </Badge>
-          <h1 className="text-3xl font-bold text-slate-900">{course.title}</h1>
+          <h1 className="text-3xl font-bold text-night-ink">{course.title}</h1>
         </div>
 
         {error && (
@@ -282,7 +282,7 @@ export default function AdminCoursePage() {
         )}
 
         {/* ── Course details ──────────────────────────────────────────── */}
-        <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">
+        <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">
           <h2 className="text-lg font-bold text-slate-900 mb-1">
             ชื่อและคำอธิบาย
           </h2>
@@ -363,7 +363,7 @@ export default function AdminCoursePage() {
         </section>
 
         {/* ── Preview clip ────────────────────────────────────────────── */}
-        <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">
+        <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">
           <div className="flex items-center gap-2 mb-1">
             <Film className="h-5 w-5 text-violet-600" />
             <h2 className="text-lg font-bold text-slate-900">วิดีโอตัวอย่าง</h2>
@@ -515,7 +515,7 @@ export default function AdminCoursePage() {
         </section>
 
         {/* ── Lessons entry point ─────────────────────────────────────── */}
-        <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">
+        <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div>
               <div className="flex items-center gap-2 mb-1">

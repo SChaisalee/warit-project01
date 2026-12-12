@@ -29,14 +29,14 @@ export default function RewardsPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="transition-colors hover:text-brand-700">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="transition-colors hover:text-night-ink">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="font-medium text-slate-900">เหรียญและของรางวัล</span>
+            <span className="font-medium text-night-ink">เหรียญและของรางวัล</span>
           </nav>
         </div>
       </div>
@@ -45,14 +45,14 @@ export default function RewardsPage() {
         {/* Header + balance */}
         <section className="grid items-center gap-6 lg:grid-cols-[1fr_auto]">
           <div>
-            <h1 className="font-display text-5xl font-bold tracking-wide text-brand-900 sm:text-6xl">Coin Rewards</h1>
-            <p className="mt-2 text-xl font-semibold text-brand-800">แลกเหรียญเป็นของรางวัล</p>
-            <p className="mt-3 max-w-xl leading-relaxed text-slate-700">
+            <h1 className="font-display text-5xl font-bold tracking-wide text-night-ink sm:text-6xl">Coin Rewards</h1>
+            <p className="mt-2 text-xl font-semibold text-night-accent">แลกเหรียญเป็นของรางวัล</p>
+            <p className="mt-3 max-w-xl leading-relaxed text-night-body">
               เหรียญคือแต้มสะสมระหว่างการเดินทางกับ ATLAS เมื่อระบบเปิด คุณจะนำเหรียญมาแลกของรางวัลได้ที่หน้านี้
             </p>
           </div>
 
-          <div className="rounded-3xl border border-white/80 bg-white/75 p-6 shadow-xl shadow-brand-900/5 backdrop-blur-md lg:min-w-80">
+          <div className="rounded-3xl border border-white/80 bg-white/90 p-6 shadow-xl shadow-brand-900/5 backdrop-blur-md lg:min-w-80">
             <p className="text-sm font-medium text-slate-600">เหรียญของฉัน</p>
             <div className="mt-2 flex items-center gap-3">
               <CoinIcon className="h-12 w-12" />
@@ -95,16 +95,16 @@ export default function RewardsPage() {
         {/* Sample rewards */}
         <section aria-labelledby="samples-title" className="mt-12">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-2">
-            <h2 id="samples-title" className="text-2xl font-bold text-brand-900">
+            <h2 id="samples-title" className="text-2xl font-bold text-night-ink">
               ตัวอย่างของรางวัล
             </h2>
-            <p className="text-sm text-slate-600">ภาพประกอบเพื่อแสดงแนวทางเท่านั้น ยังไม่ใช่ของที่แลกได้จริง</p>
+            <p className="text-sm text-night-muted">ภาพประกอบเพื่อแสดงแนวทางเท่านั้น ยังไม่ใช่ของที่แลกได้จริง</p>
           </div>
           <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {SAMPLE_REWARDS.map(({ icon: Icon, title, tint }) => (
               <li
                 key={title}
-                className="flex flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/75 shadow-lg shadow-brand-900/5 backdrop-blur-md"
+                className="flex flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/90 shadow-lg shadow-brand-900/5 backdrop-blur-md"
               >
                 <div className={`relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br ${tint}`}>
                   <span className="absolute h-24 w-24 rounded-full bg-white/10" aria-hidden="true" />

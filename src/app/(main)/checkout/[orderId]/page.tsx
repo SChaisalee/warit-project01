@@ -359,21 +359,21 @@ export default function CheckoutPage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
             <Link
               href="/cart"
-              className="hover:text-brand-700 transition-colors"
+              className="hover:text-night-ink transition-colors"
             >
               ตะกร้า
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium">ชำระเงิน</span>
+            <span className="text-night-ink font-medium">ชำระเงิน</span>
           </nav>
         </div>
       </div>
@@ -387,7 +387,7 @@ export default function CheckoutPage() {
         >
           {/* QR side */}
           <div className="lg:col-span-3">
-            <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-6 sm:p-8">
+            <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-6 sm:p-8">
               <div className="flex items-center justify-between mb-6">
                 <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70">
                   <Sparkles className="h-3 w-3 mr-1" />
@@ -505,7 +505,7 @@ export default function CheckoutPage() {
 
           {/* Order summary */}
           <aside className="lg:col-span-2">
-            <div className="lg:sticky lg:top-24 bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
+            <div className="lg:sticky lg:top-24 bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
               <h2 className="text-lg font-bold text-slate-900 mb-4">
                 รายละเอียดคำสั่งซื้อ
               </h2>
@@ -594,14 +594,14 @@ function SuccessState({
   const [order, setOrder] = useState<OrderRow>(initialOrder);
   const preorderOnly = items.length > 0 && items.every((it) => isPreorder(it.course_id));
   return (
-    <div className="bg-gradient-to-b from-emerald-50/50 to-transparent min-h-[calc(100vh-4rem)]">
+    <div className="min-h-[calc(100vh-4rem)]">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
         <AnimatePresence>
           <motion.div
             initial={{ opacity: 0, scale: 0.95, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.5 }}
-            className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-emerald-700/10 p-8 sm:p-12 text-center"
+            className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-emerald-700/10 p-8 sm:p-12 text-center"
           >
             <motion.div
               initial={{ scale: 0, rotate: -45 }}
@@ -696,9 +696,9 @@ function SuccessState({
 
 function ErrorState({ message }: { message: string }) {
   return (
-    <div className="bg-gradient-to-b from-red-50/40 to-transparent min-h-[calc(100vh-4rem)]">
+    <div className="min-h-[calc(100vh-4rem)]">
       <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-        <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
+        <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
           <div className="mx-auto w-16 h-16 rounded-2xl bg-red-100 flex items-center justify-center mb-5">
             <XCircle className="h-9 w-9 text-red-600" />
           </div>

@@ -118,14 +118,14 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium">โปรไฟล์ของฉัน</span>
+            <span className="text-night-ink font-medium">โปรไฟล์ของฉัน</span>
           </nav>
         </div>
       </div>
@@ -175,7 +175,7 @@ export default function ProfilePage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-6">
             {/* Profile details */}
             <div className="lg:col-span-2 space-y-6">
-              <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
+              <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-5">
                   <h2 className="text-lg font-bold text-slate-900">
                     ข้อมูลส่วนตัว
@@ -308,7 +308,7 @@ export default function ProfilePage() {
 
             {/* Stats / actions */}
             <aside className="space-y-6">
-              <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
+              <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-6 shadow-sm">
                 <h3 className="text-base font-bold text-slate-900 mb-4">
                   สถิติของฉัน
                 </h3>

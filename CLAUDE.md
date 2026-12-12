@@ -18,12 +18,16 @@ theme = the pixel-art biology map (same world as the learn-page journey map,
 cream hero text) with a side-scrolling trail: 6 zones in study order
 (forest, cell, plants, bones, mushroom, ruins), each 3 parallax layers
 (far/mid/ground, `THEME.trail`), crossfading between zones, explorer walking
-on the spot; on desktop the hero is exactly one screen tall; every other page uses the light `sky.page`
-background with drifting cream clouds (`SkyBackdrop`); `HillsDivider` is a
+on the spot; on desktop the hero is exactly one screen tall; every page sits
+on the same night sky (`sky.page`, with stars and dim clouds via `SkyBackdrop`).
+Text set straight on the sky uses the `night-*` colours (`text-night-ink`
+headings, `-body` paragraphs, `-muted` small print, `-accent` eyebrows/links;
+tokens in globals.css); text inside glass cards keeps its usual dark colours.
+Long text (legal pages) goes on a glass card. Navbar is always frosted white; `HillsDivider` is a
 repeating forest strip whose bottom band = footer colour `brand-900`; auth
 side panel shows the forest-entrance scene; empty states / 404 / payment
-success use `ThemeExplorer` poses. Navbar stays frosted on `/` and `/learn/*`.
-Don't add per-section backgrounds. Cards are glass: `bg-white/75
+success use `ThemeExplorer` poses.
+Don't add per-section backgrounds. Cards are glass: `bg-white/90
 backdrop-blur-md border-white/80 rounded-3xl`. Course cards = `CourseTicket`
 (portrait boarding pass). Home = `AtlasHero` (copy + real BIO Atlas book
 covers from `lib/atlas.ts` + trail backdrop) + `PopularCourses`. Animations

@@ -64,6 +64,12 @@
   --color-gold-700: #8D6300;
   --color-gold-800: #6D4C03;
   --color-gold-900: #503807;
+  /* Text set straight on the night-sky page background (lib/theme.ts sky).
+     Glass cards keep the usual dark text; these are only for text outside them. */
+  --color-night-ink: #f3ecd9;    /* headings, strong text (the hero's cream) */
+  --color-night-body: #d3dae2;   /* paragraphs */
+  --color-night-muted: #9eaab6;  /* small print, captions */
+  --color-night-accent: #86D9B0; /* eyebrows, small links (= brand-300) */
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);

@@ -51,7 +51,7 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
   return (
     <Link
       href={owned && !preorder ? `/learn/${course.id}` : `/courses/${course.id}`}
-      className={`group flex flex-col overflow-hidden rounded-3xl border bg-white/70 backdrop-blur-md shadow-lg shadow-brand-900/5 transition-all hover:-translate-y-1 hover:bg-white/90 hover:shadow-xl hover:shadow-brand-900/10 ${
+      className={`group flex flex-col overflow-hidden rounded-3xl border bg-white/90 backdrop-blur-md shadow-lg shadow-brand-900/5 transition-all hover:-translate-y-1 hover:bg-white hover:shadow-xl hover:shadow-brand-900/10 ${
         isExam ? "border-gold-300/80" : "border-white/80"
       }`}
     >

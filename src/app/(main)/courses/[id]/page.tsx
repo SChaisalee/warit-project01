@@ -236,7 +236,7 @@ export default async function CoursePage({
   // Price + buy card. On desktop it sits in the sticky right column; on phones
   // it moves up under the instructor (id="buy", target of MobileBuyBar).
   const priceCard = (
-    <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md p-6 shadow-xl shadow-slate-900/5">
+    <div className="rounded-3xl border border-white/80 bg-white/90 backdrop-blur-md p-6 shadow-xl shadow-slate-900/5">
       <div className="flex items-end gap-3 mb-1">
         <span className="text-3xl font-bold text-slate-900">
           ฿{course.price.toLocaleString()}
@@ -318,21 +318,21 @@ export default async function CoursePage({
   return (
     <div>
       {/* Breadcrumb */}
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
             <Link
               href="/courses"
-              className="hover:text-brand-700 transition-colors"
+              className="hover:text-night-ink transition-colors"
             >
               คอร์สเรียน
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium truncate max-w-[40ch]">
+            <span className="text-night-ink font-medium truncate max-w-[40ch]">
               {course.title}
             </span>
           </nav>
@@ -350,17 +350,17 @@ export default async function CoursePage({
                 </Badge>
                 <Badge
                   variant="outline"
-                  className="border-brand-200 text-brand-700"
+                  className="border-night-accent/40 text-night-accent"
                 >
                   {course.level}
                 </Badge>
               </div>
 
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-slate-900 leading-tight mb-4">
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-night-ink leading-tight mb-4">
                 {course.title}
               </h1>
 
-              <p className="text-lg text-slate-600 leading-relaxed mb-6">
+              <p className="text-lg text-night-body leading-relaxed mb-6">
                 {course.shortDescription}
               </p>
 
@@ -369,27 +369,27 @@ export default async function CoursePage({
                 {course.rating > 0 && (
                   <div className="flex items-center gap-1.5">
                     <Star className="h-4 w-4 fill-gold-400 text-gold-400" />
-                    <span className="font-semibold text-slate-900">
+                    <span className="font-semibold text-night-ink">
                       {course.rating}
                     </span>
-                    <span className="text-slate-500">
+                    <span className="text-night-muted">
                       ({course.reviewsCount.toLocaleString()} รีวิว)
                     </span>
                   </div>
                 )}
                 {course.students > 0 && (
-                  <div className="flex items-center gap-1.5 text-slate-600">
+                  <div className="flex items-center gap-1.5 text-night-body">
                     <Users className="h-4 w-4" />
                     <span>{course.students.toLocaleString()} ผู้เรียน</span>
                   </div>
                 )}
                 {course.lessons > 0 && (
-                  <div className="flex items-center gap-1.5 text-slate-600">
+                  <div className="flex items-center gap-1.5 text-night-body">
                     <BookOpen className="h-4 w-4" />
                     <span>{course.lessons} บทเรียน</span>
                   </div>
                 )}
-                <div className="flex items-center gap-1.5 text-slate-600">
+                <div className="flex items-center gap-1.5 text-night-body">
                   <Clock className="h-4 w-4" />
                   <span>{course.hours} ชั่วโมง</span>
                 </div>
@@ -410,7 +410,7 @@ export default async function CoursePage({
             )}
 
             {/* Instructor */}
-            <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md p-5 shadow-sm">
+            <div className="rounded-3xl border border-white/80 bg-white/90 backdrop-blur-md p-5 shadow-sm">
               <div className="text-xs font-medium uppercase tracking-wider text-slate-500 mb-3">
                 ผู้สอน
               </div>
@@ -446,10 +446,10 @@ export default async function CoursePage({
 
             {/* About this course */}
             <section>
-              <h2 className="text-2xl font-bold text-slate-900 mb-4">
+              <h2 className="text-2xl font-bold text-night-ink mb-4">
                 เกี่ยวกับคอร์สนี้
               </h2>
-              <p className="text-slate-700 leading-relaxed whitespace-pre-line">
+              <p className="text-night-body leading-relaxed whitespace-pre-line">
                 {course.longDescription}
               </p>
             </section>
@@ -457,8 +457,8 @@ export default async function CoursePage({
             {/* BIO Atlas book set */}
             {course.id === ATLAS_COURSE_ID && (
               <section>
-                <h2 className="text-2xl font-bold text-slate-900 mb-1">ชุดหนังสือ 4 เล่ม</h2>
-                <p className="text-sm text-slate-600 mb-4">
+                <h2 className="text-2xl font-bold text-night-ink mb-1">ชุดหนังสือ 4 เล่ม</h2>
+                <p className="text-sm text-night-body mb-4">
                   ได้รับไฟล์ PDF ครบทุกเล่ม หรือเพิ่ม +฿500 เพื่อรับเป็นรูปเล่ม (รวมค่าจัดส่ง)
                 </p>
                 <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
@@ -474,8 +474,8 @@ export default async function CoursePage({
                         />
                       </div>
                       <figcaption className="mt-2 text-sm leading-snug">
-                        <span className="font-semibold text-slate-900">{b.label}</span>
-                        <span className="block text-xs text-slate-600">{b.topic}</span>
+                        <span className="font-semibold text-night-ink">{b.label}</span>
+                        <span className="block text-xs text-night-muted">{b.topic}</span>
                       </figcaption>
                     </figure>
                   ))}
@@ -484,7 +484,7 @@ export default async function CoursePage({
             )}
 
             {/* What you'll learn */}
-            <section className="rounded-2xl border border-brand-100 bg-brand-50/40 p-6 lg:p-8">
+            <section className="rounded-3xl border border-white/80 bg-white/90 backdrop-blur-md p-6 lg:p-8">
               <h2 className="text-2xl font-bold text-slate-900 mb-5">
                 สิ่งที่คุณจะได้เรียนรู้
               </h2>
@@ -502,15 +502,15 @@ export default async function CoursePage({
             {curriculum.length > 0 && (
               <section>
                 <div className="flex flex-wrap items-end justify-between gap-2 mb-4">
-                  <h2 className="text-2xl font-bold text-slate-900">
+                  <h2 className="text-2xl font-bold text-night-ink">
                     เนื้อหาในคอร์ส
                   </h2>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-night-muted">
                     {curriculum.length} บท · {curriculumLessonCount} คลิป
                     {curriculumSeconds > 0 && ` · ${formatMinutes(curriculumSeconds)}`}
                   </p>
                 </div>
-                <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md divide-y divide-slate-100 overflow-hidden">
+                <div className="rounded-3xl border border-white/80 bg-white/90 backdrop-blur-md divide-y divide-slate-100 overflow-hidden">
                   {curriculum.map((chapter, i) => (
                     <details key={chapter.chapterIndex} open={i === 0} className="group">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">
@@ -557,10 +557,10 @@ export default async function CoursePage({
 
             {/* FAQ before buying */}
             <section>
-              <h2 className="text-2xl font-bold text-slate-900 mb-4">
+              <h2 className="text-2xl font-bold text-night-ink mb-4">
                 คำถามก่อนซื้อ
               </h2>
-              <div className="rounded-3xl border border-white/80 bg-white/75 backdrop-blur-md divide-y divide-slate-100 overflow-hidden">
+              <div className="rounded-3xl border border-white/80 bg-white/90 backdrop-blur-md divide-y divide-slate-100 overflow-hidden">
                 {faqs.map((faq) => (
                   <details key={faq.q} className="group">
                     <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-medium text-slate-900 hover:bg-slate-50 [&::-webkit-details-marker]:hidden">

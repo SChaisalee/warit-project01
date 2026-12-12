@@ -154,21 +154,21 @@ export default function NewCoursePage() {
 
   return (
     <div>
-      <div className="border-b border-white/60">
+      <div className="border-b border-white/10">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-4">
-          <nav className="flex items-center gap-1.5 text-sm text-slate-500">
-            <Link href="/" className="hover:text-brand-700 transition-colors">
+          <nav className="flex items-center gap-1.5 text-sm text-night-muted">
+            <Link href="/" className="hover:text-night-ink transition-colors">
               หน้าแรก
             </Link>
             <ChevronRight className="h-4 w-4" />
             <Link
               href="/admin"
-              className="hover:text-brand-700 transition-colors"
+              className="hover:text-night-ink transition-colors"
             >
               Admin
             </Link>
             <ChevronRight className="h-4 w-4" />
-            <span className="text-slate-900 font-medium">เพิ่มคอร์สใหม่</span>
+            <span className="text-night-ink font-medium">เพิ่มคอร์สใหม่</span>
           </nav>
         </div>
       </div>
@@ -181,10 +181,10 @@ export default function NewCoursePage() {
           <Badge className="bg-amber-100 text-amber-800 hover:bg-amber-100 border-0 mb-3">
             เพิ่มคอร์สใหม่
           </Badge>
-          <h1 className="text-3xl font-bold text-slate-900 mb-2">
+          <h1 className="text-3xl font-bold text-night-ink mb-2">
             สร้างคอร์สใหม่
           </h1>
-          <p className="text-slate-600">
+          <p className="text-night-body">
             หลังบันทึกแล้ว ระบบจะพาไปหน้าจัดการบทเรียนเพื่ออัปโหลดวิดีโอ
           </p>
         </div>
@@ -197,7 +197,7 @@ export default function NewCoursePage() {
         )}
 
         {/* Live preview card */}
-        <div className="mb-8 bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden">
+        <div className="mb-8 bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden">
           <div
             className={`aspect-video bg-gradient-to-br ${color} flex items-center justify-center`}
           >
@@ -497,7 +497,7 @@ function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-5 sm:p-6 mb-5">
+    <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-5 sm:p-6 mb-5">
       <div className="mb-5">
         <h2 className="text-base sm:text-lg font-bold text-slate-900">
           {title}

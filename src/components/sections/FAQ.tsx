@@ -26,10 +26,10 @@ export function FAQ() {
             <HelpCircle className="h-3.5 w-3.5 mr-1.5" />
             คำถามที่พบบ่อย
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold text-brand-900 mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold text-night-ink mb-4">
             มีคำถาม? เรามีคำตอบ
           </h2>
-          <p className="text-slate-600">
+          <p className="text-night-body">
             รวบรวมคำถามที่ผู้เรียนสอบถามเข้ามาบ่อยที่สุด
             หากไม่พบคำตอบที่ต้องการ ติดต่อเราได้ทางช่องทางด้านล่างของหน้า
           </p>
