@@ -31,20 +31,22 @@ export const THEME = {
     heart: img("prop-heart", 192, 274),
   },
 
-  // The hero planet: its surface texture and the landmarks standing on it.
-  planet: {
-    forestTile: img("forest-tile", 512, 512),
-    landmarks: [
-      img("land-cell", 400, 266),
-      img("land-heart", 400, 315),
-      img("land-ruins", 400, 287),
-      img("land-mushrooms", 400, 438),
-      img("land-skull", 400, 348),
-      img("land-vine", 400, 433),
-      img("land-ribcage", 400, 341),
-    ],
-    river: "#9fc4d4",
-    rim: "#14161f",
+  // The home hero's side-scrolling trail. Each zone has three layers that
+  // slide past at different speeds (far slow, mid medium, ground fast); zones
+  // play in order and loop. Every layer is seamless left-to-right. The line
+  // values are pixel rows in the source image, used to stack the layers:
+  // far `groundY` = the flat line its scenery rests on, mid `baseY` = where
+  // its objects stand, ground `grassY` = top of the grass and `feetY` = where
+  // the explorer's feet go on the path.
+  trail: {
+    lines: { groundY: 384, baseY: 304, grassY: 68, feetY: 128 },
+    // Study order, same as the learn-page map.
+    zones: ["forest", "cell", "plants", "bones", "mushroom", "ruins"].map((name) => ({
+      name,
+      far: img(`zone-${name}-far`, 1920, 480),
+      mid: img(`zone-${name}-mid`, 1920, 400),
+      ground: img(`zone-${name}-ground`, 1920, 240),
+    })),
   },
 
   explorer: {

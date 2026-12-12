@@ -15,8 +15,10 @@ decorative picture comes from there so a re-skin only swaps art: page layout,
 fonts, text, buttons and glass cards never change with the theme. Current
 theme = the pixel-art biology map (same world as the learn-page journey map,
 `public/journey/`): home hero has a night sky (painted on the hero section,
-cream hero text) with a turning planet = forest tile + river + map landmarks
-and a walking explorer sprite; every other page uses the light `sky.page`
+cream hero text) with a side-scrolling trail: 6 zones in study order
+(forest, cell, plants, bones, mushroom, ruins), each 3 parallax layers
+(far/mid/ground, `THEME.trail`), crossfading between zones, explorer walking
+on the spot; on desktop the hero is exactly one screen tall; every other page uses the light `sky.page`
 background with drifting cream clouds (`SkyBackdrop`); `HillsDivider` is a
 repeating forest strip whose bottom band = footer colour `brand-900`; auth
 side panel shows the forest-entrance scene; empty states / 404 / payment
@@ -24,7 +26,7 @@ success use `ThemeExplorer` poses. Navbar stays frosted on `/` and `/learn/*`.
 Don't add per-section backgrounds. Cards are glass: `bg-white/75
 backdrop-blur-md border-white/80 rounded-3xl`. Course cards = `CourseTicket`
 (portrait boarding pass). Home = `AtlasHero` (copy + real BIO Atlas book
-covers from `lib/atlas.ts` + planet backdrop) + `PopularCourses`. Animations
+covers from `lib/atlas.ts` + trail backdrop) + `PopularCourses`. Animations
 are pure CSS/SVG (`.atlas-*`, `.theme-*` in globals.css) and stop under
 prefers-reduced-motion.
 Display font `font-display` (Cormorant Garamond, Latin only).

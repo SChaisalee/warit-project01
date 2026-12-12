@@ -7,74 +7,147 @@ import { THEME, type ThemeImage } from "@/lib/theme";
 import { CloudImage } from "@/components/layout/SkyBackdrop";
 
 // Home hero: copy on the left, the ATLAS book (the real printed set) on the
-// right, and a huge planet curving across the bottom as the backdrop. The
-// planet is the world of the learn-page map: forest surface, a river, and the
-// map's landmarks (cell, heart, ruins, mushrooms, skull, vine tree, ribcage)
-// rolling past while the explorer walks on top. Night sky with stars and
-// clouds above. All art comes from the theme (lib/theme.ts). Pure SVG/CSS
-// animation, no client JS; it stops under prefers-reduced-motion.
+// right, and a side-scrolling trail along the bottom as the backdrop: the
+// explorer walks on the spot while the world slides past in layers (far
+// forest slow, the map's landmarks and the path at walking speed). Night sky
+// with stars and clouds above. All art comes from the theme (lib/theme.ts).
+// Pure SVG/CSS animation, no client JS; it stops under prefers-reduced-motion.
 
 const atlas = courses.find((c) => c.id === ATLAS_COURSE_ID);
 
-// ---- Planet backdrop geometry (viewBox 1600 x 900, anchored to the bottom) ----
+// ---- Trail backdrop geometry (viewBox 1600 x 900, anchored to the bottom) ----
 const VB_W = 1600;
 const VB_H = 900;
-const P_R = 1500; // planet radius
-const P_CX = VB_W / 2;
-const P_TOP = 600; // y of the horizon's highest point
-const P_CY = P_TOP + P_R;
+const TRAIL = THEME.trail;
+const ART_SCALE = 0.8; // source pixels -> viewBox units
 
-// Landmarks stand all the way round the planet, two of each, evenly spaced.
-const LANDMARK_W = 170;
-const SLOTS = THEME.planet.landmarks.length * 2;
+// Every layer spends the same time on each zone, so all three change zone
+// together: the ground covers 4 of its tiles per zone, the mid 2, the far 1.
+// Where one zone meets the next, the far and ground layers crossfade over
+// `fade` source pixels (the mid layer's objects have empty edges, so it just
+// cuts).
+const ZONE_SECONDS = 96;
+const LAYERS = {
+  far: { tilesPerZone: 1, fade: 360, filter: "brightness(0.72) saturate(0.9)" },
+  mid: { tilesPerZone: 2, fade: 0, filter: "brightness(0.82)" },
+  ground: { tilesPerZone: 4, fade: 240, filter: "brightness(0.88)" },
+} as const;
+type LayerName = keyof typeof LAYERS;
 
-// A river winding round the planet just inside the horizon.
-const RIVER_PATH = (() => {
-  const pts: string[] = [];
-  for (let i = 0; i <= 720; i++) {
-    const t = (i / 720) * Math.PI * 2;
-    const r = P_R - 110 + 26 * Math.sin(t * 9) + 12 * Math.sin(t * 23 + 1);
-    pts.push(`${(P_CX + r * Math.sin(t)).toFixed(1)} ${(P_CY - r * Math.cos(t)).toFixed(1)}`);
-  }
-  return "M" + pts.join("L") + "Z";
-})();
+// Stack the layers: ground at the bottom edge, mid standing on the grass,
+// the far scenery's ground line just above it.
+const GROUND = TRAIL.zones[0].ground;
+// On wide screens (book beside the copy) the whole trail is lifted
+// TRAIL_LIFT units off the hero's bottom edge, the gap under the ground
+// filled with the ground's base colour. On narrow screens the book sits at
+// the bottom of the hero, so the trail stays low to keep the explorer in view.
+const TRAIL_LIFT = 60;
+const GROUND_BASE = "#1c3624";
+const GROUND_TOP = VB_H - GROUND.h * ART_SCALE;
+const GROUND_BAND_Y = GROUND_TOP + 208 * ART_SCALE; // every ground strip is plain base colour from row 207 down
+const FEET_Y = GROUND_TOP + TRAIL.lines.feetY * ART_SCALE;
+const GRASS_Y = GROUND_TOP + TRAIL.lines.grassY * ART_SCALE;
+const MID_TOP = GRASS_Y + 4 - TRAIL.lines.baseY * ART_SCALE;
+const FAR_TOP = GRASS_Y + 6 - TRAIL.lines.groundY * ART_SCALE; // far scenery meets the grass, no gap
+const LAYER_TOP: Record<LayerName, number> = { far: FAR_TOP, mid: MID_TOP, ground: GROUND_TOP };
 
 // Twinkling stars in the night sky (fixed positions, no randomness at render).
-const STARS = Array.from({ length: 34 }, (_, i) => {
-  const x = (i * 467 + 113) % VB_W;
+const STARS = Array.from({ length: 48 }, (_, i) => {
+  const x = ((i * 467 + 113) % (VB_W + 1000)) - 500;
   const y = 30 + ((i * 271 + 59) % 520);
   return { x, y, s: i % 5 === 0 ? 3 : 2, delay: -((i * 0.73) % 4) };
 });
 
-function Landmark({ art, slot }: { art: ThemeImage; slot: number }) {
-  const h = (LANDMARK_W * art.h) / art.w;
-  const angle = (slot * 360) / SLOTS;
-  // Stand on the surface, base sunk a little into the forest.
+// One layer: every zone's tiles for this layer, slid right and looped (the
+// explorer faces left, so the world moves right under them and what is on
+// the left arrives next; zones are therefore laid out right-to-left). Tiles
+// start at the explorer's x, so a zone change reaches the explorer in every
+// layer at the same moment.
+type Fade = "in" | "out" | "both";
+function TrailLayer({ name, idPrefix }: { name: LayerName; idPrefix: string }) {
+  const { tilesPerZone, fade, filter } = LAYERS[name];
+  const zones = [...TRAIL.zones].reverse();
+  const w = zones[0][name].w * ART_SCALE;
+  const h = zones[0][name].h * ART_SCALE;
+  const overlap = zones.length > 1 ? fade * ART_SCALE : 0;
+  const zoneLen = tilesPerZone * w - overlap;
+  const loop = zones.length * zoneLen;
+  const copies = Math.ceil(VB_W / loop) + 2;
+  const id = `${idPrefix}-fade-${name}`;
+  const edge = overlap / w;
+  const tiles: { src: string; x: number; fade?: Fade }[] = [];
+  for (let c = -1; c < copies - 1; c++) {
+    zones.forEach((z, zi) => {
+      for (let t = 0; t < tilesPerZone; t++) {
+        const first = overlap > 0 && t === 0;
+        const last = overlap > 0 && t === tilesPerZone - 1;
+        const f: Fade | undefined = first && last ? "both" : first ? "in" : last ? "out" : undefined;
+        tiles.push({ src: z[name].src, x: VB_W / 2 + c * loop + zi * zoneLen + t * w, fade: f });
+      }
+    });
+  }
+  // Masks (in tile-relative units) that fade a tile in on its left edge
+  // and/or out on its right edge across the zone overlap, so neighbouring
+  // zones crossfade instead of cutting.
+  const masks: Record<Fade, [number, string][]> = {
+    in: [[0, "#000"], [edge, "#fff"]],
+    out: [[1 - edge, "#fff"], [1, "#000"]],
+    both: [[0, "#000"], [edge, "#fff"], [1 - edge, "#fff"], [1, "#000"]],
+  };
   return (
-    <g transform={`rotate(${angle} ${P_CX} ${P_CY})`}>
-      <image href={art.src} x={P_CX - LANDMARK_W / 2} y={P_TOP - h + h * 0.1} width={LANDMARK_W} height={h} />
+    <g style={{ filter }}>
+      {overlap > 0 && (
+        <defs>
+          {(Object.keys(masks) as Fade[]).map((f) => (
+            <g key={f}>
+              <linearGradient id={`${id}-${f}-g`}>
+                {masks[f].map(([o, c]) => (
+                  <stop key={o} offset={o} stopColor={c} />
+                ))}
+              </linearGradient>
+              <mask id={`${id}-${f}`} maskContentUnits="objectBoundingBox">
+                <rect width="1" height="1" fill={`url(#${id}-${f}-g)`} />
+              </mask>
+            </g>
+          ))}
+        </defs>
+      )}
+      <g
+        className="theme-scroll"
+        style={{ ["--scroll-from" as string]: `${-loop}px`, animationDuration: `${ZONE_SECONDS * zones.length}s` }}
+      >
+        {/* 1px overlap hides hairline gaps between tiles */}
+        {tiles.map((t, i) => (
+          <image
+            key={i}
+            href={t.src}
+            x={t.x - 0.5}
+            y={LAYER_TOP[name]}
+            width={w + 1}
+            height={h}
+            mask={t.fade ? `url(#${id}-${t.fade})` : undefined}
+          />
+        ))}
+      </g>
     </g>
   );
 }
 
-export function PlanetBackdrop() {
+// Narrow screens: "slice" fills the hero by height and crops the sides.
+// Wide screens: "meet" sizes the trail by the hero's height (so it fits a
+// short laptop screen) and the tiles simply run on past the viewBox sides.
+export function TrailBackdrop({ fit, className = "" }: { fit: "slice" | "meet"; className?: string }) {
+  const idPrefix = `trail-${fit}`;
   const walk = THEME.explorer.walk;
   const expH = 92;
   const expW = (expH * walk.frameW) / walk.frameH;
-  const tile = 256;
   return (
     <svg
       viewBox={`0 0 ${VB_W} ${VB_H}`}
-      preserveAspectRatio="xMidYMax slice"
-      className="pointer-events-none absolute inset-0 -z-10 h-full w-full [mask-image:linear-gradient(to_bottom,black_75%,transparent)]"
+      preserveAspectRatio={`xMidYMax ${fit}`}
+      className={`pointer-events-none absolute inset-0 -z-10 h-full w-full [mask-image:linear-gradient(to_bottom,black_93%,transparent)] ${className}`}
       aria-hidden="true"
     >
-      <defs>
-        <pattern id="theme-forest" patternUnits="userSpaceOnUse" width={tile} height={tile}>
-          <image href={THEME.planet.forestTile.src} width={tile} height={tile} />
-        </pattern>
-      </defs>
-
       {/* night sky: stars and drifting clouds */}
       {STARS.map((st, i) => (
         <rect
@@ -92,34 +165,34 @@ export function PlanetBackdrop() {
       <CloudImage i={0} x={240} y={170} w={230} duration={80} opacity={0.35} />
       <CloudImage i={1} x={900} y={90} w={200} duration={105} delay={-50} opacity={0.3} />
 
-      {/* faint atmosphere, then the planet turning slowly clockwise */}
-      <circle cx={P_CX} cy={P_CY} r={P_R + 18} fill="#f3ecd9" opacity="0.08" />
-      <g className="theme-spin" style={{ transformOrigin: `${P_CX}px ${P_CY}px` }}>
-        <circle cx={P_CX} cy={P_CY} r={P_R} fill="url(#theme-forest)" />
-        <path d={RIVER_PATH} fill="none" stroke={THEME.planet.rim} strokeWidth="18" strokeLinejoin="round" />
-        <path d={RIVER_PATH} fill="none" stroke={THEME.planet.river} strokeWidth="11" strokeLinejoin="round" />
-        <circle cx={P_CX} cy={P_CY} r={P_R} fill="none" stroke={THEME.planet.rim} strokeWidth="4" />
-        {Array.from({ length: SLOTS }, (_, slot) => (
-          <Landmark key={slot} slot={slot} art={THEME.planet.landmarks[slot % THEME.planet.landmarks.length]} />
-        ))}
-      </g>
-
-      {/* the explorer walking on the horizon (4-frame sprite) */}
-      <svg
-        x={P_CX - expW / 2}
-        y={P_TOP - expH + 6}
-        width={expW}
-        height={expH}
-        viewBox={`0 0 ${walk.frameW} ${walk.frameH}`}
-        overflow="hidden"
-      >
-        <image
-          href={walk.src}
-          width={walk.frameW * walk.frames}
-          height={walk.frameH}
-          className="theme-walk"
+      {/* -60px = TRAIL_LIFT (Tailwind needs the literal value) */}
+      <g className="lg:[transform:translateY(-60px)]">
+        <TrailLayer name="far" idPrefix={idPrefix} />
+        <TrailLayer name="mid" idPrefix={idPrefix} />
+        <TrailLayer name="ground" idPrefix={idPrefix} />
+        {/* one flat strip over the ground's plain bottom band and the gap
+            under it when lifted: no tile seams can show there */}
+        <rect
+          x={-1000}
+          y={GROUND_BAND_Y}
+          width={VB_W + 2000}
+          height={VB_H + TRAIL_LIFT - GROUND_BAND_Y}
+          fill={GROUND_BASE}
+          style={{ filter: LAYERS.ground.filter }}
         />
-      </svg>
+
+        {/* the explorer walking on the spot, on the path (4-frame sprite) */}
+        <svg
+          x={VB_W / 2 - expW / 2}
+          y={FEET_Y - expH + 4}
+          width={expW}
+          height={expH}
+          viewBox={`0 0 ${walk.frameW} ${walk.frameH}`}
+          overflow="hidden"
+        >
+          <image href={walk.src} width={walk.frameW * walk.frames} height={walk.frameH} className="theme-walk" />
+        </svg>
+      </g>
     </svg>
   );
 }
@@ -272,13 +345,14 @@ function AtlasBook() {
 export function AtlasHero() {
   return (
     <section aria-labelledby="atlas-title" className="relative isolate overflow-hidden" style={{ background: THEME.sky.hero }}>
-      <PlanetBackdrop />
+      <TrailBackdrop fit="slice" className="lg:hidden" />
+      <TrailBackdrop fit="meet" className="hidden lg:block" />
       <FloatingProp art={THEME.props.dna} className="left-6 top-[22%] w-16 2xl:left-16 2xl:w-20" />
       <FloatingProp art={THEME.props.crystal} className="left-8 top-[56%] w-12 2xl:left-20 2xl:w-14" alt />
       <FloatingProp art={THEME.props.heart} className="right-6 top-[20%] w-12 2xl:right-16 2xl:w-16" alt />
       <FloatingProp art={THEME.props.mushroom} className="right-8 top-[54%] w-12 2xl:right-20 2xl:w-14" />
 
-      <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-44 pt-8 sm:px-6 sm:pb-56 lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-64">
+      <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-44 pt-8 sm:px-6 sm:pb-56 lg:h-[calc(100svh-4rem)] lg:min-h-[600px] lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-[calc((100svh-4rem)*0.28)]">
         {/* Copy */}
         <div className="text-center lg:text-left">
           <span className="atlas-rise inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-100/90 px-3 py-1.5 text-xs text-gold-900">
@@ -325,7 +399,7 @@ export function AtlasHero() {
           </div>
           {atlas && (
             <dl
-              className="atlas-rise mt-8 flex items-center justify-center gap-8 border-t border-white/15 pt-6 lg:justify-start"
+              className="atlas-rise mt-8 flex items-center justify-center gap-8 lg:justify-start"
               style={{ animationDelay: "0.5s" }}
             >
               {[
