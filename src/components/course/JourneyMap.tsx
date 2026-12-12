@@ -3,88 +3,71 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { Chapter } from "@/lib/lessons";
 
-// Journey map shown when a student opens a course. Every chapter gets a white
-// pedestal along the river path in study order (start = the skull, right;
-// end = the mushroom forest, top-left). Three stars in front of each pedestal
+// Journey map shown when a student opens a course: a pixel-art map with a
+// white pedestal per chapter, in study order: intro (bottom centre) -> cell
+// (centre left) -> plants (centre right) -> body systems (right, by the
+// skull) -> taxonomy (mushroom forest, top left). Three stars in front of each pedestal
 // turn gold as the chapter's lessons are finished (one per third). The
 // explorer stands on the chapter in progress. No chapter numbers: the start
-// sign and the goal flag show the direction.
+// sign shows where the journey begins.
 //
-// Art pieces (cut out, WebP) live in /public/journey. The map is the user's
-// Map.svg rendered at 2x to WebP (the SVG itself is 28 MB, too heavy to ship).
+// Art lives in /public/journey. Map and sprites are pixel art: the map is
+// drawn with `image-rendering: pixelated`, the sprites are stored at 8x their
+// native grid (nearest-neighbour), so both stay sharp at any size.
 
-const MAP = {
-  w: 3344,
-  h: 1882,
-  src: "/journey/map-dark-3344.webp",
-  srcSet: "/journey/map-dark-1600.webp 1600w, /journey/map-dark-3344.webp 3344w",
-};
+const MAP = { w: 1226, h: 688, src: "/journey/map-pixel.webp" };
 
-// Centre line of the river path, in map-image pixels, in study order: from the
-// skull, west past the forest, over the top of the cell, then up the winding
-// stream into the mushroom forest.
-const ROUTE: [number, number][][] = [
-  [
-    [2840, 1380], [2650, 1320], [2600, 1270], [2450, 1260], [2300, 1260], [2150, 1280],
-    [2060, 1240], [2100, 1170], [2030, 1090], [1900, 1040], [1750, 980], [1660, 880],
-    [1620, 740], [1480, 690], [1300, 700], [1120, 800], [960, 900], [860, 1020],
-    [770, 1080], [630, 1030], [570, 980], [590, 920], [670, 870], [630, 820],
-    [490, 790], [500, 750], [630, 700], [650, 640], [550, 590], [490, 510],
-  ],
-];
-
-// Pedestal spots (map px), in study order, evenly spaced along the route. All
+// Pedestal spots (map px), in study order, on the dots the owner marked. All
 // of them always show a pedestal: chapters fill them from the start, and the
-// rest wait as "coming soon". A course with more chapters than spots falls
-// back to even spacing along the path.
+// rest wait as "coming soon".
 const SPOTS: [number, number][] = [
-  [2792, 1364], [2500, 1264], [2180, 1276], [2026, 1088], [1734, 962], [1560, 718],
-  [1252, 726], [976, 890], [736, 1068], [646, 884], [542, 734], [520, 550],
+  [641, 582], // intro
+  [414, 462], // cell
+  [794, 473], // plants
+  [1027, 378], // body systems
+  [191, 290], // taxonomy
 ];
 
-// Keep the first and last pedestals this far (map px) in from the path ends.
-const END_INSET = 30;
+// A course with more chapters than spots spreads them evenly along this
+// line, which visits the spots in the same order.
+const ROUTE: [number, number][] = SPOTS;
 
 const segLen = (a: [number, number], b: [number, number]) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+const ROUTE_LEN = ROUTE.slice(1).reduce((s, p, i) => s + segLen(ROUTE[i], p), 0);
 
-// Point at distance d along the whole route.
+// Point at distance d along the route.
 function pointAt(d: number): [number, number] {
   let rest = d;
-  for (const stretch of ROUTE) {
-    for (let i = 1; i < stretch.length; i++) {
-      const l = segLen(stretch[i - 1], stretch[i]);
-      if (rest <= l) {
-        const t = l === 0 ? 0 : rest / l;
-        const [ax, ay] = stretch[i - 1];
-        const [bx, by] = stretch[i];
-        return [ax + (bx - ax) * t, ay + (by - ay) * t];
-      }
-      rest -= l;
+  for (let i = 1; i < ROUTE.length; i++) {
+    const l = segLen(ROUTE[i - 1], ROUTE[i]);
+    if (rest <= l) {
+      const t = l === 0 ? 0 : rest / l;
+      const [ax, ay] = ROUTE[i - 1];
+      const [bx, by] = ROUTE[i];
+      return [ax + (bx - ax) * t, ay + (by - ay) * t];
     }
+    rest -= l;
   }
-  const last = ROUTE[ROUTE.length - 1];
-  return last[last.length - 1];
+  return ROUTE[ROUTE.length - 1];
 }
-
-// Horizontal span (map px) that must stay on screen: the path plus the goal
-// flag (left of the end) and start sign (right of the start). The map is
-// cropped around it, never into it.
-const ROUTE_XS = [...ROUTE.flat(), ...SPOTS].map(([x]) => x);
-const KEEP_MIN_X = Math.min(...ROUTE_XS) - 240;
-const KEEP_MAX_X = Math.max(...ROUTE_XS) + 300;
-
-const ROUTE_LEN = ROUTE.reduce(
-  (sum, stretch) => sum + stretch.slice(1).reduce((s, p, i) => s + segLen(stretch[i], p), 0),
-  0,
-);
 
 function placePedestals(count: number): [number, number][] {
   if (count <= 0) return [];
   if (count <= SPOTS.length) return SPOTS;
-  if (count === 1) return [pointAt(END_INSET)];
-  const usable = ROUTE_LEN - END_INSET * 2;
-  return Array.from({ length: count }, (_, i) => pointAt(END_INSET + (usable * i) / (count - 1)));
+  return Array.from({ length: count }, (_, i) => pointAt((ROUTE_LEN * i) / (count - 1)));
 }
+
+// Horizontal span (map px) that must stay on screen: the pedestals plus the
+// start sign beside the first one. The map is cropped around it, never into it.
+const ROUTE_XS = [...ROUTE, ...SPOTS].map(([x]) => x);
+const KEEP_MIN_X = Math.min(...ROUTE_XS) - 60;
+const KEEP_MAX_X = Math.max(...ROUTE_XS) + 60;
+// Vertical span to keep: from the top of an explorer on the highest pedestal
+// to the stars under the lowest one. On wide screens the map is cropped top
+// and bottom; the crop slides so this span stays in view.
+const ROUTE_YS = SPOTS.map(([, y]) => y);
+const KEEP_MIN_Y = Math.min(...ROUTE_YS) - 90;
+const KEEP_MAX_Y = Math.max(...ROUTE_YS) + 30;
 
 // Gold stars for a chapter: one per third of its lessons finished.
 function goldStars(done: number, total: number): number {
@@ -93,37 +76,36 @@ function goldStars(done: number, total: number): number {
   return Math.min(2, Math.floor((3 * done) / total));
 }
 
-// Pedestal art box, in its own units: (0, 0) is the middle of the pedestal's
-// top (where the explorer stands); the path point sits at PED_ANCHOR_Y, the
-// ground line under the stone.
-const PED_VIEW = { x: -90, y: -138, w: 180, h: 238 };
-const PED_ANCHOR_Y = 72;
-// Width of a pedestal box on the map, in map pixels.
-const PED_MAP_W = 190;
-
+// Sprites, with their native pixel-grid size (the files are 8x that).
 const ART = {
-  pedestal: "/journey/pedestal.webp", // 460 × 311
-  starGrey: "/journey/star-grey.webp", // 200 × 197
-  starGold: "/journey/star-gold.webp",
-  explorer: "/journey/explorer.webp", // 219 × 420
-  sign: "/journey/sign-start.webp", // 300 × 407
-  flag: "/journey/flag-end.webp", // 326 × 400
+  pedestal: { src: "/journey/px-pedestal.webp", w: 52, h: 36 },
+  starGold: { src: "/journey/px-star-gold.webp", w: 24, h: 24 },
+  starGrey: { src: "/journey/px-star-grey.webp", w: 24, h: 24 },
+  explorer: { src: "/journey/px-explorer.webp", w: 27, h: 39 },
+  sign: { src: "/journey/px-sign-start.webp", w: 48, h: 58 },
 };
 
-// Three stars stand in front of the base, the middle one a step forward.
+// Pedestal box, in pedestal pixels: (0, 0) is the middle of the stone's top
+// (row 9 of the sprite, where the explorer stands); the map spot sits at
+// PED_ANCHOR_Y, the ground under the stone (row 31).
+const PED_VIEW = { x: -27, y: -38, w: 54, h: 66 };
+const PED_ANCHOR_Y = 22;
+const PED_TOP_ROW = 9;
+// Width of a pedestal box on the map, in map pixels.
+const PED_MAP_W = 76;
+
+// Three stars stand on the front of the base, the middle one a step forward.
+// Drawn at half their grid so all three fit across the stone.
+const STAR_SIZE = 12;
 const STARS: { x: number; y: number }[] = [
-  { x: -50, y: 45 },
-  { x: 0, y: 51 },
-  { x: 50, y: 45 },
+  { x: -15, y: 12 },
+  { x: 0, y: 14 },
+  { x: 15, y: 12 },
 ];
-const STAR_W = 44;
-const STAR_H = (STAR_W * 197) / 200;
+// Explorer's feet: column 14, row 37 of the sprite.
+const EXPLORER_FEET = { x: 14, y: 37 };
 
 function Pedestal({ gold, current }: { gold: number; current: boolean }) {
-  const pedW = 160;
-  const pedH = (pedW * 311) / 460;
-  const expH = 134;
-  const expW = (expH * 219) / 420;
   return (
     <svg
       viewBox={`${PED_VIEW.x} ${PED_VIEW.y} ${PED_VIEW.w} ${PED_VIEW.h}`}
@@ -131,21 +113,34 @@ function Pedestal({ gold, current }: { gold: number; current: boolean }) {
       aria-hidden="true"
     >
       {current && (
-        <ellipse cx="0" cy="58" rx="88" ry="28" fill="#FDE68A" opacity="0.6" className="motion-safe:animate-pulse" />
+        <ellipse cx="0" cy={PED_ANCHOR_Y - 2} rx="30" ry="9" fill="#FDE68A" opacity="0.45" className="motion-safe:animate-pulse" />
       )}
-      {/* top centre of the drawn pedestal is 260 px down its 960 px height */}
-      <image href={ART.pedestal} x={-pedW / 2} y={-(260 / 960) * pedH} width={pedW} height={pedH} />
+      <image
+        href={ART.pedestal.src}
+        x={-ART.pedestal.w / 2}
+        y={-PED_TOP_ROW}
+        width={ART.pedestal.w}
+        height={ART.pedestal.h}
+      />
       {STARS.map((st, i) => (
         <image
           key={i}
-          href={i < gold ? ART.starGold : ART.starGrey}
-          x={st.x - STAR_W / 2}
+          href={i < gold ? ART.starGold.src : ART.starGrey.src}
+          x={st.x - STAR_SIZE / 2}
           y={st.y}
-          width={STAR_W}
-          height={STAR_H}
+          width={STAR_SIZE}
+          height={STAR_SIZE}
         />
       ))}
-      {current && <image href={ART.explorer} x={-expW / 2} y={2 - expH} width={expW} height={expH} />}
+      {current && (
+        <image
+          href={ART.explorer.src}
+          x={-EXPLORER_FEET.x}
+          y={1 - EXPLORER_FEET.y}
+          width={ART.explorer.w}
+          height={ART.explorer.h}
+        />
+      )}
     </svg>
   );
 }
@@ -153,6 +148,8 @@ function Pedestal({ gold, current }: { gold: number; current: boolean }) {
 // Map-pixel position → % of the map, plus a pixel width scaled with the map.
 const at = (x: number, y: number) => ({ left: `${(x / MAP.w) * 100}%`, top: `${(y / MAP.h) * 100}%` });
 const mapWidthPct = (px: number) => `${(px / MAP.w) * 100}%`;
+// Map pixels per sprite pixel, so every sprite shares the pedestal's scale.
+const SPRITE_TO_MAP = PED_MAP_W / PED_VIEW.w;
 
 export function JourneyMap({
   chapters,
@@ -204,7 +201,9 @@ export function JourneyMap({
     const scroll = (KEEP_MAX_X - KEEP_MIN_X) * scale > box.w;
     const centred = box.w / 2 - ((KEEP_MIN_X + KEEP_MAX_X) / 2) * scale;
     const left = scroll ? 0 : Math.min(0, Math.max(box.w - w, centred));
-    canvas = { w, h, scroll, scale, left, top: (box.h - h) / 2 };
+    const centredY = box.h / 2 - ((KEEP_MIN_Y + KEEP_MAX_Y) / 2) * scale;
+    const top = Math.min(0, Math.max(box.h - h, centredY));
+    canvas = { w, h, scroll, scale, left, top };
   }
 
   // On a scrolling map, start with the explorer's pedestal in view.
@@ -217,12 +216,11 @@ export function JourneyMap({
     el.scrollLeft = focusX * canvas.scale - el.clientWidth / 2;
   }, [canvas?.scroll, canvas?.scale, focusX]);
 
-  // Sign beside the first pedestal, flag beside the last.
-  const start = points[0] ?? ROUTE[0][0];
-  const end = points[points.length - 1] ?? start;
+  // The start sign stands beside the first pedestal.
+  const start = points[0] ?? ROUTE[0];
 
   return (
-    <div ref={boxRef} className="relative h-full w-full overflow-hidden bg-[#141414]">
+    <div ref={boxRef} className="relative h-full w-full overflow-hidden bg-[#14161f]">
       <div
         ref={scrollerRef}
         className={`h-full w-full ${canvas?.scroll ? "overflow-x-auto overflow-y-hidden" : "overflow-hidden"}`}
@@ -238,36 +236,24 @@ export function JourneyMap({
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={MAP.src}
-            srcSet={MAP.srcSet}
-            sizes={canvas ? `${Math.ceil(canvas.w)}px` : "100vw"}
             alt=""
             draggable={false}
-            className="absolute inset-0 h-full w-full select-none object-cover"
+            className="absolute inset-0 h-full w-full select-none object-cover [image-rendering:pixelated]"
           />
 
-          {/* Start sign, right of the first pedestal */}
+          {/* Start sign, beside the first pedestal */}
           <div
             className="pointer-events-none absolute -translate-x-1/2 -translate-y-full"
-            style={{ ...at(start[0] + 150, start[1] + 12), width: mapWidthPct(160) }}
+            style={{ ...at(start[0] - 62, start[1] + 6), width: mapWidthPct(ART.sign.w * SPRITE_TO_MAP) }}
             aria-hidden="true"
           >
-            <svg viewBox="0 0 300 407" className="block h-auto w-full">
-              <image href={ART.sign} x="0" y="0" width="300" height="407" />
-              <text x="150" y="140" textAnchor="middle" fontSize="64" fontWeight="700" fill="#5A3714">
+            <svg viewBox={`0 0 ${ART.sign.w} ${ART.sign.h}`} className="block h-auto w-full">
+              <image href={ART.sign.src} x="0" y="0" width={ART.sign.w} height={ART.sign.h} />
+              <text x="24" y="20.5" textAnchor="middle" fontSize="10" fontWeight="700" fill="#3b2410">
                 เริ่มต้น
               </text>
             </svg>
           </div>
-
-          {/* Goal flag, beside the last pedestal */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={ART.flag}
-            alt=""
-            draggable={false}
-            className="pointer-events-none absolute -translate-x-1/2 -translate-y-full select-none"
-            style={{ ...at(end[0] - 110, end[1] + 12), width: mapWidthPct(145) }}
-          />
 
           {/* Pedestals */}
           {points.map(([x, y], i) => {
