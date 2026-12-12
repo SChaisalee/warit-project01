@@ -180,6 +180,13 @@ export function JourneyMap({
   const boxRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+  // Pedestal with no lessons yet that was just clicked: shows a "coming soon" bubble.
+  const [soonIdx, setSoonIdx] = useState<number | null>(null);
+  useEffect(() => {
+    if (soonIdx === null) return;
+    const t = setTimeout(() => setSoonIdx(null), 1800);
+    return () => clearTimeout(t);
+  }, [soonIdx]);
   useEffect(() => {
     const el = boxRef.current;
     if (!el) return;
@@ -265,26 +272,29 @@ export function JourneyMap({
               <button
                 key={ch?.id ?? `soon-${i}`}
                 type="button"
-                onClick={() => onSelectChapter(i)}
-                disabled={empty}
+                onClick={() => (empty ? setSoonIdx(i) : onSelectChapter(i))}
                 aria-label={ch && !empty ? `${ch.title} — เรียนแล้ว ${done} จาก ${total} บทเรียน` : "เร็ว ๆ นี้"}
                 title={ch && !empty ? ch.title : "เร็ว ๆ นี้"}
-                className={`group absolute focus-visible:outline-none disabled:cursor-not-allowed ${
-                  isCurrent ? "z-20" : "z-10"
-                } ${empty ? "opacity-60" : ""}`}
+                className={`group absolute focus-visible:outline-none ${
+                  isCurrent || soonIdx === i ? "z-20" : "z-10"
+                }`}
                 style={{
                   ...at(x, y),
                   width: mapWidthPct(PED_MAP_W),
                   transform: `translate(-50%, -${((PED_ANCHOR_Y - PED_VIEW.y) / PED_VIEW.h) * 100}%)`,
                 }}
               >
-                <span
-                  className={`block rounded-full transition-transform duration-200 group-focus-visible:ring-4 group-focus-visible:ring-gold-300 ${
-                    empty ? "" : "group-hover:-translate-y-1 group-hover:scale-105"
-                  }`}
-                >
+                <span className="block rounded-full transition-transform duration-200 group-hover:-translate-y-1 group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-gold-300">
                   <Pedestal gold={goldStars(done, total)} current={isCurrent && !empty} />
                 </span>
+                {soonIdx === i && (
+                  <span
+                    role="status"
+                    className="pointer-events-none absolute bottom-full left-1/2 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-brand-800 shadow-md"
+                  >
+                    เร็ว ๆ นี้
+                  </span>
+                )}
               </button>
             );
           })}

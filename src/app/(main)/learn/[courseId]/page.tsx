@@ -474,9 +474,9 @@ export default function LearnPage() {
         // screen; the title and progress float on top of it.
         <div className="relative -mt-16 h-[100svh] min-h-[560px]">
           <JourneyMap chapters={chapters} completed={completed} onSelectChapter={openChapter}>
-            {/* Slim bar at the top centre, over the mountains, clear of the pedestals */}
-            <div className="pointer-events-none absolute inset-x-0 top-20 flex justify-center px-4">
-              <div className="pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md">
+            {/* Slim bar in the bottom-right corner (over the vines, clear of the pedestals) */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-end px-4 sm:bottom-6 sm:px-6">
+              <div className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md">
                 <Link
                   href="/my-courses"
                   aria-label="กลับไปคอร์สของฉัน"
