@@ -349,7 +349,7 @@ export function AtlasHero() {
       <TrailBackdrop fit="slice" className="lg:hidden" />
       <TrailBackdrop fit="meet" className="hidden lg:block" />
 
-      <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-44 pt-8 sm:px-6 sm:pb-56 lg:h-[calc(100svh-4rem)] lg:min-h-[600px] lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-[calc((100svh-4rem)*0.28)]">
+      <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-[20rem] pt-8 sm:px-6 sm:pb-[22rem] lg:h-[calc(100svh-4rem)] lg:min-h-[600px] lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-[calc((100svh-4rem)*0.28)]">
         {/* Copy */}
         <div className="text-center lg:text-left">
           <span className="atlas-rise inline-flex items-center gap-1.5 rounded-full border border-gold-300 bg-gold-100/90 px-3 py-1.5 text-xs text-gold-900">

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { THEME } from "@/lib/theme";
-import { CloudImage, SkyStars } from "@/components/layout/SkyBackdrop";
+import { SkyClouds, SkyStars } from "@/components/layout/SkyBackdrop";
 
 const WALK = THEME.explorer.walk;
 import {
@@ -17,21 +17,22 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
-      {/* Brand side — pinned to the viewport so the logo and footer stay put
-          while a longer form (signup) scrolls. */}
-      <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col p-10 overflow-hidden isolate text-night-ink"
+    <div className="min-h-screen grid lg:h-screen lg:grid-cols-2 lg:overflow-hidden bg-white">
+      {/* Brand side. On desktop the page is exactly one screen and never
+          scrolls; only the form column can, on very short screens. */}
+      <div className="relative hidden lg:flex lg:h-screen flex-col p-10 overflow-hidden isolate text-night-ink"
         style={{ background: THEME.sky.page }}
       >
-        {/* Night sky: stars and a drifting cloud (same as every page). */}
+        {/* Night sky: stars and drifting clouds over the whole panel (the
+            same sky as every page). */}
         <svg
-          viewBox="0 0 1600 420"
+          viewBox="0 0 1600 900"
           preserveAspectRatio="xMidYMin slice"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] w-full [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+          className="pointer-events-none absolute inset-0 -z-10 h-full w-full"
           aria-hidden="true"
         >
-          <SkyStars />
-          <CloudImage i={1} x={1150} y={120} w={260} duration={90} delay={-40} opacity={0.5} />
+          <SkyStars rows={900} />
+          <SkyClouds />
         </svg>
 
         <div className="relative">
@@ -43,7 +44,7 @@ export default function AuthLayout({
           </Link>
         </div>
 
-        <div className="relative mt-[clamp(1.5rem,7vh,5rem)]">
+        <div className="relative mt-[clamp(1rem,5vh,3.5rem)]">
           <h2 className="text-4xl font-bold leading-tight mb-4">
             เข้าใจชีวะ ม.ปลาย
             <br />
@@ -72,13 +73,14 @@ export default function AuthLayout({
 
         {/* The forest entrance (lib/theme.ts) fills the space under the copy,
             dimmed for night, with the explorer walking up its path into the
-            forest. It grows with that space (container units) so the top 60%
-            of the art - trees, mushrooms and the path up to the entrance -
-            always shows; the foreground below is cut off at the panel's
-            bottom edge, and its sides fade into the dark. */}
-        <div className="pointer-events-none relative -mx-10 -mb-10 mt-6 min-h-0 flex-1 overflow-hidden [container-type:size]" aria-hidden="true">
+            forest. It grows with that space (container units) so the top 84%
+            of the art - trees, mushrooms and the path up to the entrance,
+            explorer well above the copyright line - always shows; the rest of
+            the foreground is cut off at the panel's bottom edge, and its
+            sides fade into the dark. */}
+        <div className="pointer-events-none relative -mx-10 -mb-10 mt-2 min-h-0 flex-1 overflow-hidden [container-type:size]" aria-hidden="true">
           <div
-            className="absolute left-1/2 top-0 w-[min(115cqw,calc(100cqh/0.6*1440/883))] -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+            className="absolute left-1/2 top-0 w-[min(110cqw,calc(100cqh/0.84*1440/883))] -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
             style={{ aspectRatio: `${THEME.loginScene.w} / ${THEME.loginScene.h}` }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -111,8 +113,8 @@ export default function AuthLayout({
       </div>
 
       {/* Form side */}
-      <div className="flex flex-col">
-        <div className="flex items-center justify-between p-6 lg:p-8">
+      <div className="relative flex flex-col lg:h-screen lg:overflow-y-auto">
+        <div className="flex items-center justify-between p-6 lg:absolute lg:inset-x-0 lg:top-0 lg:z-10 lg:p-8">
           <Link
             href="/"
             className="flex items-center gap-2 text-sm text-slate-600 hover:text-brand-700 transition-colors"
@@ -128,7 +130,7 @@ export default function AuthLayout({
           </Link>
         </div>
 
-        <div className="flex-1 flex items-center justify-center p-6 lg:p-8">
+        <div className="flex-1 flex items-center justify-center p-6 lg:px-8 lg:py-16">
           <div className="w-full max-w-md">{children}</div>
         </div>
       </div>

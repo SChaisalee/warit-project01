@@ -21,9 +21,7 @@ export function SkyBackdrop() {
         aria-hidden="true"
       >
         <SkyStars rows={900} />
-        {SKY_CLOUDS.map((c, i) => (
-          <CloudImage key={i} {...c} />
-        ))}
+        <SkyClouds />
       </svg>
     </>
   );
@@ -37,6 +35,11 @@ const SKY_CLOUDS = [
   { i: 0, x: 0, y: 700, w: 170, duration: 110, delay: -95, opacity: 0.3 },
   { i: 2, x: 0, y: 820, w: 200, duration: 130, delay: -10, opacity: 0.35 },
 ];
+
+// The page sky's clouds, for a 1600x900 viewBox (also on the auth panel).
+export function SkyClouds() {
+  return SKY_CLOUDS.map((c, i) => <CloudImage key={i} {...c} />);
+}
 
 // Twinkling stars for a 1600-wide viewBox, filling its top `rows` units.
 // Fixed positions (no randomness at render), spread past the viewBox sides

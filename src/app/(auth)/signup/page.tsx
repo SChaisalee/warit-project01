@@ -198,8 +198,8 @@ export default function SignupPage() {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
     >
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">สมัครสมาชิก</h1>
+      <div className="mb-5">
+        <h1 className="text-3xl font-bold text-slate-900 mb-1">สมัครสมาชิก</h1>
         <p className="text-slate-600">
           สร้างบัญชีเพื่อเรียนชีวะ ม.ปลาย กับครูวริศ
         </p>
@@ -230,8 +230,8 @@ export default function SignupPage() {
         </div>
       )}
 
-      <form className="space-y-4" onSubmit={handleSubmit}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <form className="space-y-3.5" onSubmit={handleSubmit}>
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="first_name" className="text-slate-700">
               ชื่อ
@@ -300,91 +300,93 @@ export default function SignupPage() {
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="password" className="text-slate-700">
-            รหัสผ่าน
-          </Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-            <Input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              placeholder="อย่างน้อย 8 ตัวอักษร"
-              required
-              minLength={8}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="pl-10 pr-10 h-11"
-              disabled={loading}
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              aria-label="toggle password visibility"
-            >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
-          </div>
-          {password.length > 0 && (
-            <div
-              className={`flex items-center gap-1.5 text-xs ${
-                passwordValid ? "text-emerald-600" : "text-slate-500"
-              }`}
-            >
-              <Check className="h-3.5 w-3.5" />
-              อย่างน้อย 8 ตัวอักษร
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
+          <div className="space-y-2">
+            <Label htmlFor="password" className="text-slate-700">
+              รหัสผ่าน
+            </Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="อย่างน้อย 8 ตัวอักษร"
+                required
+                minLength={8}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="pl-10 pr-10 h-11"
+                disabled={loading}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                aria-label="toggle password visibility"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
             </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="confirm" className="text-slate-700">
-            ยืนยันรหัสผ่าน
-          </Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
-            <Input
-              id="confirm"
-              type={showConfirm ? "text" : "password"}
-              placeholder="พิมพ์รหัสผ่านอีกครั้ง"
-              required
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              className={`pl-10 pr-10 h-11 ${
-                showMismatch ? "border-red-300 focus-visible:ring-red-200" : ""
-              }`}
-              disabled={loading}
-            />
-            <button
-              type="button"
-              onClick={() => setShowConfirm(!showConfirm)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-              aria-label="toggle confirm password visibility"
-            >
-              {showConfirm ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
-            </button>
+            {password.length > 0 && (
+              <div
+                className={`flex items-center gap-1.5 text-xs ${
+                  passwordValid ? "text-emerald-600" : "text-slate-500"
+                }`}
+              >
+                <Check className="h-3.5 w-3.5" />
+                อย่างน้อย 8 ตัวอักษร
+              </div>
+            )}
           </div>
-          {showMismatch && (
-            <p className="text-xs text-red-600">รหัสผ่านไม่ตรงกัน</p>
-          )}
-          {passwordsMatch && (
-            <p className="flex items-center gap-1.5 text-xs text-emerald-600">
-              <Check className="h-3.5 w-3.5" />
-              รหัสผ่านตรงกัน
-            </p>
-          )}
+
+          <div className="space-y-2">
+            <Label htmlFor="confirm" className="text-slate-700">
+              ยืนยันรหัสผ่าน
+            </Label>
+            <div className="relative">
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+              <Input
+                id="confirm"
+                type={showConfirm ? "text" : "password"}
+                placeholder="พิมพ์อีกครั้ง"
+                required
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                className={`pl-10 pr-10 h-11 ${
+                  showMismatch ? "border-red-300 focus-visible:ring-red-200" : ""
+                }`}
+                disabled={loading}
+              />
+              <button
+                type="button"
+                onClick={() => setShowConfirm(!showConfirm)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                aria-label="toggle confirm password visibility"
+              >
+                {showConfirm ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
+              </button>
+            </div>
+            {showMismatch && (
+              <p className="text-xs text-red-600">รหัสผ่านไม่ตรงกัน</p>
+            )}
+            {passwordsMatch && (
+              <p className="flex items-center gap-1.5 text-xs text-emerald-600">
+                <Check className="h-3.5 w-3.5" />
+                รหัสผ่านตรงกัน
+              </p>
+            )}
+          </div>
         </div>
 
-        <div className="flex items-start gap-2 pt-2">
+        <div className="flex items-start gap-2 pt-1">
           <Checkbox
             id="terms"
             checked={acceptTerms}
@@ -429,7 +431,7 @@ export default function SignupPage() {
           )}
         </Button>
 
-        <div className="relative my-6">
+        <div className="relative my-4">
           <div className="absolute inset-0 flex items-center">
             <div className="w-full border-t border-slate-200" />
           </div>
@@ -454,7 +456,7 @@ export default function SignupPage() {
           {!googleEnabled && " (เร็วๆ นี้)"}
         </Button>
 
-        <p className="text-center text-sm text-slate-600 pt-4">
+        <p className="text-center text-sm text-slate-600 pt-3">
           มีบัญชีอยู่แล้ว?{" "}
           <Link
             href={loginHref}
