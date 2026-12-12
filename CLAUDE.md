@@ -10,24 +10,30 @@ videos. Admins create courses → upload videos. Instructor persona:
 `brand-*` scale (50–950, primary `brand-700` = `#015639`) — never raw
 `blue-*`/`emerald-*` for brand UI. `gold-*` is a 10% accent only (badges,
 rating stars, highlights); text on gold is `gold-900`/`brand-900`, never white.
-**ATLAS sky theme** (travel / world-map concept for the flagship ATLAS course):
-the `(main)` layout paints one continuous sky→mint gradient behind every page
-(navbar transparent on top of it), drifting clouds (`SkyBackdrop`, skipped on
-`/`) and closing `HillsDivider` whose front layer = footer colour `brand-900`.
+**Art theme = `src/lib/theme.ts`** (files in `public/theme/`). Every
+decorative picture comes from there so a re-skin only swaps art: page layout,
+fonts, text, buttons and glass cards never change with the theme. Current
+theme = the pixel-art biology map (same world as the learn-page journey map,
+`public/journey/`): home hero has a night sky (painted on the hero section,
+cream hero text) with a turning planet = forest tile + river + map landmarks
+and a walking explorer sprite; every other page uses the light `sky.page`
+background with drifting cream clouds (`SkyBackdrop`); `HillsDivider` is a
+repeating forest strip whose bottom band = footer colour `brand-900`; auth
+side panel shows the forest-entrance scene; empty states / 404 / payment
+success use `ThemeExplorer` poses. Navbar stays frosted on `/` and `/learn/*`.
 Don't add per-section backgrounds. Cards are glass: `bg-white/75
 backdrop-blur-md border-white/80 rounded-3xl`. Course cards = `CourseTicket`
-(portrait boarding pass). Home = `AtlasHero` (copy + ATLAS book + rolling
-planet with explorer; pieces in `sections/atlas-art.tsx`, coastlines in
-`lib/world-shapes.ts`) + `PopularCourses`. Hero/popular content and the
-optional real cover image live in `src/lib/atlas.ts`. Animations are pure
-CSS/SVG (`.atlas-*` in globals.css) and stop under prefers-reduced-motion.
+(portrait boarding pass). Home = `AtlasHero` (copy + real BIO Atlas book
+covers from `lib/atlas.ts` + planet backdrop) + `PopularCourses`. Animations
+are pure CSS/SVG (`.atlas-*`, `.theme-*` in globals.css) and stop under
+prefers-reduced-motion.
 Display font `font-display` (Cormorant Garamond, Latin only).
 Course thumbnail gradients come from `COURSE_COLOR_PRESETS`; old blue values
 in DB/cart are remapped by `normalizeCourseColor()`. `emerald` = success state,
 `amber` = warning state. React-email templates can't see our tokens → use
 arbitrary hex (`bg-[#015639]`).
 
-- **Live:** https://warit-project01.vercel.app
+- **Live:** https://www.waritbiology.com
 - **Repo:** github.com/SChaisalee/warit-project01 (PUBLIC — never commit secrets here)
 
 ## Tech stack

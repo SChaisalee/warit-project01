@@ -39,9 +39,11 @@ const navItems = [
 
 export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
-  // The learning area sits on full-screen art (the journey map), so the bar
-  // keeps its frosted background there even at the top of the page.
-  const onLearn = usePathname()?.startsWith("/learn/") ?? false;
+  // The learning area (full-screen journey map) and the home page (night sky
+  // behind the hero) sit on dark art, so the bar keeps its frosted background
+  // there even at the top of the page; its dark text stays readable.
+  const pathname = usePathname();
+  const onDarkArt = pathname === "/" || (pathname?.startsWith("/learn/") ?? false);
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { user, loading: userLoading } = useUser();
@@ -79,7 +81,7 @@ export function Navbar() {
   return (
     <header
       className={`sticky top-0 z-50 w-full transition-all duration-300 ${
-        scrolled || onLearn
+        scrolled || onDarkArt
           ? "bg-white/85 backdrop-blur-md shadow-sm border-b border-slate-200/70"
           : "bg-transparent"
       }`}

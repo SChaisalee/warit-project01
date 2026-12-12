@@ -30,6 +30,7 @@ import { DeliveryProgress } from "@/components/checkout/DeliveryProgress";
 import { RefundNote } from "@/components/checkout/RefundNote";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { ConfirmDeliveryButton } from "@/components/checkout/ConfirmDeliveryButton";
+import { ThemeExplorer } from "@/components/layout/ThemeExplorer";
 
 type OrderRow = {
   id: string;
@@ -606,12 +607,9 @@ function SuccessState({
               initial={{ scale: 0, rotate: -45 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: "spring", delay: 0.2, duration: 0.6 }}
-              className="mx-auto w-20 h-20 rounded-2xl bg-emerald-100 flex items-center justify-center mb-6"
+              className="mx-auto mb-6 w-fit"
             >
-              <CheckCircle2
-                className="h-12 w-12 text-emerald-600"
-                strokeWidth={2}
-              />
+              <ThemeExplorer pose="cheer" className="h-32" />
             </motion.div>
 
             <h1 className="text-3xl sm:text-4xl font-bold text-brand-900 mb-3">

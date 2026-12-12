@@ -21,14 +21,3 @@ export const ATLAS_BOOKS: { src: string; label: string; topic: string }[] = [
   { src: "/books/bio-atlas-3.webp", label: "เล่ม 3 สีแดงเลือดหมู", topic: "สรีรวิทยาของสัตว์และมนุษย์" },
   { src: "/books/bio-atlas-4.webp", label: "เล่ม 4 ตะลุยข้อสอบเก่า", topic: "ข้อสอบจริง 20 ชุด แยกหัวข้อและรวมบท" },
 ];
-
-// Stops along the flight route on the hero map, in route order.
-// lon/lat are real-world coordinates; labels are the course's main topics.
-export const ATLAS_STOPS: { label: string; lon: number; lat: number }[] = [
-  { label: "เซลล์", lon: -100, lat: 40 },
-  { label: "พันธุศาสตร์", lon: -62, lat: -30 },
-  { label: "วิวัฒนาการ", lon: 78, lat: 22 },
-  { label: "ระบบร่างกาย", lon: 14, lat: 50 },
-  { label: "พืช", lon: 92, lat: 42 },
-  { label: "นิเวศวิทยา", lon: 134, lat: -25 },
-];

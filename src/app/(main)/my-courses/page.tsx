@@ -8,7 +8,6 @@ import {
   BookOpen,
   ArrowRight,
   Clock,
-  ShoppingBag,
   CheckCircle2,
   Loader2,
   AlertCircle,
@@ -24,6 +23,7 @@ import { isPreorder } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
+import { ThemeExplorer } from "@/components/layout/ThemeExplorer";
 
 type Entitlement = {
   course_id: number;
@@ -324,9 +324,7 @@ function LoadErrorState({ onRetry }: { onRetry: () => void }) {
 function EmptyState() {
   return (
     <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
-      <div className="mx-auto w-20 h-20 rounded-2xl bg-brand-100 flex items-center justify-center mb-6">
-        <ShoppingBag className="h-10 w-10 text-brand-700" strokeWidth={1.5} />
-      </div>
+      <ThemeExplorer pose="read" className="h-28 mb-6" />
       <h2 className="text-2xl font-bold text-slate-900 mb-2">
         ยังไม่มีคอร์สที่ซื้อ
       </h2>

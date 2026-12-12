@@ -6,12 +6,9 @@ import { HideOnLearn } from "@/components/layout/HideOnLearn";
 import { AuthProvider } from "@/lib/auth-context";
 import { ProfileGate } from "@/components/auth/ProfileGate";
 
-// ATLAS theme: every page sits on one continuous sky → mint gradient that
-// ends in rolling hills flowing into the footer. The negative margin tucks
-// the gradient under the (transparent-at-top) sticky navbar.
-const SKY_GRADIENT =
-  "linear-gradient(180deg, #8ED3F5 0px, #B9E5FA 420px, #DDF3FB 820px, #E8F8F1 1250px, #EDFBF3 1700px)";
-
+// Every page sits on one continuous background (from the art theme,
+// lib/theme.ts, drawn by SkyBackdrop) that ends in a strip flowing into the
+// footer. The negative margin tucks the background under the sticky navbar.
 export default function MainLayout({
   children,
 }: {
@@ -21,10 +18,7 @@ export default function MainLayout({
     <AuthProvider>
       <ProfileGate />
       <Navbar />
-      <main
-        className="relative isolate flex flex-1 flex-col -mt-16 pt-16"
-        style={{ background: SKY_GRADIENT }}
-      >
+      <main className="relative isolate flex flex-1 flex-col -mt-16 pt-16">
         <SkyBackdrop />
         <div className="flex-1">{children}</div>
         <HideOnLearn>

@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Trash2,
-  ShoppingBag,
   ChevronRight,
   ArrowLeft,
   ShieldCheck,
@@ -38,6 +37,7 @@ import {
   type ShippingAddress,
   type ShippingField,
 } from "@/lib/shipping";
+import { ThemeExplorer } from "@/components/layout/ThemeExplorer";
 
 const isOnSale = (id: number) => id >= 100 || isStaticCourseOnSale(id);
 
@@ -453,9 +453,7 @@ export default function CartPage() {
 function EmptyCart() {
   return (
     <div className="bg-white/75 backdrop-blur-md rounded-3xl border border-white/80 p-10 sm:p-16 text-center max-w-2xl mx-auto">
-      <div className="mx-auto w-20 h-20 rounded-2xl bg-brand-100 flex items-center justify-center mb-6">
-        <ShoppingBag className="h-10 w-10 text-brand-700" strokeWidth={1.5} />
-      </div>
+      <ThemeExplorer pose="wave" className="h-28 mb-6" />
       <h2 className="text-2xl font-bold text-slate-900 mb-2">
         ตะกร้าของคุณว่างเปล่า
       </h2>

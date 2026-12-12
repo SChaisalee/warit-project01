@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PlanetBackdrop } from "@/components/sections/AtlasHero";
+import { THEME } from "@/lib/theme";
 import {
   GraduationCap,
   Sparkles,
@@ -18,12 +18,25 @@ export default function AuthLayout({
       {/* Brand side — pinned to the viewport so the logo and footer stay put
           while a longer form (signup) scrolls. */}
       <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col justify-between p-10 overflow-hidden isolate text-brand-900"
-        style={{ background: "linear-gradient(180deg, #8ED3F5 0%, #B9E5FA 45%, #DDF3FB 100%)" }}
+        style={{ background: THEME.sky.page }}
       >
-        {/* Same rolling planet as the home hero (ATLAS theme), kept to the
-            bottom strip so it never runs under the copy. */}
-        <div className="absolute inset-x-0 bottom-0 -z-10 h-[34%]">
-          <PlanetBackdrop />
+        {/* Theme scene (lib/theme.ts) along the bottom, with the explorer
+            waving on its path; kept low so it never runs under the copy. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[26%]" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={THEME.loginScene.src}
+            alt=""
+            draggable={false}
+            className="absolute inset-0 h-full w-full select-none object-cover object-bottom"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={THEME.explorer.wave.src}
+            alt=""
+            draggable={false}
+            className="atlas-float absolute bottom-[14%] left-1/2 h-auto w-[9%] -translate-x-1/2 select-none"
+          />
         </div>
 
         <div className="relative">

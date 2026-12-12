@@ -193,6 +193,15 @@ input:-webkit-autofill:focus {
 .atlas-rise { animation: atlas-rise 0.8s ease-out both; }
 .atlas-bob { animation: atlas-bob 2s ease-in-out infinite; }
 
+/* Art-theme animations (lib/theme.ts art): the hero planet turning, night
+   stars twinkling, and the explorer's 4-frame walk (126px frames). */
+@keyframes theme-spin { to { transform: rotate(360deg); } }
+@keyframes theme-twinkle { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+@keyframes theme-walk { to { transform: translateX(-504px); } }
+.theme-spin { animation: theme-spin 420s linear infinite; transform-box: view-box; }
+.theme-twinkle { animation: theme-twinkle 4s ease-in-out infinite; }
+.theme-walk { animation: theme-walk 0.8s steps(4) infinite; }
+
 /* In-page anchors (e.g. the hero's scroll arrow) glide instead of jumping.
    Route changes still jump instantly via data-scroll-behavior on <html>. */
 @media (prefers-reduced-motion: no-preference) {
@@ -201,6 +210,7 @@ input:-webkit-autofill:focus {
 
 @media (prefers-reduced-motion: reduce) {
   .atlas-roll, .atlas-float, .atlas-float-alt, .atlas-balloon, .atlas-leg-a, .atlas-leg-b,
-  .atlas-arm-a, .atlas-arm-b, .atlas-step, .atlas-cloud, .atlas-bob { animation: none; }
+  .atlas-arm-a, .atlas-arm-b, .atlas-step, .atlas-cloud, .atlas-bob,
+  .theme-spin, .theme-twinkle, .theme-walk { animation: none; }
   .atlas-rise { opacity: 1; animation: none; }
 }

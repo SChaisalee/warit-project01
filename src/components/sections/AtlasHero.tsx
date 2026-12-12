@@ -1,25 +1,18 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronDown, Sparkles } from "lucide-react";
-import { ATLAS_BOOKS, ATLAS_COURSE_ID, ATLAS_HERO, ATLAS_STOPS } from "@/lib/atlas";
+import { ATLAS_BOOKS, ATLAS_COURSE_ID, ATLAS_HERO } from "@/lib/atlas";
 import { courses } from "@/lib/data";
-import { LAND } from "@/lib/world-shapes";
-import {
-  Balloon,
-  Birds,
-  Cloud,
-  Explorer,
-  Mountain,
-  TreeCluster,
-  Pyramids,
-  Ship,
-  Wave,
-} from "./atlas-art";
+import { THEME, type ThemeImage } from "@/lib/theme";
+import { CloudImage } from "@/components/layout/SkyBackdrop";
 
-// Home hero: copy on the left, the ATLAS book on the right, and a huge globe
-// curving across the bottom as the backdrop (a small explorer walks along its
-// horizon while the continents roll past). Pure SVG/CSS animation, no client
-// JS; everything stops under prefers-reduced-motion (.atlas-* in globals.css).
+// Home hero: copy on the left, the ATLAS book (the real printed set) on the
+// right, and a huge planet curving across the bottom as the backdrop. The
+// planet is the world of the learn-page map: forest surface, a river, and the
+// map's landmarks (cell, heart, ruins, mushrooms, skull, vine tree, ribcage)
+// rolling past while the explorer walks on top. Night sky with stars and
+// clouds above. All art comes from the theme (lib/theme.ts). Pure SVG/CSS
+// animation, no client JS; it stops under prefers-reduced-motion.
 
 const atlas = courses.find((c) => c.id === ATLAS_COURSE_ID);
 
@@ -30,156 +23,45 @@ const P_R = 1500; // planet radius
 const P_CX = VB_W / 2;
 const P_TOP = 600; // y of the horizon's highest point
 const P_CY = P_TOP + P_R;
-// Equirectangular strip for lat 80…-60, sized so the northern continents
-// sit in the visible cap. Two copies scroll left for a seamless loop.
-const STRIP_W = 1800;
-const STRIP_H = 700;
-const LAT_TOP = 80;
-const LAT_SPAN = 140;
-const sx = (lon: number) => Math.round(((lon + 180) / 360) * STRIP_W);
-const sy = (lat: number) => Math.round(((LAT_TOP - lat) / LAT_SPAN) * STRIP_H);
-const LAND_PATHS = LAND.map(
-  (pts) => "M" + pts.map(([lon, lat]) => `${sx(lon)} ${sy(lat)}`).join("L") + "Z"
-);
-const FLAGS = ATLAS_STOPS.map((s) => ({ ...s, x: sx(s.lon), y: sy(s.lat) }));
-const GREENLAND = 1; // index in LAND — drawn as ice
-// Sunny, fresh palette for the globe: a leafy green with a pale sunlit rim
-// on a bright sea.
-const LAND_FILL = "#5BCB85";
-const LAND_EDGE = "#B4F0C4";
 
-// Little landmarks that ride along with the continents ([lon, lat, scale]).
-type Decor = [number, number, number];
+// Landmarks stand all the way round the planet, two of each, evenly spaced.
+const LANDMARK_W = 170;
+const SLOTS = THEME.planet.landmarks.length * 2;
 
-type Pt = [number, number];
-type Box = [number, number, number, number]; // x1, y1, x2, y2
-const LAND_XY: Pt[][] = LAND.map((pts) => pts.map(([lon, lat]) => [sx(lon), sy(lat)] as Pt));
-function inside(x: number, y: number, poly: Pt[]) {
-  let hit = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const [xi, yi] = poly[i];
-    const [xj, yj] = poly[j];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) hit = !hit;
+// A river winding round the planet just inside the horizon.
+const RIVER_PATH = (() => {
+  const pts: string[] = [];
+  for (let i = 0; i <= 720; i++) {
+    const t = (i / 720) * Math.PI * 2;
+    const r = P_R - 110 + 26 * Math.sin(t * 9) + 12 * Math.sin(t * 23 + 1);
+    pts.push(`${(P_CX + r * Math.sin(t)).toFixed(1)} ${(P_CY - r * Math.cos(t)).toFixed(1)}`);
   }
-  return hit;
-}
-const onLand = (x: number, y: number) => LAND_XY.some((poly, i) => i !== GREENLAND && inside(x, y, poly));
-const overlaps = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+  return "M" + pts.join("L") + "Z";
+})();
 
-// Footprint of each flag: pole, pennant and the label above-right of it.
-// Thai vowel/tone marks stack on a letter, so they add no width.
-const labelWidth = (s: string) => [...s].filter((ch) => !/[ัิ-ฺ็-๎]/.test(ch)).length * 12;
-const FLAG_BOXES: Box[] = FLAGS.map((f) => [f.x - 6, f.y - 58, f.x + 10 + labelWidth(f.label), f.y + 6]);
+// Twinkling stars in the night sky (fixed positions, no randomness at render).
+const STARS = Array.from({ length: 34 }, (_, i) => {
+  const x = (i * 467 + 113) % VB_W;
+  const y = 30 + ((i * 271 + 59) % 520);
+  return { x, y, s: i % 5 === 0 ? 3 : 2, delay: -((i * 0.73) % 4) };
+});
 
-// Places landmarks so none sits on a flag label, on another landmark, or
-// hangs off a coast: each one slides east/west in small steps until its whole
-// base is on land and its box is clear, and is dropped if no spot fits.
-// `local` is the art piece's bounding box around its own origin.
-function placeOnLand(list: Decor[], local: Box, taken: Box[]): Decor[] {
-  const placed: Decor[] = [];
-  for (const [lon, lat, k] of list) {
-    for (const shift of [0, 6, -6, 12, -12, 18, -18, 24, -24]) {
-      const x = sx(lon + shift);
-      const y = sy(lat);
-      const box: Box = [x + local[0] * k, y + local[1] * k, x + local[2] * k, y + local[3] * k];
-      const grounded = onLand(box[0], y - 2) && onLand(x, y - 2) && onLand(box[2], y - 2);
-      if (grounded && !taken.some((t) => overlaps(t, box))) {
-        taken.push(box);
-        placed.push([lon + shift, lat, k]);
-        break;
-      }
-    }
-  }
-  return placed;
-}
-const TAKEN: Box[] = [...FLAG_BOXES];
-const MOUNTAINS = placeOnLand([[-114, 44, 1], [84, 32, 1.2], [10, 46, 0.8], [46, 40, 0.8], [100, 45, 0.9]], [-38, -46, 48, 1], TAKEN);
-const PYRAMIDS = placeOnLand([[30, 27, 1]], [-26, -30, 36, 0], TAKEN);
-const TREES = placeOnLand(
-  [[-112, 56, 1], [-96, 52, 1.1], [-80, 50, 0.9], [-125, 62, 0.9], [18, 58, 1], [32, 55, 0.9], [60, 60, 1], [95, 62, 1.1], [112, 56, 0.9], [132, 54, 1]],
-  [-24, -30, 26, 3],
-  TAKEN
-);
-const SHIPS: Decor[] = [[-40, 38, 1], [-25, 22, 0.8], [160, 30, 0.9], [-150, 45, 0.85]];
-const WAVES: Decor[] = [
-  [-160, 60, 1], [-145, 30, 1], [-130, 15, 0.9], [-60, 50, 1], [-50, 25, 0.9], [-20, 50, 1], [-10, 30, 0.8],
-  [5, 15, 0.9], [60, 15, 1], [70, -5, 0.9], [150, 50, 1], [170, 20, 0.9], [175, 55, 0.8], [-170, 35, 0.9],
-];
-const at = ([lon, lat, k]: Decor) => `translate(${sx(lon)} ${sy(lat)}) scale(${k})`;
-
-function MapStrip({ offset }: { offset: number }) {
+function Landmark({ art, slot }: { art: ThemeImage; slot: number }) {
+  const h = (LANDMARK_W * art.h) / art.w;
+  const angle = (slot * 360) / SLOTS;
+  // Stand on the surface, base sunk a little into the forest.
   return (
-    <g transform={`translate(${offset} 0)`}>
-      {/* pale turquoise shallows hugging every coast */}
-      <g fill="#A6EEF7" stroke="#A6EEF7" strokeWidth="18" strokeLinejoin="round" opacity="0.55">
-        {LAND_PATHS.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
-      </g>
-      <g fill="#178A86" opacity="0.28" transform="translate(4 6)">
-        {LAND_PATHS.map((d, i) => (
-          <path key={i} d={d} />
-        ))}
-      </g>
-      {WAVES.map((d, i) => (
-        <g key={`w${i}`} transform={at(d)}>
-          <Wave />
-        </g>
-      ))}
-      {/* Land is drawn in two passes — every coastline outline first, then
-          every fill on top — so where continents meet (Panama, Suez) one
-          landmass's outline never cuts across the other. */}
-      <g fill={LAND_EDGE} stroke={LAND_EDGE} strokeWidth="5" strokeLinejoin="round">
-        {LAND_PATHS.map((d, i) => (i === GREENLAND ? null : <path key={i} d={d} />))}
-      </g>
-      <g fill={LAND_FILL}>
-        {LAND_PATHS.map((d, i) => (i === GREENLAND ? null : <path key={i} d={d} />))}
-      </g>
-      <path d={LAND_PATHS[GREENLAND]} fill="#F7FCFF" stroke="#D3EDF8" strokeWidth="2.5" strokeLinejoin="round" />
-      {SHIPS.map((d, i) => (
-        <g key={`s${i}`} transform={at(d)}>
-          <Ship />
-        </g>
-      ))}
-      {MOUNTAINS.map((d, i) => (
-        <g key={`m${i}`} transform={at(d)}>
-          <Mountain variant={i} />
-        </g>
-      ))}
-      {TREES.map((d, i) => (
-        <g key={`t${i}`} transform={at(d)}>
-          <TreeCluster variant={i} />
-        </g>
-      ))}
-      {PYRAMIDS.map((d, i) => (
-        <g key={`py${i}`} transform={at(d)}>
-          <Pyramids />
-        </g>
-      ))}
-      {FLAGS.map((f) => (
-        <g key={f.label} transform={`translate(${f.x} ${f.y})`}>
-          <line x1="0" y1="0" x2="0" y2="-30" stroke="var(--color-brand-900)" strokeWidth="2.5" />
-          <path d="M0 -30 L24 -24 L0 -17 Z" fill="var(--color-gold-400)" />
-          <text
-            x="5"
-            y="-36"
-            fontSize="20"
-            fontWeight="600"
-            fontFamily="var(--font-sans)"
-            fill="var(--color-white)"
-            stroke="var(--color-brand-900)"
-            strokeWidth="3.5"
-            paintOrder="stroke"
-          >
-            {f.label}
-          </text>
-        </g>
-      ))}
+    <g transform={`rotate(${angle} ${P_CX} ${P_CY})`}>
+      <image href={art.src} x={P_CX - LANDMARK_W / 2} y={P_TOP - h + h * 0.1} width={LANDMARK_W} height={h} />
     </g>
   );
 }
 
 export function PlanetBackdrop() {
+  const walk = THEME.explorer.walk;
+  const expH = 92;
+  const expW = (expH * walk.frameW) / walk.frameH;
+  const tile = 256;
   return (
     <svg
       viewBox={`0 0 ${VB_W} ${VB_H}`}
@@ -188,58 +70,73 @@ export function PlanetBackdrop() {
       aria-hidden="true"
     >
       <defs>
-        <clipPath id="atlas-planet-clip">
-          <circle cx={P_CX} cy={P_CY} r={P_R} />
-        </clipPath>
-        <linearGradient id="atlas-planet-ocean" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#8FE4FF" />
-          <stop offset="18%" stopColor="#4DC2F4" />
-          <stop offset="40%" stopColor="#2E9EE4" />
-        </linearGradient>
+        <pattern id="theme-forest" patternUnits="userSpaceOnUse" width={tile} height={tile}>
+          <image href={THEME.planet.forestTile.src} width={tile} height={tile} />
+        </pattern>
       </defs>
 
-      {/* sky: fluffy clouds, a balloon, a flock of birds */}
-      <g className="atlas-cloud" style={{ animationDuration: "70s" }}>
-        <g transform="translate(220 200)">
-          <Cloud w={240} />
-        </g>
-      </g>
-      <g className="atlas-cloud" style={{ animationDuration: "95s", animationDelay: "-45s" }} opacity="0.9">
-        <g transform="translate(900 120)">
-          <Cloud w={170} />
-        </g>
-      </g>
-      <g className="atlas-cloud" style={{ animationDuration: "85s", animationDelay: "-25s" }} opacity="0.85">
-        <g transform="translate(620 420)">
-          <Cloud w={200} />
-        </g>
-      </g>
-      <g className="atlas-cloud" style={{ animationDuration: "60s", animationDelay: "-10s" }}>
-        <g transform="translate(400 120)">
-          <Birds />
-        </g>
+      {/* night sky: stars and drifting clouds */}
+      {STARS.map((st, i) => (
+        <rect
+          key={i}
+          x={st.x}
+          y={st.y}
+          width={st.s}
+          height={st.s}
+          fill="#f3ecd9"
+          className="theme-twinkle"
+          style={{ animationDelay: `${st.delay}s` }}
+        />
+      ))}
+      {/* kept faint: they drift behind the cream hero text */}
+      <CloudImage i={0} x={240} y={170} w={230} duration={80} opacity={0.35} />
+      <CloudImage i={1} x={900} y={90} w={200} duration={105} delay={-50} opacity={0.3} />
+
+      {/* faint atmosphere, then the planet turning slowly clockwise */}
+      <circle cx={P_CX} cy={P_CY} r={P_R + 18} fill="#f3ecd9" opacity="0.08" />
+      <g className="theme-spin" style={{ transformOrigin: `${P_CX}px ${P_CY}px` }}>
+        <circle cx={P_CX} cy={P_CY} r={P_R} fill="url(#theme-forest)" />
+        <path d={RIVER_PATH} fill="none" stroke={THEME.planet.rim} strokeWidth="18" strokeLinejoin="round" />
+        <path d={RIVER_PATH} fill="none" stroke={THEME.planet.river} strokeWidth="11" strokeLinejoin="round" />
+        <circle cx={P_CX} cy={P_CY} r={P_R} fill="none" stroke={THEME.planet.rim} strokeWidth="4" />
+        {Array.from({ length: SLOTS }, (_, slot) => (
+          <Landmark key={slot} slot={slot} art={THEME.planet.landmarks[slot % THEME.planet.landmarks.length]} />
+        ))}
       </g>
 
-      {/* atmosphere glow + ocean */}
-      <circle cx={P_CX} cy={P_CY} r={P_R + 22} fill="#FFFFFF" opacity="0.45" />
-      <circle cx={P_CX} cy={P_CY} r={P_R} fill="url(#atlas-planet-ocean)" />
-
-      {/* rolling continents */}
-      <g clipPath="url(#atlas-planet-clip)">
-        <g transform={`translate(0 ${P_TOP + 6})`}>
-          <g className="atlas-roll">
-            <MapStrip offset={0} />
-            <MapStrip offset={STRIP_W} />
-          </g>
-        </g>
-      </g>
-
-      {/* the explorer on the horizon */}
-      <g transform={`translate(${P_CX} ${P_TOP + 2}) scale(1.1)`}>
-        <ellipse cx="0" cy="0" rx="14" ry="3" fill="#0B3D6B" opacity="0.25" />
-        <Explorer />
-      </g>
+      {/* the explorer walking on the horizon (4-frame sprite) */}
+      <svg
+        x={P_CX - expW / 2}
+        y={P_TOP - expH + 6}
+        width={expW}
+        height={expH}
+        viewBox={`0 0 ${walk.frameW} ${walk.frameH}`}
+        overflow="hidden"
+      >
+        <image
+          href={walk.src}
+          width={walk.frameW * walk.frames}
+          height={walk.frameH}
+          className="theme-walk"
+        />
+      </svg>
     </svg>
+  );
+}
+
+// Small theme props floating in the page gutters beside the hero (wide
+// screens only, where the gutters exist and can't cover the copy).
+function FloatingProp({ art, className, alt = false }: { art: ThemeImage; className: string; alt?: boolean }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={art.src}
+      alt=""
+      width={art.w}
+      height={art.h}
+      draggable={false}
+      className={`pointer-events-none absolute -z-10 hidden h-auto select-none xl:block ${alt ? "atlas-float-alt" : "atlas-float"} ${className}`}
+    />
   );
 }
 
@@ -374,17 +271,12 @@ function AtlasBook() {
 
 export function AtlasHero() {
   return (
-    <section aria-labelledby="atlas-title" className="relative isolate overflow-hidden">
+    <section aria-labelledby="atlas-title" className="relative isolate overflow-hidden" style={{ background: THEME.sky.hero }}>
       <PlanetBackdrop />
-      {/* Balloon floats in the left page gutter — only on wide screens, where
-          that gutter exists and it can't drift over the copy. */}
-      <svg
-        viewBox="-70 -160 140 170"
-        className="atlas-balloon pointer-events-none absolute left-6 top-[34%] -z-10 hidden w-24 xl:block 2xl:left-16 2xl:w-28"
-        aria-hidden="true"
-      >
-        <Balloon />
-      </svg>
+      <FloatingProp art={THEME.props.dna} className="left-6 top-[22%] w-16 2xl:left-16 2xl:w-20" />
+      <FloatingProp art={THEME.props.crystal} className="left-8 top-[56%] w-12 2xl:left-20 2xl:w-14" alt />
+      <FloatingProp art={THEME.props.heart} className="right-6 top-[20%] w-12 2xl:right-16 2xl:w-16" alt />
+      <FloatingProp art={THEME.props.mushroom} className="right-8 top-[54%] w-12 2xl:right-20 2xl:w-14" />
 
       <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-44 pt-8 sm:px-6 sm:pb-56 lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-64">
         {/* Copy */}
@@ -397,17 +289,17 @@ export function AtlasHero() {
           </span>
           <h1
             id="atlas-title"
-            className="atlas-rise font-display mt-5 text-7xl sm:text-8xl font-bold tracking-[0.14em] text-brand-900"
-            style={{ animationDelay: "0.1s", textShadow: "0 6px 30px rgba(255,255,255,0.7)" }}
+            className="atlas-rise font-display mt-5 text-7xl sm:text-8xl font-bold tracking-[0.14em] text-[#f3ecd9]"
+            style={{ animationDelay: "0.1s", textShadow: "0 4px 24px rgba(0,0,0,0.55)" }}
           >
             {ATLAS_HERO.title}
           </h1>
-          <p className="atlas-rise mt-3 text-lg sm:text-xl italic text-brand-800" style={{ animationDelay: "0.2s" }}>
+          <p className="atlas-rise mt-3 text-lg sm:text-xl italic text-brand-100" style={{ animationDelay: "0.2s" }}>
             “{ATLAS_HERO.tagline}”
           </p>
           {atlas && (
             <p
-              className="atlas-rise mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-700 lg:mx-0"
+              className="atlas-rise mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-200 lg:mx-0"
               style={{ animationDelay: "0.3s" }}
             >
               {atlas.shortDescription}
@@ -433,7 +325,7 @@ export function AtlasHero() {
           </div>
           {atlas && (
             <dl
-              className="atlas-rise mt-8 flex items-center justify-center gap-8 border-t border-brand-900/10 pt-6 lg:justify-start"
+              className="atlas-rise mt-8 flex items-center justify-center gap-8 border-t border-white/15 pt-6 lg:justify-start"
               style={{ animationDelay: "0.5s" }}
             >
               {[
@@ -443,8 +335,8 @@ export function AtlasHero() {
               ].map((s) => (
                 <div key={s.label}>
                   <dt className="sr-only">{s.label}</dt>
-                  <dd className="text-2xl font-bold text-brand-900">{s.value}</dd>
-                  <dd className="text-sm text-slate-600">{s.label}</dd>
+                  <dd className="text-2xl font-bold text-[#f3ecd9]">{s.value}</dd>
+                  <dd className="text-sm text-slate-300">{s.label}</dd>
                 </div>
               ))}
             </dl>
@@ -477,7 +369,7 @@ export function AtlasHero() {
 
       <a
         href="#courses"
-        className="atlas-bob absolute bottom-4 left-1/2 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full text-brand-800 hover:text-brand-950"
+        className="atlas-bob absolute bottom-4 left-1/2 flex h-11 w-11 -translate-x-1/2 items-center justify-center rounded-full text-white/80 hover:text-white"
         aria-label="เลื่อนไปที่คอร์สแนะนำ"
       >
         <ChevronDown className="h-6 w-6" />
