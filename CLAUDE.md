@@ -28,8 +28,9 @@ headings, `-body` paragraphs, `-muted` small print, `-accent` eyebrows/links;
 tokens in globals.css); text inside glass cards keeps its usual dark colours.
 Long text (legal pages) goes on a glass card. Navbar is always frosted white; `HillsDivider` is a
 repeating forest strip whose bottom band = footer colour `brand-900`; auth
-side panel = night sky + the whole forest-entrance scene (sized by screen
-height) with the explorer walking up its path; empty states / 404 / payment
+side panel = night sky + the forest-entrance scene filling the space under
+the copy (top 60% shown, foreground cut off) with the explorer walking up
+its path; empty states / 404 / payment
 success use `ThemeExplorer` poses.
 Don't add per-section backgrounds. Cards are glass: `bg-white/90
 backdrop-blur-md border-white/80 rounded-3xl`. Course cards = `CourseTicket`

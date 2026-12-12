@@ -34,38 +34,6 @@ export default function AuthLayout({
           <CloudImage i={1} x={1150} y={120} w={260} duration={90} delay={-40} opacity={0.5} />
         </svg>
 
-        {/* The forest entrance (lib/theme.ts) at the bottom, dimmed for night,
-            with the explorer walking up its path into the forest. Sized by
-            the screen height so it never runs under the copy; its sides fade
-            into the dark. */}
-        <div
-          className="pointer-events-none absolute bottom-0 left-1/2 -z-10 w-[min(100%,calc(min(40vh,100vh-30rem)*1440/883))] -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
-          style={{ aspectRatio: `${THEME.loginScene.w} / ${THEME.loginScene.h}` }}
-          aria-hidden="true"
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={THEME.loginScene.src}
-            alt=""
-            draggable={false}
-            className="absolute inset-0 h-full w-full select-none [filter:brightness(0.78)_saturate(0.9)]"
-          />
-          {/* walk cycle: 4 frames side by side, shown one at a time */}
-          <div
-            className="absolute bottom-[9%] left-[50%] h-[19%] -translate-x-1/2 overflow-hidden"
-            style={{ aspectRatio: `${WALK.frameW} / ${WALK.frameH}` }}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={WALK.src}
-              alt=""
-              draggable={false}
-              className="theme-walk-fluid h-full max-w-none select-none"
-              style={{ width: `${WALK.frames * 100}%` }}
-            />
-          </div>
-        </div>
-
         <div className="relative">
           <Link href="/" className="flex items-center gap-2 w-fit">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700 text-white shadow-md shadow-brand-700/20">
@@ -102,7 +70,42 @@ export default function AuthLayout({
           </div>
         </div>
 
-        <div className="relative mt-auto text-sm text-white drop-shadow">
+        {/* The forest entrance (lib/theme.ts) fills the space under the copy,
+            dimmed for night, with the explorer walking up its path into the
+            forest. It grows with that space (container units) so the top 60%
+            of the art - trees, mushrooms and the path up to the entrance -
+            always shows; the foreground below is cut off at the panel's
+            bottom edge, and its sides fade into the dark. */}
+        <div className="pointer-events-none relative -mx-10 -mb-10 mt-6 min-h-0 flex-1 overflow-hidden [container-type:size]" aria-hidden="true">
+          <div
+            className="absolute left-1/2 top-0 w-[min(115cqw,calc(100cqh/0.6*1440/883))] -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+            style={{ aspectRatio: `${THEME.loginScene.w} / ${THEME.loginScene.h}` }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={THEME.loginScene.src}
+              alt=""
+              draggable={false}
+              className="absolute inset-0 h-full w-full select-none [filter:brightness(0.78)_saturate(0.9)]"
+            />
+            {/* walk cycle: 4 frames side by side, shown one at a time */}
+            <div
+              className="absolute left-[49%] top-[39%] h-[18%] -translate-x-1/2 overflow-hidden"
+              style={{ aspectRatio: `${WALK.frameW} / ${WALK.frameH}` }}
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={WALK.src}
+                alt=""
+                draggable={false}
+                className="theme-walk-fluid h-full max-w-none select-none"
+                style={{ width: `${WALK.frames * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="absolute bottom-10 left-10 text-sm text-white drop-shadow">
           © {new Date().getFullYear()} Warit Biology. สงวนลิขสิทธิ์
         </div>
       </div>
