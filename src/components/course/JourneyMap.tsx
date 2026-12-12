@@ -11,11 +11,13 @@ import type { Chapter } from "@/lib/lessons";
 // explorer stands on the chapter in progress. No chapter numbers: the start
 // sign shows where the journey begins.
 //
-// Art lives in /public/journey. Map and sprites are pixel art: the map is
-// drawn with `image-rendering: pixelated`, the sprites are stored at 8x their
-// native grid (nearest-neighbour), so both stay sharp at any size.
+// Art lives in /public/journey. The map is a 2x upscale drawn smoothly; the
+// sprites are pixel art stored at 8x their native grid (nearest-neighbour),
+// so both stay sharp at any size.
 
-const MAP = { w: 1226, h: 688, src: "/journey/map-pixel.webp" };
+// Map coordinates (SPOTS etc.) are in the original 1226x688 art; the file
+// itself is a 2x upscale (2452x1376) drawn smoothly so it stays sharp.
+const MAP = { w: 1226, h: 688, src: "/journey/map-hd.webp" };
 
 // Pedestal spots (map px), in study order, on the dots the owner marked. All
 // of them always show a pedestal: chapters fill them from the start, and the
@@ -296,7 +298,7 @@ export function JourneyMap({
             src={MAP.src}
             alt=""
             draggable={false}
-            className="absolute inset-0 h-full w-full select-none object-cover [image-rendering:pixelated]"
+            className="absolute inset-0 h-full w-full select-none object-cover"
           />
 
           {/* Start sign, beside the first pedestal */}
