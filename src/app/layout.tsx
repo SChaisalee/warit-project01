@@ -47,7 +47,13 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="th" data-scroll-behavior="smooth" className={`${prompt.variable} ${display.variable} h-full antialiased`}>
+    <html
+      lang="th"
+      data-scroll-behavior="smooth"
+      // the home page's inline script sets the trail's random start on <html>
+      suppressHydrationWarning
+      className={`${prompt.variable} ${display.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
       </body>

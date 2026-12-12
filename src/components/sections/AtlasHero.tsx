@@ -5,6 +5,7 @@ import { ATLAS_BOOKS, ATLAS_COURSE_ID, ATLAS_HERO } from "@/lib/atlas";
 import { courses } from "@/lib/data";
 import { THEME, type ThemeImage } from "@/lib/theme";
 import { CloudImage } from "@/components/layout/SkyBackdrop";
+import { RandomTrailStart } from "@/components/sections/RandomTrailStart";
 
 // Home hero: copy on the left, the ATLAS book (the real printed set) on the
 // right, and a side-scrolling trail along the bottom as the backdrop: the
@@ -27,6 +28,8 @@ const ART_SCALE = 0.8; // source pixels -> viewBox units
 // `fade` source pixels (the mid layer's objects have empty edges, so it just
 // cuts).
 const ZONE_SECONDS = 96;
+// One full lap through every zone; the same for all three layers.
+const LOOP_SECONDS = ZONE_SECONDS * TRAIL.zones.length;
 const LAYERS = {
   far: { tilesPerZone: 1, fade: 360, filter: "brightness(0.72) saturate(0.9)" },
   mid: { tilesPerZone: 2, fade: 0, filter: "brightness(0.82)" },
@@ -114,7 +117,11 @@ function TrailLayer({ name, idPrefix }: { name: LayerName; idPrefix: string }) {
       )}
       <g
         className="theme-scroll"
-        style={{ ["--scroll-from" as string]: `${-loop}px`, animationDuration: `${ZONE_SECONDS * zones.length}s` }}
+        style={{
+          ["--scroll-from" as string]: `${-loop}px`,
+          animationDuration: `${LOOP_SECONDS}s`,
+          animationDelay: "var(--trail-start, 0s)", // random start, see RandomTrailStart
+        }}
       >
         {/* 1px overlap hides hairline gaps between tiles */}
         {tiles.map((t, i) => (
@@ -345,6 +352,16 @@ function AtlasBook() {
 export function AtlasHero() {
   return (
     <section aria-labelledby="atlas-title" className="relative isolate overflow-hidden" style={{ background: THEME.sky.hero }}>
+      {/* Start the trail at a random point of its lap on every visit: set
+          before the first paint (this script runs while the page loads), so
+          the scene never jumps. Client-side visits are handled by
+          RandomTrailStart. */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `document.documentElement.style.setProperty("--trail-start","-"+(Math.random()*${LOOP_SECONDS}).toFixed(1)+"s")`,
+        }}
+      />
+      <RandomTrailStart lapSeconds={LOOP_SECONDS} />
       <TrailBackdrop fit="slice" className="lg:hidden" />
       <TrailBackdrop fit="meet" className="hidden lg:block" />
       <FloatingProp art={THEME.props.dna} className="left-6 top-[22%] w-16 2xl:left-16 2xl:w-20" />

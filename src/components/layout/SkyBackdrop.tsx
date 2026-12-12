@@ -1,14 +1,12 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import { THEME } from "@/lib/theme";
 
-// Page background (the theme's night sky) plus twinkling stars and a few dim
-// clouds drifting across the top. The home hero paints its own stars and
-// clouds, so none here on the home page.
+// Page background (the theme's night sky) plus a sky layer pinned to the
+// screen: twinkling stars and dim clouds drifting across, so the whole page,
+// however long, scrolls over the same night sky. On the home page the hero
+// paints its own sky over it; this one shows below the hero.
 export function SkyBackdrop() {
-  const pathname = usePathname();
-  const home = pathname === "/";
   return (
     <>
       <div
@@ -16,33 +14,42 @@ export function SkyBackdrop() {
         style={{ background: THEME.sky.page }}
         aria-hidden="true"
       />
-      {!home && (
-        <svg
-          viewBox="0 0 1600 420"
-          preserveAspectRatio="xMidYMin slice"
-          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] w-full [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
-          aria-hidden="true"
-        >
-          <SkyStars />
-          <CloudImage i={0} x={240} y={150} w={210} duration={80} delay={-30} opacity={0.6} />
-          <CloudImage i={2} x={1000} y={90} w={150} duration={100} delay={-70} opacity={0.5} />
-        </svg>
-      )}
+      <svg
+        viewBox="0 0 1600 900"
+        preserveAspectRatio="xMidYMid slice"
+        className="pointer-events-none fixed inset-0 -z-10 h-lvh w-full"
+        aria-hidden="true"
+      >
+        <SkyStars rows={900} />
+        {SKY_CLOUDS.map((c, i) => (
+          <CloudImage key={i} {...c} />
+        ))}
+      </svg>
     </>
   );
 }
 
-// Twinkling stars for a 1600-wide viewBox (top 350 units). Fixed positions
-// (no randomness at render), spread past the viewBox sides for wide screens.
-export function SkyStars() {
-  return STARS.map((st, i) => (
+// Clouds spread down the screen; negative delays put them mid-drift on load.
+const SKY_CLOUDS = [
+  { i: 0, x: 0, y: 140, w: 220, duration: 95, delay: -20, opacity: 0.5 },
+  { i: 2, x: 0, y: 330, w: 150, duration: 120, delay: -75, opacity: 0.35 },
+  { i: 1, x: 0, y: 520, w: 260, duration: 140, delay: -40, opacity: 0.4 },
+  { i: 0, x: 0, y: 700, w: 170, duration: 110, delay: -95, opacity: 0.3 },
+  { i: 2, x: 0, y: 820, w: 200, duration: 130, delay: -10, opacity: 0.35 },
+];
+
+// Twinkling stars for a 1600-wide viewBox, filling its top `rows` units.
+// Fixed positions (no randomness at render), spread past the viewBox sides
+// for wide screens.
+export function SkyStars({ rows = 350 }: { rows?: number }) {
+  return STARS.filter((st) => st.y < rows).map((st, i) => (
     <rect key={i} x={st.x} y={st.y} width={st.s} height={st.s} fill="#f3ecd9" className="theme-twinkle" style={{ animationDelay: `${st.delay}s` }} />
   ));
 }
 
-const STARS = Array.from({ length: 40 }, (_, i) => ({
+const STARS = Array.from({ length: 110 }, (_, i) => ({
   x: ((i * 467 + 113) % 2600) - 500,
-  y: 20 + ((i * 271 + 59) % 330),
+  y: 20 + ((i * 271 + 59) % 860),
   s: i % 5 === 0 ? 3 : 2,
   delay: -((i * 0.73) % 4),
 }));
