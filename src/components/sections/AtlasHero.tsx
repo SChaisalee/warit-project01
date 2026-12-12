@@ -146,7 +146,7 @@ function TrailLayer({ name, idPrefix }: { name: LayerName; idPrefix: string }) {
 export function TrailBackdrop({ fit, className = "" }: { fit: "slice" | "meet"; className?: string }) {
   const idPrefix = `trail-${fit}`;
   const walk = THEME.explorer.walk;
-  const expH = 92;
+  const expH = 128;
   const expW = (expH * walk.frameW) / walk.frameH;
   return (
     <svg
