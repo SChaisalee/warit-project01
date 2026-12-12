@@ -99,12 +99,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // onAuthStateChange fires INITIAL_SESSION on subscribe, so it covers
     // both the initial load and subsequent login/logout events.
-    const { data: sub } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+    //
+    // The callback must not await other Supabase calls: it runs while
+    // supabase-js holds its auth lock, and loadFor() queries profiles /
+    // user_courses, which wait for that same lock -> deadlock (every later
+    // request, e.g. the admin page's checks, hangs forever). It fires more
+    // often with several tabs open, which is when the hang showed up. So the
+    // work is dispatched right after the callback returns, as the library
+    // docs recommend; timeouts run in order and loadFor() ignores stale users.
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextUser = session?.user ?? null;
+      setTimeout(() => {
         if (!active) return;
-        await loadFor(session?.user ?? null);
-      }
-    );
+        void loadFor(nextUser);
+      }, 0);
+    });
 
     return () => {
       active = false;
