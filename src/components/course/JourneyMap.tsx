@@ -24,8 +24,20 @@ const SPOTS: [number, number][] = [
   [499, 468], // B: below the cell (start)
   [771, 561], // D: forest, bottom right
   [1077, 376], // C: by the skull, right
-  [228, 577], // E: by the nerve cell, left
+  [232, 577], // E: by the nerve cell, left
   [223, 365], // A: under the mushroom forest
+];
+
+// What each spot's part of the map is drawn for (the biology course's five
+// parts, in order); its sign shows this. A course with more chapters than
+// spots gets its own chapter titles instead, since its pedestals no longer
+// sit on these spots.
+const SPOT_NAMES = [
+  "บทนำ เซลล์ พันธุศาสตร์",
+  "พืช",
+  "ระบบร่างกาย 1",
+  "ระบบร่างกาย 2",
+  "อนุกรมวิธาน",
 ];
 
 // A course with more chapters than spots spreads them evenly along this
@@ -177,6 +189,7 @@ function ChapterSign({ n, title, state }: { n: number; title: string | null; sta
           <span className="flex h-3 w-3 items-center justify-center rounded-full bg-emerald-600 text-[8px] text-white">✓</span>
         )}
         บทที่ {n}
+        {state === "soon" && title && <span className="font-normal">· เร็ว ๆ นี้</span>}
       </span>
       <span className="line-clamp-2 text-[11px] font-bold sm:text-xs">{title ?? "เร็ว ๆ นี้"}</span>
     </span>
@@ -326,7 +339,11 @@ export function JourneyMap({
                 <span className="block rounded-full transition-transform duration-200 group-hover:-translate-y-1 group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-gold-300">
                   <Pedestal gold={goldStars(done, total)} current={isCurrent && !empty} />
                 </span>
-                <ChapterSign n={i + 1} title={empty ? null : ch.title} state={state} />
+                <ChapterSign
+                  n={i + 1}
+                  title={points.length <= SPOTS.length ? SPOT_NAMES[i] : empty ? null : ch.title}
+                  state={state}
+                />
                 {state === "next" && soonIdx !== i && <NextArrow />}
                 {soonIdx === i && (
                   <span
