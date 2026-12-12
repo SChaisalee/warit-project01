@@ -13,6 +13,8 @@
     "@aws-sdk/client-s3": "^3.1057.0",
     "@aws-sdk/s3-request-presigner": "^3.1057.0",
     "@base-ui/react": "^1.5.0",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/prompt": "^5.3.1",
     "@react-email/components": "^1.0.12",
     "@react-email/render": "^2.0.8",
     "@supabase/supabase-js": "^2.106.2",

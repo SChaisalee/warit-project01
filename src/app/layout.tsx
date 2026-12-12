@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Prompt } from "next/font/google";
+// Fonts are self-hosted from npm (@fontsource) instead of next/font/google, so
+// a Vercel build never has to reach Google Fonts (a failed fetch there once
+// broke a deploy). Each weight file declares every subset with its
+// unicode-range, so browsers only download the Thai / Latin parts they use.
+import "@fontsource/prompt/300.css";
+import "@fontsource/prompt/400.css";
+import "@fontsource/prompt/500.css";
+import "@fontsource/prompt/600.css";
+import "@fontsource/prompt/700.css";
+// Serif display face for the ATLAS hero title (Latin only).
+import "@fontsource/cormorant-garamond/500.css";
+import "@fontsource/cormorant-garamond/600.css";
+import "@fontsource/cormorant-garamond/700.css";
 import "./globals.css";
 import { SHARE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
-
-const prompt = Prompt({
-  variable: "--font-sans",
-  subsets: ["latin", "thai"],
-  weight: ["300", "400", "500", "600", "700"],
-});
-
-// Serif display face for the ATLAS hero title (Latin only).
-const display = Cormorant_Garamond({
-  variable: "--font-display",
-  subsets: ["latin"],
-  weight: ["500", "600", "700"],
-});
 
 const title = "Warit Biology — ติวชีวะ ม.ปลาย ออนไลน์ กับครูวริศ";
 const description =
@@ -52,7 +51,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
       // the home page's inline script sets the trail's random start on <html>
       suppressHydrationWarning
-      className={`${prompt.variable} ${display.variable} h-full antialiased`}
+      className="h-full antialiased"
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}
