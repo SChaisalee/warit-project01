@@ -5,11 +5,11 @@ import type { Chapter } from "@/lib/lessons";
 
 // Journey map shown when a student opens a course: a pixel-art map with a
 // white pedestal per chapter, in study order: below the cell (centre) ->
-// forest (bottom right) -> by the skull (right) -> by the nerve cell
-// (left) -> under the mushroom forest (top left). Three stars in front of each pedestal
-// turn gold as the chapter's lessons are finished (one per third). The
-// explorer stands on the chapter in progress. No chapter numbers: the start
-// sign shows where the journey begins.
+// forest (bottom right) -> by the nerve cell (left) -> under the mushroom
+// forest (top left) -> exercises by the skull (right). Three stars in front
+// of each pedestal turn gold as the chapter's lessons are finished (one per
+// third). The explorer stands on the chapter in progress; a name sign hangs
+// under every pedestal.
 //
 // Art lives in /public/journey. The map is a 2x upscale drawn smoothly; the
 // sprites are pixel art stored at 8x their native grid (nearest-neighbour),
@@ -25,22 +25,18 @@ const MAP = { w: 1226, h: 688, src: "/journey/map-hd.webp" };
 const SPOTS: [number, number][] = [
   [499, 468], // B: below the cell (start)
   [771, 515], // D: forest, bottom right (clear of the progress card)
-  [1052, 369], // C: by the skull, right
   [240, 577], // E: by the nerve cell, left
   [223, 365], // A: under the mushroom forest
+  [1052, 369], // C: by the skull, right (exercises)
 ];
 
-// What each spot's part of the map is drawn for (the biology course's five
-// parts, in order); its sign shows this. A course with more chapters than
+// What each spot's part of the map is drawn for (the biology course's four
+// chapters, then the exercises stop, in order); its sign shows this. The
+// exercises sign has no chapter number. A course with more chapters than
 // spots gets its own chapter titles instead, since its pedestals no longer
 // sit on these spots.
-const SPOT_NAMES = [
-  "บทนำ เซลล์ พันธุศาสตร์",
-  "พืช",
-  "ระบบร่างกาย 1",
-  "ระบบร่างกาย 2",
-  "อนุกรมวิธาน",
-];
+const SPOT_NAMES = ["บทนำ เซลล์ พันธุศาสตร์", "พืช", "ระบบร่างกาย", "อนุกรมวิธาน", "แบบฝึกหัด"];
+const EXERCISES_SPOT = SPOT_NAMES.length - 1;
 
 // A course with more chapters than spots spreads them evenly along this
 // line, which visits the spots in the same order.
@@ -175,7 +171,16 @@ function NextArrow() {
 
 // Wooden name sign under a pedestal: chapter number and title. Gold on the
 // chapter to study next, a green tick once finished, plain wood otherwise.
-function ChapterSign({ n, title, state }: { n: number; title: string | null; state: "done" | "next" | "open" | "soon" }) {
+function ChapterSign({
+  n,
+  title,
+  state,
+}: {
+  n: number | null;
+  title: string | null;
+  state: "done" | "next" | "open" | "soon";
+}) {
+  const showTop = n !== null || state === "done" || (state === "soon" && title);
   const tone =
     state === "next"
       ? "border-[#7a5a12] bg-gold-300 text-gold-900 shadow-[0_2px_0_#7a5a12,0_0_14px_rgba(252,211,77,0.55)]"
@@ -186,13 +191,17 @@ function ChapterSign({ n, title, state }: { n: number; title: string | null; sta
     <span
       className={`pointer-events-none absolute left-1/2 top-full mt-0.5 flex w-max max-w-[10rem] -translate-x-1/2 flex-col items-center rounded-md border-2 px-2 py-0.5 text-center leading-tight ${tone}`}
     >
-      <span className="flex items-center gap-1 text-[10px] font-semibold opacity-80">
-        {state === "done" && (
-          <span className="flex h-3 w-3 items-center justify-center rounded-full bg-emerald-600 text-[8px] text-white">✓</span>
-        )}
-        บทที่ {n}
-        {state === "soon" && title && <span className="font-normal">· เร็ว ๆ นี้</span>}
-      </span>
+      {showTop && (
+        <span className="flex items-center gap-1 text-[10px] font-semibold opacity-80">
+          {state === "done" && (
+            <span className="flex h-3 w-3 items-center justify-center rounded-full bg-emerald-600 text-[8px] text-white">✓</span>
+          )}
+          {n !== null && `บทที่ ${n}`}
+          {state === "soon" && title && (
+            <span className="font-normal">{n !== null ? "· เร็ว ๆ นี้" : "เร็ว ๆ นี้"}</span>
+          )}
+        </span>
+      )}
       <span className="line-clamp-2 text-[11px] font-bold sm:text-xs">{title ?? "เร็ว ๆ นี้"}</span>
     </span>
   );
@@ -218,6 +227,7 @@ export function JourneyMap({
 }) {
   // One pedestal per spot; spots past the last chapter are placeholders.
   const points = placePedestals(Math.max(chapters.length, 1));
+  const onSpots = points.length <= SPOTS.length;
 
   const stats = chapters.map((ch) => {
     const done = ch.lessons.filter((l) => completed[l.id]).length;
@@ -342,8 +352,8 @@ export function JourneyMap({
                   <Pedestal gold={goldStars(done, total)} current={isCurrent && !empty} />
                 </span>
                 <ChapterSign
-                  n={i + 1}
-                  title={points.length <= SPOTS.length ? SPOT_NAMES[i] : empty ? null : ch.title}
+                  n={onSpots && i === EXERCISES_SPOT ? null : i + 1}
+                  title={onSpots ? SPOT_NAMES[i] : empty ? null : ch.title}
                   state={state}
                 />
                 {state === "next" && soonIdx !== i && <NextArrow />}
