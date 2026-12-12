@@ -23,7 +23,7 @@ const MAP = { w: 1226, h: 688, src: "/journey/map-pixel.webp" };
 const SPOTS: [number, number][] = [
   [499, 468], // B: below the cell (start)
   [771, 561], // D: forest, bottom right
-  [1077, 376], // C: by the skull, right
+  [1072, 374], // C: by the skull, right
   [232, 577], // E: by the nerve cell, left
   [223, 365], // A: under the mushroom forest
 ];
