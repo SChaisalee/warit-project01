@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { THEME } from "@/lib/theme";
+import { CloudImage, SkyStars } from "@/components/layout/SkyBackdrop";
+
+const WALK = THEME.explorer.walk;
 import {
   GraduationCap,
   Sparkles,
@@ -17,26 +20,50 @@ export default function AuthLayout({
     <div className="min-h-screen grid lg:grid-cols-2 bg-white">
       {/* Brand side — pinned to the viewport so the logo and footer stay put
           while a longer form (signup) scrolls. */}
-      <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col justify-between p-10 overflow-hidden isolate text-night-ink"
+      <div className="relative hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start flex-col p-10 overflow-hidden isolate text-night-ink"
         style={{ background: THEME.sky.page }}
       >
-        {/* Theme scene (lib/theme.ts) along the bottom, with the explorer
-            waving on its path; kept low so it never runs under the copy. */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[26%]" aria-hidden="true">
+        {/* Night sky: stars and a drifting cloud (same as every page). */}
+        <svg
+          viewBox="0 0 1600 420"
+          preserveAspectRatio="xMidYMin slice"
+          className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] w-full [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
+          aria-hidden="true"
+        >
+          <SkyStars />
+          <CloudImage i={1} x={1150} y={120} w={260} duration={90} delay={-40} opacity={0.5} />
+        </svg>
+
+        {/* The forest entrance (lib/theme.ts) at the bottom, dimmed for night,
+            with the explorer walking up its path into the forest. Sized by
+            the screen height so it never runs under the copy; its sides fade
+            into the dark. */}
+        <div
+          className="pointer-events-none absolute bottom-0 left-1/2 -z-10 w-[min(100%,calc(min(40vh,100vh-30rem)*1440/883))] -translate-x-1/2 [mask-image:linear-gradient(to_right,transparent,black_12%,black_88%,transparent)]"
+          style={{ aspectRatio: `${THEME.loginScene.w} / ${THEME.loginScene.h}` }}
+          aria-hidden="true"
+        >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={THEME.loginScene.src}
             alt=""
             draggable={false}
-            className="absolute inset-0 h-full w-full select-none object-cover object-bottom"
+            className="absolute inset-0 h-full w-full select-none [filter:brightness(0.78)_saturate(0.9)]"
           />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={THEME.explorer.wave.src}
-            alt=""
-            draggable={false}
-            className="atlas-float absolute bottom-[14%] left-1/2 h-auto w-[9%] -translate-x-1/2 select-none"
-          />
+          {/* walk cycle: 4 frames side by side, shown one at a time */}
+          <div
+            className="absolute bottom-[9%] left-[50%] h-[19%] -translate-x-1/2 overflow-hidden"
+            style={{ aspectRatio: `${WALK.frameW} / ${WALK.frameH}` }}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={WALK.src}
+              alt=""
+              draggable={false}
+              className="theme-walk-fluid h-full max-w-none select-none"
+              style={{ width: `${WALK.frames * 100}%` }}
+            />
+          </div>
         </div>
 
         <div className="relative">
@@ -48,13 +75,13 @@ export default function AuthLayout({
           </Link>
         </div>
 
-        <div className="relative">
+        <div className="relative mt-[clamp(1.5rem,7vh,5rem)]">
           <h2 className="text-4xl font-bold leading-tight mb-4">
             เข้าใจชีวะ ม.ปลาย
             <br />
             พร้อมพิชิต A-Level
           </h2>
-          <p className="text-night-body text-lg leading-relaxed mb-10 max-w-md">
+          <p className="text-night-body text-lg leading-relaxed mb-8 max-w-md">
             สมัครสมาชิกแล้วเริ่มเรียนชีววิทยากับครูวริศ{" "}
             <span className="whitespace-nowrap">ได้ทุกที่ ทุกเวลา</span>
           </p>
@@ -66,7 +93,7 @@ export default function AuthLayout({
               { icon: ShieldCheck, text: "ซื้อครั้งเดียว ดูซ้ำได้ตลอดชีพ" },
             ].map((item) => (
               <div key={item.text} className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/70 backdrop-blur-md border border-white/80 text-brand-700 flex-shrink-0">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/90 backdrop-blur-md border border-white/80 text-brand-700 flex-shrink-0">
                   <item.icon className="h-4 w-4" />
                 </div>
                 <span>{item.text}</span>
@@ -75,7 +102,7 @@ export default function AuthLayout({
           </div>
         </div>
 
-        <div className="relative text-sm text-white drop-shadow">
+        <div className="relative mt-auto text-sm text-white drop-shadow">
           © {new Date().getFullYear()} Warit Biology. สงวนลิขสิทธิ์
         </div>
       </div>

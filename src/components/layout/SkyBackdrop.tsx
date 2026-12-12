@@ -23,9 +23,7 @@ export function SkyBackdrop() {
           className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px] w-full [mask-image:linear-gradient(to_bottom,black_55%,transparent)]"
           aria-hidden="true"
         >
-          {STARS.map((st, i) => (
-            <rect key={i} x={st.x} y={st.y} width={st.s} height={st.s} fill="#f3ecd9" className="theme-twinkle" style={{ animationDelay: `${st.delay}s` }} />
-          ))}
+          <SkyStars />
           <CloudImage i={0} x={240} y={150} w={210} duration={80} delay={-30} opacity={0.6} />
           <CloudImage i={2} x={1000} y={90} w={150} duration={100} delay={-70} opacity={0.5} />
         </svg>
@@ -34,8 +32,14 @@ export function SkyBackdrop() {
   );
 }
 
-// Fixed positions (no randomness at render), spread past the viewBox sides
-// for wide screens.
+// Twinkling stars for a 1600-wide viewBox (top 350 units). Fixed positions
+// (no randomness at render), spread past the viewBox sides for wide screens.
+export function SkyStars() {
+  return STARS.map((st, i) => (
+    <rect key={i} x={st.x} y={st.y} width={st.s} height={st.s} fill="#f3ecd9" className="theme-twinkle" style={{ animationDelay: `${st.delay}s` }} />
+  ));
+}
+
 const STARS = Array.from({ length: 40 }, (_, i) => ({
   x: ((i * 467 + 113) % 2600) - 500,
   y: 20 + ((i * 271 + 59) % 330),

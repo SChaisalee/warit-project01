@@ -207,6 +207,10 @@ input:-webkit-autofill:focus {
 @keyframes theme-scroll { from { transform: translateX(var(--scroll-from)); } to { transform: none; } }
 .theme-twinkle { animation: theme-twinkle 4s ease-in-out infinite; }
 .theme-walk { animation: theme-walk 0.8s steps(4) infinite; }
+/* the same walk for a strip sized in % (scales with its box): steps(4) over
+   -100% of the strip's own width shows frames 0-3, then loops */
+@keyframes theme-walk-fluid { to { transform: translateX(-100%); } }
+.theme-walk-fluid { animation: theme-walk-fluid 0.8s steps(4) infinite; }
 .theme-scroll { animation-name: theme-scroll; animation-timing-function: linear; animation-iteration-count: infinite; }
 
 /* In-page anchors (e.g. the hero's scroll arrow) glide instead of jumping.
@@ -218,6 +222,6 @@ input:-webkit-autofill:focus {
 @media (prefers-reduced-motion: reduce) {
   .atlas-roll, .atlas-float, .atlas-float-alt, .atlas-balloon, .atlas-leg-a, .atlas-leg-b,
   .atlas-arm-a, .atlas-arm-b, .atlas-step, .atlas-cloud, .atlas-bob,
-  .theme-twinkle, .theme-walk, .theme-scroll { animation: none; }
+  .theme-twinkle, .theme-walk, .theme-walk-fluid, .theme-scroll { animation: none; }
   .atlas-rise { opacity: 1; animation: none; }
 }
