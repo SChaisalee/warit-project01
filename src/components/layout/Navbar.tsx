@@ -70,16 +70,16 @@ export function Navbar() {
 
   return (
     <header
-      className="sticky top-0 z-50 w-full border-b border-slate-200/70 bg-white/85 shadow-sm backdrop-blur-md"
+      className="sticky top-0 z-50 w-full border-b border-white/10 bg-brand-900/90 shadow-md shadow-black/20 backdrop-blur-md"
     >
       <div className="px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between md:grid md:grid-cols-[1fr_auto_1fr]">
           <Link href="/" className="flex items-center gap-2 justify-self-start">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white shadow-md shadow-brand-700/20">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-700 text-white ring-1 ring-white/15 shadow-md shadow-black/20">
               <GraduationCap className="h-5 w-5" />
             </div>
-            <span className="text-lg font-semibold tracking-tight text-slate-900">
-              Warit<span className="text-brand-700">Biology</span>
+            <span className="text-lg font-semibold tracking-tight text-white">
+              Warit<span className="text-brand-300">Biology</span>
             </span>
           </Link>
 
@@ -88,7 +88,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="px-3 py-2 text-sm font-medium text-slate-600 hover:text-brand-700 transition-colors"
+                className="px-3 py-2 text-sm font-medium text-brand-100/80 hover:text-white transition-colors"
               >
                 {item.label}
               </Link>
@@ -101,7 +101,7 @@ export function Navbar() {
               <Link
                 href="/my-courses"
                 aria-label="คอร์สของฉัน"
-                className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-700 px-3 lg:px-4 text-sm font-medium text-white shadow-md shadow-brand-700/20 hover:bg-brand-800 transition-colors"
+                className="inline-flex h-11 items-center gap-2 rounded-lg bg-brand-700 px-3 lg:px-4 text-sm font-medium text-white ring-1 ring-white/15 shadow-md shadow-black/20 hover:bg-brand-600 transition-colors"
               >
                 <BookOpen className="h-4 w-4" />
                 <span className="hidden lg:inline">คอร์สของฉัน</span>
@@ -115,7 +115,7 @@ export function Navbar() {
             <CartButton mounted={mounted} count={cartCount} />
             <ProfileMenu />
             <button
-              className="flex h-11 w-11 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100"
+              className="flex h-11 w-11 items-center justify-center rounded-lg text-brand-100 hover:bg-white/10"
               onClick={() => setOpen(!open)}
               aria-label="เปิด/ปิดเมนู"
               aria-expanded={open}
@@ -127,12 +127,12 @@ export function Navbar() {
         </div>
 
         {open && (
-          <div id="mobile-nav" className="md:hidden pb-4 pt-2 border-t border-slate-200">
+          <div id="mobile-nav" className="md:hidden pb-4 pt-2 border-t border-white/10">
             <nav className="flex flex-col gap-1">
               {showMyCourses && (
                 <Link
                   href="/my-courses"
-                  className="mb-1 flex items-center gap-2 px-3 py-3 rounded-lg bg-brand-700 text-sm font-medium text-white hover:bg-brand-800"
+                  className="mb-1 flex items-center gap-2 px-3 py-3 rounded-lg bg-brand-700 text-sm font-medium text-white ring-1 ring-white/15 hover:bg-brand-600"
                   onClick={() => setOpen(false)}
                 >
                   <BookOpen className="h-4 w-4" />
@@ -156,7 +156,7 @@ export function Navbar() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="px-3 py-3 rounded-lg text-sm font-medium text-slate-700 hover:bg-brand-50 hover:text-brand-700"
+                  className="px-3 py-3 rounded-lg text-sm font-medium text-brand-100/90 hover:bg-white/10 hover:text-white"
                   onClick={() => setOpen(false)}
                 >
                   {item.label}
@@ -212,7 +212,7 @@ function ProfileMenu() {
           <button
             className={`relative flex h-11 w-11 items-center justify-center rounded-full overflow-hidden transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ring-offset-2 ${
               isLoggedIn
-                ? "bg-gradient-to-br from-brand-600 to-brand-800 text-white shadow-md shadow-brand-700/30 hover:from-brand-700 hover:to-brand-900"
+                ? "bg-gradient-to-br from-brand-600 to-brand-800 text-white ring-2 ring-white/80 shadow-md shadow-black/20 hover:from-brand-500 hover:to-brand-700"
                 : "bg-gradient-to-br from-brand-100 to-brand-200 text-brand-800 hover:from-brand-200 hover:to-brand-300"
             }`}
             aria-label="โปรไฟล์"

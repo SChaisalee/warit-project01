@@ -170,9 +170,10 @@ export function useAuth(): AuthState {
   return useContext(Ctx) ?? FALLBACK;
 }
 
+// One letter for the avatar: the first letter of the name. Thai leading
+// vowels (เ แ โ ใ ไ) are written before the consonant they follow, so they
+// are skipped: "ไพลิน" -> "พ", "เมย์" -> "ม", "Somchai" -> "S".
 export function getInitials(name: string | null | undefined): string {
-  if (!name) return "?";
-  const parts = name.trim().split(/\s+/);
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  const letter = (name ?? "").match(/[^\s\u0E40-\u0E44\P{L}]/u)?.[0];
+  return letter ? letter.toUpperCase() : "?";
 }
