@@ -145,6 +145,44 @@ function Pedestal({ gold, current }: { gold: number; current: boolean }) {
   );
 }
 
+// Bobbing gold pixel arrow over the explorer: "study this one next".
+function NextArrow() {
+  return (
+    <span className="atlas-bob pointer-events-none absolute bottom-full left-1/2 mb-1 flex flex-col items-center" aria-hidden="true">
+      <span className="mb-0.5 whitespace-nowrap rounded-full bg-gold-300 px-2 py-0.5 text-[11px] font-bold text-gold-900 shadow-[0_2px_0_#7a5a12]">
+        เรียนต่อ
+      </span>
+      <svg viewBox="0 0 7 5" className="h-3.5 w-5 [image-rendering:pixelated] drop-shadow-[0_2px_0_#7a5a12]" shapeRendering="crispEdges">
+        <path d="M0 0h7v1H6v1H5v1H4v1H3V3H2V2H1V1H0z" fill="#FCD34D" />
+      </svg>
+    </span>
+  );
+}
+
+// Wooden name sign under a pedestal: chapter number and title. Gold on the
+// chapter to study next, a green tick once finished, plain wood otherwise.
+function ChapterSign({ n, title, state }: { n: number; title: string | null; state: "done" | "next" | "open" | "soon" }) {
+  const tone =
+    state === "next"
+      ? "border-[#7a5a12] bg-gold-300 text-gold-900 shadow-[0_2px_0_#7a5a12,0_0_14px_rgba(252,211,77,0.55)]"
+      : state === "soon"
+        ? "border-[#5b4a3a] bg-[#d9ccb4] text-[#5b4a3a] shadow-[0_2px_0_#3b2f24]"
+        : "border-[#6b4423] bg-[#f4e4c1] text-[#3b2410] shadow-[0_2px_0_#3b2410]";
+  return (
+    <span
+      className={`pointer-events-none absolute left-1/2 top-full mt-0.5 flex w-max max-w-[10rem] -translate-x-1/2 flex-col items-center rounded-md border-2 px-2 py-0.5 text-center leading-tight ${tone}`}
+    >
+      <span className="flex items-center gap-1 text-[10px] font-semibold opacity-80">
+        {state === "done" && (
+          <span className="flex h-3 w-3 items-center justify-center rounded-full bg-emerald-600 text-[8px] text-white">✓</span>
+        )}
+        บทที่ {n}
+      </span>
+      <span className="line-clamp-2 text-[11px] font-bold sm:text-xs">{title ?? "เร็ว ๆ นี้"}</span>
+    </span>
+  );
+}
+
 // Map-pixel position → % of the map, plus a pixel width scaled with the map.
 const at = (x: number, y: number) => ({ left: `${(x / MAP.w) * 100}%`, top: `${(y / MAP.h) * 100}%` });
 const mapWidthPct = (px: number) => `${(px / MAP.w) * 100}%`;
@@ -268,6 +306,7 @@ export function JourneyMap({
             const { done, total } = stats[i] ?? { done: 0, total: 0 };
             const empty = !ch || total === 0;
             const isCurrent = !!ch && i === explorerIdx;
+            const state = empty ? "soon" : done >= total ? "done" : isCurrent ? "next" : "open";
             return (
               <button
                 key={ch?.id ?? `soon-${i}`}
@@ -287,6 +326,8 @@ export function JourneyMap({
                 <span className="block rounded-full transition-transform duration-200 group-hover:-translate-y-1 group-hover:scale-105 group-focus-visible:ring-4 group-focus-visible:ring-gold-300">
                   <Pedestal gold={goldStars(done, total)} current={isCurrent && !empty} />
                 </span>
+                <ChapterSign n={i + 1} title={empty ? null : ch.title} state={state} />
+                {state === "next" && soonIdx !== i && <NextArrow />}
                 {soonIdx === i && (
                   <span
                     role="status"

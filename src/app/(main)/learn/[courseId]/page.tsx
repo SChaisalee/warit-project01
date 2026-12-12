@@ -390,6 +390,12 @@ export default function LearnPage() {
   };
 
   // From the map: open the chapter's first unfinished lesson (or its first).
+  // Chapter to study next: the first one with lessons left (null when all done).
+  const nextChapterIdx = (() => {
+    const i = chapters.findIndex((ch) => ch.lessons.some((l) => !completed[l.id]));
+    return i >= 0 ? i : null;
+  })();
+
   const openChapter = (chapterIdx: number) => {
     const chapterLessons = chapters[chapterIdx]?.lessons ?? [];
     const target = chapterLessons.find((l) => !completed[l.id]) ?? chapterLessons[0];
@@ -495,6 +501,17 @@ export default function LearnPage() {
                     </span>
                   </div>
                 </div>
+                {nextChapterIdx !== null && (
+                  <button
+                    type="button"
+                    onClick={() => openChapter(nextChapterIdx)}
+                    title={`เรียนต่อ: ${chapters[nextChapterIdx].title}`}
+                    className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-gold-300 px-3 text-xs font-bold text-gold-900 shadow-[0_2px_0_#7a5a12] transition-colors hover:bg-gold-200"
+                  >
+                    {completedCount > 0 ? "เรียนต่อ" : "เริ่มเรียน"}
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
               </div>
             </div>
           </JourneyMap>
