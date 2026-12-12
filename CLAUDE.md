@@ -67,7 +67,7 @@ Vercel (host, region `sin1`, auto-deploy on push to `master`).
    publication by hand for Realtime to fire.
 3. **Ownership checks need an admin bypass** (`profile.is_admin`) — otherwise
    the admin can't preview their own uploaded course.
-4. **Static + DB course merge.** Static courses = ids 1-10 in `src/lib/data.ts` (10 = flagship ATLAS, see `src/lib/atlas.ts`).
+4. **Static + DB course merge.** Static courses live in `src/lib/data.ts` — today only id 10 = flagship ATLAS (see `src/lib/atlas.ts`); the sample courses 1-9 were removed (code + DB) 2026-12-12.
    Admin-created courses = ids ≥ 100 in the `courses` table. Any lookup must
    cover both via `mergeCourses()` / `loadCourseById()` in `src/lib/courses-db.ts`.
    This blind spot has bitten admin/learn/my-courses/seed pages repeatedly.
@@ -128,10 +128,9 @@ Pending / paused:
   email" is OFF (was hitting the free SMTP rate limit).
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via
   MCP `restore_project`; a keep-alive ping is not set up yet.
-- Course 1 still has leftover UX/UI test lessons in the DB (user must delete:
-  `delete from lessons where course_id=1; delete from chapters where course_id=1;`).
-- ATLAS course (id 10), its copy, prices and the 9 sample courses are
-  placeholders until the real course exists.
+- ATLAS course (id 10) copy and prices are placeholders until the real course
+  exists. Admin test courses "TEST" (101) and "TEST 2" (102) are still
+  published (owner chose to keep them).
 
 ## How we work
 

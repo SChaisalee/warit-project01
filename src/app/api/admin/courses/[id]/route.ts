@@ -1,5 +1,5 @@
 // PATCH /api/admin/courses/[id] — edit an existing DB course's editable text
-// fields (title + descriptions). Static catalog courses (ids 1-9) have no DB
+// fields (title + descriptions). Static catalog courses (ids < 100) have no DB
 // row and can't be edited here.
 import { NextResponse } from "next/server";
 import { authenticateAdmin } from "@/lib/admin-server";

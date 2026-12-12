@@ -136,7 +136,7 @@ export default function MyCoursesPage() {
     );
   }
 
-  // Static catalog wins on id collision (1-9 ship with the app); DB courses
+  // Static catalog wins on id collision (static ids < 100 ship with the app); DB courses
   // (100+) cover anything an admin created later.
   const courseById = new Map<number, Course>();
   for (const c of dbCourses) courseById.set(c.id, c);

@@ -1,5 +1,5 @@
 // Combine the static catalog in data.ts with admin-created rows in
-// public.courses. Static ids (1-9) and DB ids (100+) never collide.
+// public.courses. Static ids (< 100, today only 10 = ATLAS) and DB ids (100+) never collide.
 import type { Course } from "./data";
 
 export type DBCourseRow = {

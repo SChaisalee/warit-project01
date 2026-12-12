@@ -41,7 +41,7 @@ export const dynamicParams = true;
 export const revalidate = 300;
 
 async function loadCourse(id: string) {
-  // Static catalog first — no network needed for ids 1-9
+  // Static catalog first — no network needed for static ids (ATLAS = 10)
   const fromStatic = staticCatalog.find((c) => String(c.id) === id);
   if (fromStatic) return fromStatic;
 
