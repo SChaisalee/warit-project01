@@ -360,7 +360,7 @@ export function AtlasHero() {
           </span>
           <h1
             id="atlas-title"
-            className="atlas-rise font-display mt-5 text-7xl sm:text-8xl font-bold tracking-[0.14em] text-[#f3ecd9]"
+            className="atlas-rise font-display mt-5 cursor-default select-none caret-transparent text-7xl sm:text-8xl font-bold tracking-[0.14em] text-[#f3ecd9]"
             style={{ animationDelay: "0.1s", textShadow: "0 4px 24px rgba(0,0,0,0.55)" }}
           >
             {ATLAS_HERO.title}
