@@ -24,14 +24,6 @@ export const THEME = {
 
   clouds: [img("cloud-1", 520, 201), img("cloud-2", 520, 223), img("cloud-3", 400, 198)],
 
-  // Small things floating beside the hero book.
-  props: {
-    mushroom: img("prop-mushroom", 192, 224),
-    crystal: img("prop-crystal", 192, 218),
-    dna: img("prop-dna", 192, 207),
-    heart: img("prop-heart", 192, 274),
-  },
-
   // The home hero's side-scrolling trail. Each zone has three layers that
   // slide past at different speeds (far slow, mid medium, ground fast); zones
   // play in order and loop. Every layer is seamless left-to-right. The line

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, ChevronDown, Sparkles } from "lucide-react";
 import { ATLAS_BOOKS, ATLAS_COURSE_ID, ATLAS_HERO } from "@/lib/atlas";
 import { courses } from "@/lib/data";
-import { THEME, type ThemeImage } from "@/lib/theme";
+import { THEME } from "@/lib/theme";
 import { CloudImage } from "@/components/layout/SkyBackdrop";
 import { RandomTrailStart } from "@/components/sections/RandomTrailStart";
 
@@ -204,22 +204,6 @@ export function TrailBackdrop({ fit, className = "" }: { fit: "slice" | "meet"; 
   );
 }
 
-// Small theme props floating in the page gutters beside the hero (wide
-// screens only, where the gutters exist and can't cover the copy).
-function FloatingProp({ art, className, alt = false }: { art: ThemeImage; className: string; alt?: boolean }) {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={art.src}
-      alt=""
-      width={art.w}
-      height={art.h}
-      draggable={false}
-      className={`pointer-events-none absolute -z-10 hidden h-auto select-none xl:block ${alt ? "atlas-float-alt" : "atlas-float"} ${className}`}
-    />
-  );
-}
-
 // The printed set (ATLAS_BOOKS) fanned out like a hand of cards, book 1 in
 // front; tilt angles are per book, front first.
 const FAN_TILT = [-7, 4, 14, 24];
@@ -364,10 +348,6 @@ export function AtlasHero() {
       <RandomTrailStart lapSeconds={LOOP_SECONDS} />
       <TrailBackdrop fit="slice" className="lg:hidden" />
       <TrailBackdrop fit="meet" className="hidden lg:block" />
-      <FloatingProp art={THEME.props.dna} className="left-6 top-[22%] w-16 2xl:left-16 2xl:w-20" />
-      <FloatingProp art={THEME.props.crystal} className="left-8 top-[56%] w-12 2xl:left-20 2xl:w-14" alt />
-      <FloatingProp art={THEME.props.heart} className="right-6 top-[20%] w-12 2xl:right-16 2xl:w-16" alt />
-      <FloatingProp art={THEME.props.mushroom} className="right-8 top-[54%] w-12 2xl:right-20 2xl:w-14" />
 
       <div className="mx-auto grid min-h-[calc(100svh-4rem)] max-w-6xl grid-cols-1 items-center gap-12 px-4 pb-44 pt-8 sm:px-6 sm:pb-56 lg:h-[calc(100svh-4rem)] lg:min-h-[600px] lg:grid-cols-2 lg:gap-8 lg:px-8 lg:pb-[calc((100svh-4rem)*0.28)]">
         {/* Copy */}

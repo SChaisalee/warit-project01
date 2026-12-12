@@ -17,8 +17,10 @@ const SOCIAL_LINKS = [
 ].filter((s) => s.href);
 
 export function Footer() {
+  // relative: painted after <main>, so the screen-pinned night sky (stars,
+  // clouds; SkyBackdrop) stays behind this solid footer.
   return (
-    <footer className="bg-brand-900 text-brand-100/80">
+    <footer className="relative bg-brand-900 text-brand-100/80">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-10">
           <div>
