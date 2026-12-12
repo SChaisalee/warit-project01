@@ -5,8 +5,8 @@ import type { Chapter } from "@/lib/lessons";
 
 // Journey map shown when a student opens a course: a pixel-art map with a
 // white pedestal per chapter, in study order: below the cell (centre) ->
-// forest (bottom right) -> river by the heart (right) -> by the nerve cell
-// (bottom left) -> under the mushroom forest (top left). Three stars in front of each pedestal
+// forest (bottom right) -> by the skull (right) -> by the nerve cell
+// (left) -> under the mushroom forest (top left). Three stars in front of each pedestal
 // turn gold as the chapter's lessons are finished (one per third). The
 // explorer stands on the chapter in progress. No chapter numbers: the start
 // sign shows where the journey begins.
@@ -23,8 +23,8 @@ const MAP = { w: 1226, h: 688, src: "/journey/map-pixel.webp" };
 const SPOTS: [number, number][] = [
   [499, 468], // B: below the cell (start)
   [771, 561], // D: forest, bottom right
-  [920, 422], // C: river by the heart
-  [212, 634], // E: by the nerve cell, bottom left
+  [1077, 376], // C: by the skull, right
+  [228, 577], // E: by the nerve cell, left
   [223, 365], // A: under the mushroom forest
 ];
 
