@@ -56,9 +56,9 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
       }`}
     >
       {/* Cover: course colour with a soft landscape */}
-      <div className={`relative aspect-[4/3] overflow-hidden bg-gradient-to-br ${course.color}`}>
+      <div className={`relative aspect-[16/10] overflow-hidden bg-gradient-to-br ${course.color}`}>
         {/* map grid + dotted route with a destination pin */}
-        <svg viewBox="0 0 200 150" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
+        <svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
           <g stroke="var(--color-white)" strokeOpacity="0.12" strokeWidth="1">
             {[30, 60, 90, 120].map((y) => (
               <line key={y} x1="0" x2="200" y1={y} y2={y} />

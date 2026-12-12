@@ -60,13 +60,13 @@ export default function CoursesPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
         {/* Page header */}
-        <div className="max-w-3xl mb-10">
-          <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
+        <div className="max-w-3xl mb-6">
+          <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-3">
             คอร์สเรียนทั้งหมด
           </Badge>
-          <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-3">
+          <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-2">
             คอร์สชีววิทยา
           </h1>
           <p className="text-night-body leading-relaxed">

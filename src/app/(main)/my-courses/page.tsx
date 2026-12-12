@@ -163,13 +163,13 @@ export default function MyCoursesPage() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 lg:py-14">
-        <div className="mb-10">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-6 lg:py-8">
+        <div className="mb-6">
           <div className="max-w-3xl">
-            <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
+            <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-3">
               คอร์สของฉัน
             </Badge>
-            <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-3">
+            <h1 className="text-3xl lg:text-4xl font-bold text-night-ink mb-2">
               พื้นที่เรียนรู้ของคุณ
             </h1>
             <p className="text-night-body leading-relaxed">
@@ -204,10 +204,10 @@ export default function MyCoursesPage() {
                   aria-label={course.title}
                 >
                   <div
-                    className={`aspect-video bg-gradient-to-br ${course.color} relative flex items-center justify-center overflow-hidden`}
+                    className={`aspect-[5/2] lg:aspect-[3/1] bg-gradient-to-br ${course.color} relative flex items-center justify-center overflow-hidden`}
                   >
                     <BookOpen
-                      className="h-20 w-20 text-white/30 group-hover:scale-110 transition-transform"
+                      className="h-16 w-16 text-white/30 group-hover:scale-110 transition-transform"
                       strokeWidth={1.5}
                     />
                     <div className="absolute top-3 left-3">
@@ -217,7 +217,7 @@ export default function MyCoursesPage() {
                       </Badge>
                     </div>
                   </div>
-                  <div className="p-6 flex flex-col gap-3">
+                  <div className="p-5 flex flex-col gap-2.5">
                     <div className="text-xs font-medium text-brand-700">
                       {course.category}
                     </div>

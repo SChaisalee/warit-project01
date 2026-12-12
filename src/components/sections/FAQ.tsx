@@ -13,20 +13,20 @@ import { faqs } from "@/lib/data";
 
 export function FAQ() {
   return (
-    <section id="faq" className="py-20 lg:py-28">
+    <section id="faq" className="pt-[4.75rem] pb-20 lg:pt-[5.25rem] lg:pb-28">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: "-100px" }}
           transition={{ duration: 0.5 }}
-          className="text-center mb-12"
+          className="text-center mb-8"
         >
-          <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-4">
+          <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70 mb-3">
             <HelpCircle className="h-3.5 w-3.5 mr-1.5" />
             คำถามที่พบบ่อย
           </Badge>
-          <h2 className="text-3xl sm:text-4xl font-bold text-night-ink mb-4">
+          <h2 className="text-3xl sm:text-4xl font-bold text-night-ink mb-2">
             มีคำถาม? เรามีคำตอบ
           </h2>
           <p className="text-night-body">

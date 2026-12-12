@@ -11,8 +11,8 @@ export function ComingSoonTicket({ course }: { course: ComingSoonCourse }) {
       aria-label={`${course.title} (เร็ว ๆ นี้)`}
       className="flex h-full flex-col overflow-hidden rounded-3xl border border-white/80 bg-white/55 shadow-lg shadow-brand-900/5 backdrop-blur-md"
     >
-      <div className="relative aspect-[4/3] overflow-hidden bg-gradient-to-br from-brand-300 via-brand-400 to-brand-600">
-        <svg viewBox="0 0 200 150" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden="true">
+      <div className="relative aspect-[16/10] overflow-hidden bg-gradient-to-br from-brand-300 via-brand-400 to-brand-600">
+        <svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMax slice" className="absolute inset-0 h-full w-full" aria-hidden="true">
           <g stroke="var(--color-white)" strokeOpacity="0.14" strokeWidth="1">
             {[30, 60, 90, 120].map((y) => (
               <line key={y} x1="0" x2="200" y1={y} y2={y} />
