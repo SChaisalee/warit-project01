@@ -20,7 +20,7 @@ cream hero text) with a side-scrolling trail: 6 zones in study order
 (far/mid/ground, `THEME.trail`), crossfading between zones, explorer walking
 on the spot; on desktop the hero is exactly one screen tall; every page sits
 on the same night sky (`sky.page`, plus a screen-pinned layer of stars and
-drifting clouds via `SkyBackdrop`). The trail starts at a random point of its
+drifting clouds that also slide up at 40% of the scroll speed, wrapping round, via `SkyBackdrop`). The trail starts at a random point of its
 lap on each visit (`--trail-start` on <html>: inline script in AtlasHero for
 full loads, `RandomTrailStart` for in-site visits).
 Text set straight on the sky uses the `night-*` colours (`text-night-ink`

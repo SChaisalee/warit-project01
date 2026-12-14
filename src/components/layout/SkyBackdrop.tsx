@@ -1,12 +1,54 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { THEME } from "@/lib/theme";
 
-// Page background (the theme's night sky) plus a sky layer pinned to the
-// screen: twinkling stars and dim clouds drifting across, so the whole page,
-// however long, scrolls over the same night sky. On the home page the hero
-// paints its own sky over it; this one shows below the hero.
+// How fast the clouds follow the page scroll (1 = with the content, 0 =
+// pinned). Below 1 they read as farther away than the page.
+const CLOUD_PARALLAX = 0.4;
+
+// Page background (the theme's night sky) plus a sky layer on the screen:
+// twinkling stars pinned in place, and dim clouds drifting across that also
+// slide up as the page scrolls (parallax), so the whole page, however long,
+// scrolls over the same night sky. The cloud layer is two screens tall with
+// the clouds drawn twice, so it wraps round seamlessly. On the home page the
+// hero paints its own sky over it; this one shows below the hero.
 export function SkyBackdrop() {
+  const cloudsRef = useRef<SVGSVGElement>(null);
+
+  useEffect(() => {
+    const el = cloudsRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      if (reduce.matches) {
+        el.style.transform = "";
+        return;
+      }
+      // One copy of the clouds is 900 viewBox units tall; "slice" scales the
+      // viewBox by whichever side needs more, so measure it.
+      const r = el.getBoundingClientRect();
+      const period = 900 * Math.max(r.width / 1600, r.height / 1800);
+      const offset = period > 0 ? (window.scrollY * CLOUD_PARALLAX) % period : 0;
+      el.style.transform = `translate3d(0, ${-offset}px, 0)`;
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    reduce.addEventListener("change", schedule);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      reduce.removeEventListener("change", schedule);
+    };
+  }, []);
+
   return (
     <>
       <div
@@ -21,8 +63,20 @@ export function SkyBackdrop() {
         aria-hidden="true"
       >
         <SkyStars rows={900} />
-        <SkyClouds />
       </svg>
+      <div className="pointer-events-none fixed inset-0 -z-10 h-lvh overflow-hidden" aria-hidden="true">
+        <svg
+          ref={cloudsRef}
+          viewBox="0 0 1600 1800"
+          preserveAspectRatio="xMidYMin slice"
+          className="absolute inset-x-0 top-0 h-[200lvh] w-full overflow-visible will-change-transform"
+        >
+          <SkyClouds />
+          <g transform="translate(0 900)">
+            <SkyClouds />
+          </g>
+        </svg>
+      </div>
     </>
   );
 }
