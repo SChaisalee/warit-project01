@@ -53,7 +53,7 @@ arbitrary hex (`bg-[#015639]`).
 Next.js 16 (App Router + Turbopack) · TypeScript · Tailwind v4 (CSS-first
 `@theme`) · **shadcn/ui on base-ui (NOT Radix)** · motion · lucide-react ·
 font Prompt · Zustand (cart) + React Context (auth) · Supabase (DB/Auth/Storage)
-· Omise PromptPay (TEST mode) · Resend (email) · Cloudflare R2 (video) ·
+· Stripe PromptPay (Omise kept as fallback) · Resend (email) · Cloudflare R2 (video) ·
 Vercel (host, region `sin1`, auto-deploy on push to `master`).
 
 ## ⚠️ Codebase rules — break these and the build fails
@@ -72,7 +72,7 @@ Vercel (host, region `sin1`, auto-deploy on push to `master`).
    cover both via `mergeCourses()` / `loadCourseById()` in `src/lib/courses-db.ts`.
    This blind spot has bitten admin/learn/my-courses/seed pages repeatedly.
 5. **Next.js 16:** route `params` is a `Promise` — `await` it. API routes using
-   Node libs (AWS SDK, Resend, Omise) need `export const runtime = "nodejs"`.
+   Node libs (AWS SDK, Resend, Stripe, Omise) need `export const runtime = "nodejs"`.
 6. Always `npm run build` before commit. Commit messages end with
    `Co-Authored-By: Claude ...`. Only push when asked; we push to `master`.
 
@@ -96,11 +96,19 @@ signed URLs) · `lib/email-server.ts` (Resend, fail-safe).
 ## State that lives OUTSIDE the repo (files can't show this)
 
 - **`.env.local`** (gitignored) holds all secrets: Supabase url/publishable/
-  service_role, Omise pkey/skey (test), Resend key, R2 account/access/secret/
-  bucket, optional OMISE_WEBHOOK_SECRET. **The same vars must also be set in
+  service_role, STRIPE_SECRET_KEY + STRIPE_WEBHOOK_SECRET, PAYMENT_PROVIDER,
+  Omise pkey/skey (fallback), Resend key, R2 account/access/secret/bucket,
+  optional OMISE_WEBHOOK_SECRET. **The same vars must also be set in
   Vercel** (dashboard) — changing them requires a manual Redeploy.
 - **Supabase dashboard:** schema, RLS, data, "Confirm email" toggle.
-- **Omise dashboard:** TEST mode; webhook → `…/api/webhooks/omise`.
+- **Payments:** Stripe PromptPay takes every order since 2026-12-02. The
+  provider for NEW orders is the Vercel env `PAYMENT_PROVIDER` (`stripe`;
+  unset/anything else = Omise); each order records its own in
+  `orders.payment_provider`, and old Omise orders keep syncing via Omise.
+  Stripe webhook → `…/api/webhooks/stripe` (signature-checked with
+  STRIPE_WEBHOOK_SECRET). Payouts go to the bank from the Stripe Dashboard
+  (Balances; no payout fee). Omise (TEST mode, webhook `…/api/webhooks/omise`)
+  is only the fallback now.
 - **Cloudflare R2:** bucket `warit-videos`; CORS allows Vercel+localhost,
   ExposeHeaders incl. ETag/Content-Range, MaxAge 86400.
 - **Resend:** sender is `onboarding@resend.dev` → can only email the account
@@ -123,7 +131,9 @@ Pending / paused:
 - **3.3 Custom domain + Cloudflare CDN** (paused) — buy a `.com` (~฿355/yr).
   Goal: cache video at the edge (5-10× faster) + verify Resend domain to unlock
   email to anyone. Biggest lever for the known "video loads slow" issue.
-- **3.4 Omise live KYC** (pending) — personal KYC to take real payments.
+- **Live payments:** Stripe TH (like Omise) needs an adult account holder —
+  a seller under 20 needs a parent/guardian as representative; check the
+  Stripe Dashboard for test vs live mode before promising real payouts.
 - Email currently only reaches the Resend account owner; Supabase "Confirm
   email" is OFF (was hitting the free SMTP rate limit).
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via
