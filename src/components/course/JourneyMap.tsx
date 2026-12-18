@@ -38,6 +38,11 @@ const SPOTS: [number, number][] = [
 const SPOT_NAMES = ["บทนำ เซลล์ พันธุศาสตร์", "พืช", "ระบบร่างกาย", "อนุกรมวิธาน", "แบบฝึกหัด"];
 const EXERCISES_SPOT = SPOT_NAMES.length - 1;
 
+/** The exercises pedestal exists while the chapters leave its spot free. */
+export function exercisesOnMap(chapterCount: number): boolean {
+  return chapterCount <= EXERCISES_SPOT;
+}
+
 // A course with more chapters than spots spreads them evenly along this
 // line, which visits the spots in the same order.
 const ROUTE: [number, number][] = SPOTS;
@@ -217,11 +222,16 @@ export function JourneyMap({
   chapters,
   completed,
   onSelectChapter,
+  exercises,
+  onSelectExercises,
   children,
 }: {
   chapters: Chapter[];
   completed: Record<string, true>;
   onSelectChapter: (chapterIndex: number) => void;
+  /** Published exercise sets, and how many the student has submitted. */
+  exercises?: { sets: number; done: number } | null;
+  onSelectExercises?: () => void;
   /** Overlay drawn on top of the map (title, progress); stays put while the map scrolls. */
   children?: ReactNode;
 }) {
@@ -327,18 +337,32 @@ export function JourneyMap({
 
           {/* Pedestals */}
           {points.map(([x, y], i) => {
-            const ch = chapters[i];
-            const { done, total } = stats[i] ?? { done: 0, total: 0 };
-            const empty = !ch || total === 0;
+            // The skull spot is the exercises stop, not a chapter, while the
+            // chapters leave it free.
+            const isExercises = onSpots && i === EXERCISES_SPOT && exercisesOnMap(chapters.length);
+            const ch = isExercises ? undefined : chapters[i];
+            const { done, total } = isExercises
+              ? { done: exercises?.done ?? 0, total: exercises?.sets ?? 0 }
+              : (stats[i] ?? { done: 0, total: 0 });
+            const empty = isExercises ? total === 0 : !ch || total === 0;
             const isCurrent = !!ch && i === explorerIdx;
             const state = empty ? "soon" : done >= total ? "done" : isCurrent ? "next" : "open";
+            const label = isExercises
+              ? empty
+                ? "แบบฝึกหัด — เร็ว ๆ นี้"
+                : `แบบฝึกหัด — ทำแล้ว ${done} จาก ${total} ชุด`
+              : ch && !empty
+                ? `${ch.title} — เรียนแล้ว ${done} จาก ${total} บทเรียน`
+                : "เร็ว ๆ นี้";
             return (
               <button
-                key={ch?.id ?? `soon-${i}`}
+                key={isExercises ? "exercises" : (ch?.id ?? `soon-${i}`)}
                 type="button"
-                onClick={() => (empty ? setSoonIdx(i) : onSelectChapter(i))}
-                aria-label={ch && !empty ? `${ch.title} — เรียนแล้ว ${done} จาก ${total} บทเรียน` : "เร็ว ๆ นี้"}
-                title={ch && !empty ? ch.title : "เร็ว ๆ นี้"}
+                onClick={() =>
+                  empty ? setSoonIdx(i) : isExercises ? onSelectExercises?.() : onSelectChapter(i)
+                }
+                aria-label={label}
+                title={isExercises ? "แบบฝึกหัด" : ch && !empty ? ch.title : "เร็ว ๆ นี้"}
                 className={`group absolute focus-visible:outline-none ${
                   isCurrent || soonIdx === i ? "z-20" : "z-10"
                 }`}
@@ -353,7 +377,7 @@ export function JourneyMap({
                 </span>
                 <ChapterSign
                   n={onSpots && i === EXERCISES_SPOT ? null : i + 1}
-                  title={onSpots ? SPOT_NAMES[i] : empty ? null : ch.title}
+                  title={onSpots ? SPOT_NAMES[i] : empty || !ch ? null : ch.title}
                   state={state}
                 />
                 {state === "next" && soonIdx !== i && <NextArrow />}

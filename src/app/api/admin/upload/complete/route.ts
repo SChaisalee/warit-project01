@@ -4,14 +4,16 @@ import {
   completeMultipartUpload,
   abortMultipartUpload,
   headObject,
+  deleteObject,
 } from "@/lib/r2-server";
 
 export const runtime = "nodejs";
 
 type Body = {
-  kind?: "lesson" | "preview";
+  kind?: "lesson" | "preview" | "exercise";
   lessonId?: string;
   previewCourseId?: number;
+  exerciseSetId?: string;
   key: string;
   uploadId: string;
   parts: { partNumber: number; etag: string }[];
@@ -36,12 +38,17 @@ export async function POST(req: Request) {
   }
 
   const isPreview = body.kind === "preview";
+  const isExercise = body.kind === "exercise";
   if (
     !body.key ||
     !body.uploadId ||
     !Array.isArray(body.parts) ||
     body.parts.length === 0 ||
-    (isPreview ? !body.previewCourseId : !body.lessonId)
+    (isExercise
+      ? !body.exerciseSetId
+      : isPreview
+        ? !body.previewCourseId
+        : !body.lessonId)
   ) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
@@ -68,6 +75,44 @@ export async function POST(req: Request) {
   const head = await headObject(body.key);
   const hasDuration =
     typeof body.durationSeconds === "number" && body.durationSeconds > 0;
+
+  if (isExercise) {
+    // Answer clip for an exercise set. The key must be one init handed out
+    // for this set, so a client can't point the row at another object.
+    if (!body.key.includes(`/exercise-${body.exerciseSetId}-`)) {
+      return NextResponse.json({ error: "invalid_key" }, { status: 400 });
+    }
+    const { data: prev } = await admin
+      .from("exercise_sets")
+      .select("video_storage_key")
+      .eq("id", body.exerciseSetId)
+      .maybeSingle();
+    const row: Record<string, unknown> = {
+      video_storage_key: body.key,
+      video_size_bytes: head?.size ?? null,
+      video_uploaded_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    };
+    if (hasDuration) row.video_duration_seconds = Math.round(body.durationSeconds!);
+    const { error: exErr } = await admin
+      .from("exercise_sets")
+      .update(row)
+      .eq("id", body.exerciseSetId);
+    if (exErr) {
+      console.error("[upload/complete] exercise update failed", exErr);
+      return NextResponse.json({ error: "db_update_failed" }, { status: 500 });
+    }
+    // The replaced clip is no longer referenced anywhere: remove it.
+    const oldKey = prev?.video_storage_key as string | null | undefined;
+    if (oldKey && oldKey !== body.key) {
+      try {
+        await deleteObject(oldKey);
+      } catch (e) {
+        console.error("[upload/complete] old exercise clip delete failed", e);
+      }
+    }
+    return NextResponse.json({ ok: true, key: body.key, size: head?.size });
+  }
 
   if (isPreview) {
     // Course-level preview clip → upsert course_previews.

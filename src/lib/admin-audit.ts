@@ -20,7 +20,12 @@ export type AuditAction =
   | "course.create"
   | "course.update"
   | "course_preview.delete"
-  | "lesson_video.delete";
+  | "lesson_video.delete"
+  | "exercise.create"
+  | "exercise.update"
+  | "exercise.delete"
+  | "exercise_video.delete"
+  | "exercise.scores_view";
 
 export type AuditEntry = {
   action: AuditAction;

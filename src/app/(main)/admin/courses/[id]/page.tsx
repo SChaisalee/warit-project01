@@ -14,6 +14,7 @@ import {
   Clock,
   Play,
   BookOpen,
+  ClipboardList,
   ArrowRight,
   Film,
   Save,
@@ -532,6 +533,29 @@ export default function AdminCoursePage() {
               className="bg-brand-700 hover:bg-brand-800 text-white flex-shrink-0"
             >
               จัดการบทเรียน
+              <ArrowRight className="h-4 w-4 ml-1.5" />
+            </Button>
+          </div>
+        </section>
+
+        {/* ── Exercises entry point ───────────────────────────────────── */}
+        <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <ClipboardList className="h-5 w-5 text-brand-600" />
+                <h2 className="text-lg font-bold text-slate-900">แบบฝึกหัด</h2>
+              </div>
+              <p className="text-sm text-slate-500">
+                สร้างกระดาษคำตอบเป็นชุด ตั้งเฉลยและคำอธิบาย อัปโหลดคลิปเฉลย และดูคะแนนนักเรียน
+              </p>
+            </div>
+            <Button
+              render={<Link href={`/admin/courses/${course.id}/exercises`} />}
+              nativeButton={false}
+              className="bg-brand-700 hover:bg-brand-800 text-white flex-shrink-0"
+            >
+              จัดการแบบฝึกหัด
               <ArrowRight className="h-4 w-4 ml-1.5" />
             </Button>
           </div>

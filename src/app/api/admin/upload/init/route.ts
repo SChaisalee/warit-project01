@@ -14,9 +14,10 @@ const DEFAULT_PART_SIZE = 8 * 1024 * 1024;
 type Body = {
   // Either attach to an existing lesson row, or upload a course-level
   // preview clip (kind === "preview" + previewCourseId).
-  kind?: "lesson" | "preview";
+  kind?: "lesson" | "preview" | "exercise";
   lessonId?: string;       // existing public.lessons row to attach to
   previewCourseId?: number; // course_id for a course-level preview clip
+  exerciseSetId?: string;  // exercise_sets row for an answer clip
   filename: string;        // original filename, for content-type hint
   contentType?: string;    // e.g. "video/mp4"
   totalSize: number;       // bytes — used to compute part count
@@ -56,7 +57,20 @@ export async function POST(req: Request) {
   const ts = Date.now();
   let key: string;
 
-  if (isPreview) {
+  if (body.kind === "exercise") {
+    if (!body.exerciseSetId) {
+      return NextResponse.json({ error: "missing_fields" }, { status: 400 });
+    }
+    const { data: set } = await admin
+      .from("exercise_sets")
+      .select("id, course_id")
+      .eq("id", body.exerciseSetId)
+      .maybeSingle();
+    if (!set) {
+      return NextResponse.json({ error: "exercise_not_found" }, { status: 404 });
+    }
+    key = `course-${set.course_id}/exercise-${set.id}-${ts}.mp4`;
+  } else if (isPreview) {
     const courseId = Number(body.previewCourseId);
     if (!Number.isFinite(courseId)) {
       return NextResponse.json({ error: "missing_course" }, { status: 400 });

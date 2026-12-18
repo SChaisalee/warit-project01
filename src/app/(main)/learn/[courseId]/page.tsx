@@ -18,8 +18,10 @@ import {
   Sparkles,
   RotateCw,
   Map as MapIcon,
+  ClipboardList,
 } from "lucide-react";
-import { JourneyMap } from "@/components/course/JourneyMap";
+import { JourneyMap, exercisesOnMap } from "@/components/course/JourneyMap";
+import { apiFetch } from "@/lib/exercises-client";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -339,6 +341,26 @@ export default function LearnPage() {
     };
   }, [user, course, dbLessons.length]);
 
+  // Exercise sets for the map's exercises stop (published only; the API checks
+  // ownership again). null = none / couldn't load → the stop says "soon".
+  const [exerciseStats, setExerciseStats] = useState<{ sets: number; done: number } | null>(null);
+  useEffect(() => {
+    if (!user || !owned || !course) return;
+    let active = true;
+    apiFetch<{ sets: { attempts: number }[] }>(`/api/exercises/course/${course.id}`)
+      .then((r) => {
+        if (active) {
+          setExerciseStats({ sets: r.sets.length, done: r.sets.filter((x) => x.attempts > 0).length });
+        }
+      })
+      .catch(() => {
+        if (active) setExerciseStats(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user, owned, course]);
+
   if (userLoading || !user || ownershipLoading || course === undefined) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -479,7 +501,13 @@ export default function LearnPage() {
         // Full-bleed map: runs under the transparent navbar and fills the
         // screen; the title and progress float on top of it.
         <div className="relative -mt-16 h-[100svh] min-h-[560px]">
-          <JourneyMap chapters={chapters} completed={completed} onSelectChapter={openChapter}>
+          <JourneyMap
+            chapters={chapters}
+            completed={completed}
+            onSelectChapter={openChapter}
+            exercises={exerciseStats}
+            onSelectExercises={() => router.push(`/learn/${course.id}/exercises`)}
+          >
             {/* Slim bar in the bottom-right corner (over the vines, clear of the pedestals) */}
             <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-end px-4 sm:bottom-6 sm:px-6">
               <div className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md">
@@ -501,6 +529,17 @@ export default function LearnPage() {
                     </span>
                   </div>
                 </div>
+                {/* With too many chapters for a free exercises stop, reach them here. */}
+                {!exercisesOnMap(chapters.length) && (exerciseStats?.sets ?? 0) > 0 && (
+                  <Link
+                    href={`/learn/${course.id}/exercises`}
+                    aria-label="แบบฝึกหัด"
+                    title="แบบฝึกหัด"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100"
+                  >
+                    <ClipboardList className="h-4 w-4" />
+                  </Link>
+                )}
                 {nextChapterIdx !== null && (
                   <button
                     type="button"

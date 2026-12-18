@@ -81,7 +81,11 @@ Vercel (host, region `sin1`, auto-deploy on push to `master`).
 `profiles` (has `is_admin`, trigger blocks self-escalation) · `orders` +
 `order_items` · `user_courses` (entitlements) · `courses` (admin-made, id≥100) ·
 `chapters` · `lessons` (`video_storage_key` → R2) · `course_previews` ·
-`lesson_progress` (table exists, no code uses it yet). Storage buckets:
+`lesson_progress` · `exercise_sets` (answer sheets for the book's multiple-choice
+questions: `questions` jsonb with the answer key + explanations, answer clip in
+R2) + `exercise_attempts` — both RLS with NO policies and no anon/authenticated
+grants: only the service-role `/api/exercises/*` and `/api/admin/exercises/*`
+routes touch them, so the key stays hidden until a student submits. Storage buckets:
 `avatars`, `course-thumbnails`. All have RLS + grants + indexes applied.
 
 ## Key files
