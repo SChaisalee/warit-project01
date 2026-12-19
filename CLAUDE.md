@@ -116,7 +116,7 @@ signed URLs) · `lib/email-server.ts` (Resend, fail-safe).
   Payouts go to the bank from the Stripe Dashboard (Balances; no payout fee).
   Omise was removed from the code 2026-12-19; old orders still carry
   `payment_provider = 'omise'` / `omise_charge_id` in the DB as history.
-- **Cloudflare R2:** bucket `warit-videos`; CORS allows Vercel+localhost,
+- **Cloudflare R2:** bucket `warit-videos`; CORS allows waritbiology.com (www + bare), the vercel.app domain and localhost,
   ExposeHeaders incl. ETag/Content-Range, MaxAge 86400.
 - **Domain + email:** `www.waritbiology.com` is canonical (DNS on Cloudflare,
   DNS-only records to Vercel). Resend sends from the verified domain (sender =

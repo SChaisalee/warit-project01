@@ -101,7 +101,7 @@ export function CourseFilesButton({ files, className = "" }: { files: CourseFile
             onClick={() => setOpen(false)}
           >
             <div
-              className="relative flex max-h-[85dvh] w-full max-w-lg flex-col rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+              className="relative flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pb-4 pt-5">
