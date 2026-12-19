@@ -15,9 +15,6 @@ the teacher runs everything from an admin area.
 | --- | --- |
 | ![Course sales page](docs/screenshots/course-page.jpg) | ![Course journey map](docs/screenshots/course-map.jpg) |
 
-![Admin charts (sample data)](docs/screenshots/admin-charts.jpg)
-<sub>Admin charts, shown with sample data.</sub>
-
 ## Features
 
 **For students**
