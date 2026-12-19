@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Loader2, Shield, AlertCircle, BookOpen, Users, Truck, Library, LayoutDashboard, Receipt } from "lucide-react";
+import { Loader2, Shield, AlertCircle, BookOpen, Users, Truck, Library, LayoutDashboard, Receipt, ChartColumn } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
 import { Button } from "@/components/ui/button";
 
 const ADMIN_TABS = [
   { href: "/admin/overview", label: "ภาพรวม", icon: LayoutDashboard },
+  { href: "/admin/charts", label: "กราฟ", icon: ChartColumn },
   { href: "/admin", label: "คอร์สเรียน", icon: BookOpen, exact: true },
   { href: "/admin/orders", label: "คำสั่งซื้อ", icon: Receipt },
   { href: "/admin/students", label: "นักเรียน", icon: Users },
