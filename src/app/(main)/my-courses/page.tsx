@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
   BookOpen,
@@ -12,13 +12,14 @@ import {
   Loader2,
   AlertCircle,
   RotateCw,
+  PlayCircle,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
-import { MyBookDeliveries } from "@/components/checkout/MyBookDeliveries";
+import { BookDeliveriesList, inTransitCount, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
 import { isPreorder } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
@@ -31,9 +32,36 @@ type Entitlement = {
   order_id: string | null;
 };
 
+// useSearchParams needs a Suspense boundary on a prerendered page.
 export default function MyCoursesPage() {
+  return (
+    <Suspense fallback={<PageSpinner />}>
+      <MyCoursesContent />
+    </Suspense>
+  );
+}
+
+function PageSpinner() {
+  return (
+    <div className="flex items-center justify-center min-h-[60vh]">
+      <Loader2 className="h-8 w-8 text-brand-600 animate-spin" />
+    </div>
+  );
+}
+
+type Tab = "courses" | "books";
+
+function MyCoursesContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, loading: userLoading } = useUser();
+  // Books get their own tab (?tab=books, so links can open it directly);
+  // students who never ordered a book see no tabs at all.
+  const { rows: deliveries, reload: reloadDeliveries } = useBookDeliveries(user?.id);
+  const hasBooks = (deliveries?.length ?? 0) > 0;
+  const tab: Tab = hasBooks && searchParams.get("tab") === "books" ? "books" : "courses";
+  const setTab = (t: Tab) =>
+    router.replace(t === "books" ? "/my-courses?tab=books" : "/my-courses", { scroll: false });
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,13 +156,12 @@ export default function MyCoursesPage() {
     return out;
   }, [user, entitlements, dbCourses, serverDone, dbLessonCount]);
 
-  if (userLoading || loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[60vh]">
-        <Loader2 className="h-8 w-8 text-brand-600 animate-spin" />
-      </div>
-    );
+  // Wait for the book list too when the link asks for the books tab, so the
+  // page doesn't flash the courses first.
+  if (userLoading || loading || (searchParams.get("tab") === "books" && deliveries === null)) {
+    return <PageSpinner />;
   }
+  const transit = deliveries ? inTransitCount(deliveries) : 0;
 
   // Static catalog wins on id collision (static ids < 100 ship with the app); DB courses
   // (100+) cover anything an admin created later.
@@ -173,12 +200,64 @@ export default function MyCoursesPage() {
               พื้นที่เรียนรู้ของคุณ
             </h1>
             <p className="text-night-body leading-relaxed">
-              คอร์สทั้งหมดที่คุณซื้อแล้ว เรียนได้ตลอดชีพ
-              ทบทวนซ้ำได้ไม่จำกัด
+              {tab === "books"
+                ? "ติดตามการจัดส่งหนังสือ ดูเลขพัสดุ และยืนยันเมื่อได้รับของ"
+                : "คอร์สทั้งหมดที่คุณซื้อแล้ว เรียนได้ตลอดชีพ ทบทวนซ้ำได้ไม่จำกัด"}
             </p>
           </div>
         </div>
 
+        {hasBooks && (
+          <div
+            role="tablist"
+            aria-label="คอร์สและหนังสือของฉัน"
+            className="mb-6 flex w-full rounded-full border border-white/15 bg-white/10 p-1 backdrop-blur-md sm:inline-flex sm:w-auto"
+          >
+            {(
+              [
+                { id: "courses", label: "คอร์สเรียน", Icon: PlayCircle, count: myCourses.length },
+                { id: "books", label: "หนังสือของฉัน", Icon: BookOpen, count: deliveries?.length ?? 0 },
+              ] as const
+            ).map(({ id, label, Icon, count }) => {
+              const on = tab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  aria-selected={on}
+                  aria-controls={`panel-${id}`}
+                  id={`tab-${id}`}
+                  onClick={() => setTab(id)}
+                  className={`inline-flex h-10 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 text-sm font-semibold transition-colors sm:flex-none sm:gap-2 sm:px-4 ${
+                    on ? "bg-white text-brand-900 shadow-sm" : "text-night-body hover:text-night-ink"
+                  }`}
+                >
+                  <Icon className="h-4 w-4" />
+                  {label}
+                  {id === "books" && transit > 0 ? (
+                    <span
+                      className="rounded-full bg-gold-300 px-2 py-0.5 text-[11px] font-bold text-gold-900"
+                      aria-label={`กำลังจัดส่ง ${transit} รายการ`}
+                    >
+                      <span className="hidden sm:inline">กำลังจัดส่ง </span>
+                      {transit}
+                    </span>
+                  ) : (
+                    <span className={`text-xs font-normal ${on ? "text-brand-700/70" : "text-night-muted"}`}>{count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {tab === "books" && deliveries ? (
+          <div role="tabpanel" id="panel-books" aria-labelledby="tab-books">
+            <BookDeliveriesList rows={deliveries} onChanged={reloadDeliveries} />
+          </div>
+        ) : (
+        <div role={hasBooks ? "tabpanel" : undefined} id="panel-courses" aria-labelledby={hasBooks ? "tab-courses" : undefined}>
         {loadError ? (
           <LoadErrorState
             onRetry={() => {
@@ -291,8 +370,8 @@ export default function MyCoursesPage() {
             ))}
           </div>
         )}
-
-        {user && <MyBookDeliveries userId={user.id} />}
+        </div>
+        )}
       </div>
     </div>
   );
