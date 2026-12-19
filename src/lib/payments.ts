@@ -1,15 +1,5 @@
-// Which payment provider new orders use. Set PAYMENT_PROVIDER=stripe on the
-// server to switch; anything else (or unset) keeps Omise. Orders already
-// created keep the provider they were made with (orders.payment_provider).
-export type PaymentProvider = "omise" | "stripe";
-
-export function parseProvider(value: string | undefined | null): PaymentProvider {
-  return value?.trim().toLowerCase() === "stripe" ? "stripe" : "omise";
-}
-
-export function activePaymentProvider(): PaymentProvider {
-  return parseProvider(process.env.PAYMENT_PROVIDER);
-}
+// Payments run on Stripe PromptPay. Orders made before 2026-12-02 may still say
+// payment_provider = 'omise' in the database; those are history only.
 
 // How long a Stripe PromptPay QR is offered before the order expires. Stripe
 // doesn't document a lifetime for its PromptPay QR, so we set our own window

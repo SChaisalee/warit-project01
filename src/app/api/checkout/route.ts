@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
-import { omise } from "@/lib/omise-server";
 import { courses as staticCourses } from "@/lib/data";
 import { rateLimit } from "@/lib/rate-limit";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import { BOOK_COLUMNS, buildLines, orderTotal, type CourseBook, type PricedLine } from "@/lib/books";
 import { validateShipping, type ShippingAddress } from "@/lib/shipping";
 import { hasNameParts } from "@/lib/person-name";
-import { activePaymentProvider, STRIPE_QR_LIFETIME_MS } from "@/lib/payments";
+import { STRIPE_QR_LIFETIME_MS } from "@/lib/payments";
 import { stripe } from "@/lib/stripe-server";
 
 export const runtime = "nodejs";
 
-// Each checkout creates a real Omise charge + DB rows, so cap how fast a single
+// Each checkout creates a real Stripe PaymentIntent + DB rows, so cap how fast a single
 // user can trigger it. 8 per minute is far above any legitimate flow.
 const CHECKOUT_LIMIT = 8;
 const CHECKOUT_WINDOW_MS = 60_000;
@@ -240,14 +239,12 @@ export async function POST(req: Request) {
   const totalSatang = orderTotal(lines) * 100;
 
   if (totalSatang < 2000) {
-    // Omise minimum: 20 THB
+    // Our own floor (Stripe accepts less), kept so tiny test orders fail early.
     return NextResponse.json(
       { error: "amount_too_low", message: "ยอดชำระต่ำกว่าขั้นต่ำ (20 บาท)" },
       { status: 400 }
     );
   }
-
-  const provider = activePaymentProvider();
 
   // Reuse an identical unpaid order from the last few minutes (double click,
   // resubmit, back button) rather than creating a second order and charge.
@@ -261,8 +258,7 @@ export async function POST(req: Request) {
     .eq("user_id", user.id)
     .eq("status", "pending")
     .not("qr_image_url", "is", null)
-    // Only reuse a QR from the provider currently in use.
-    .eq("payment_provider", provider)
+    .eq("payment_provider", "stripe")
     .gte("created_at", new Date(Date.now() - REUSE_PENDING_MS).toISOString())
     .order("created_at", { ascending: false })
     .limit(5);
@@ -290,7 +286,7 @@ export async function POST(req: Request) {
       currency: "THB",
       status: "pending",
       payment_method: "promptpay",
-      payment_provider: provider,
+      payment_provider: "stripe",
       shipping_address: shipping,
     })
     .select()
@@ -334,98 +330,44 @@ export async function POST(req: Request) {
     if (saveErr) console.warn("[checkout] could not save address", saveErr);
   }
 
-  // 3a. Stripe PromptPay: a PaymentIntent confirmed with PromptPay returns the
+  // 3. Stripe PromptPay: a PaymentIntent confirmed with PromptPay returns the
   // QR straight away. Idempotency key = order id, so a retry can't double-charge.
-  if (provider === "stripe") {
-    try {
-      const pi = await stripe().paymentIntents.create(
-        {
-          amount: totalSatang,
-          currency: "thb",
-          // PromptPay is turned on in the Stripe Dashboard; no redirect methods.
-          automatic_payment_methods: { enabled: true, allow_redirects: "never" },
-          payment_method_data: {
-            type: "promptpay",
-            billing_details: { email: user.email ?? undefined },
-          },
-          confirm: true,
-          description: `Warit Biology order ${orderRow.id}`,
-          metadata: { order_id: orderRow.id, user_id: user.id },
-        },
-        { idempotencyKey: `order-${orderRow.id}` }
-      );
-      const qr = pi.next_action?.promptpay_display_qr_code;
-      if (!qr?.image_url_png) throw new Error(`no PromptPay QR (status ${pi.status})`);
-
-      await admin
-        .from("orders")
-        .update({
-          stripe_payment_intent_id: pi.id,
-          qr_image_url: qr.image_url_png,
-          expires_at: new Date(Date.now() + STRIPE_QR_LIFETIME_MS).toISOString(),
-        })
-        .eq("id", orderRow.id);
-
-      return NextResponse.json({ orderId: orderRow.id, amount: totalSatang });
-    } catch (e) {
-      const message = e instanceof Error ? e.message : "unknown";
-      console.error("[checkout] stripe error", message);
-      await admin.from("orders").update({ status: "failed" }).eq("id", orderRow.id);
-      return NextResponse.json(
-        { error: "payment_error", message: "สร้าง QR ชำระเงินไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" },
-        { status: 502 }
-      );
-    }
-  }
-
-  // 3b. Create Omise PromptPay charge.
-  // (omise SDK types are outdated and don't model the inline `source` field, so we cast.)
   try {
-    const chargeRequest = {
-      amount: totalSatang,
-      currency: "thb",
-      source: { type: "promptpay" },
-      metadata: {
-        order_id: orderRow.id,
-        user_id: user.id,
+    const pi = await stripe().paymentIntents.create(
+      {
+        amount: totalSatang,
+        currency: "thb",
+        // PromptPay is turned on in the Stripe Dashboard; no redirect methods.
+        automatic_payment_methods: { enabled: true, allow_redirects: "never" },
+        payment_method_data: {
+          type: "promptpay",
+          billing_details: { email: user.email ?? undefined },
+        },
+        confirm: true,
+        description: `Warit Biology order ${orderRow.id}`,
+        metadata: { order_id: orderRow.id, user_id: user.id },
       },
-    };
-    const charge = await omise.charges.create(
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      chargeRequest as any
+      { idempotencyKey: `order-${orderRow.id}` }
     );
-
-    // Surface QR + expiry back to the client
-    const qrImageUrl =
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (charge as any)?.source?.scannable_code?.image?.download_uri ?? null;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const chargeExpiresAt = (charge as any)?.expires_at ?? null;
+    const qr = pi.next_action?.promptpay_display_qr_code;
+    if (!qr?.image_url_png) throw new Error(`no PromptPay QR (status ${pi.status})`);
 
     await admin
       .from("orders")
       .update({
-        omise_charge_id: charge.id,
-        qr_image_url: qrImageUrl,
-        expires_at: chargeExpiresAt,
+        stripe_payment_intent_id: pi.id,
+        qr_image_url: qr.image_url_png,
+        expires_at: new Date(Date.now() + STRIPE_QR_LIFETIME_MS).toISOString(),
       })
       .eq("id", orderRow.id);
 
-    return NextResponse.json({
-      orderId: orderRow.id,
-      chargeId: charge.id,
-      amount: totalSatang,
-    });
+    return NextResponse.json({ orderId: orderRow.id, amount: totalSatang });
   } catch (e) {
     const message = e instanceof Error ? e.message : "unknown";
-    console.error("[checkout] omise error", message);
-    // Mark order as failed so user sees the right state
-    await admin
-      .from("orders")
-      .update({ status: "failed" })
-      .eq("id", orderRow.id);
+    console.error("[checkout] stripe error", message);
+    await admin.from("orders").update({ status: "failed" }).eq("id", orderRow.id);
     return NextResponse.json(
-      { error: "omise_error", message },
+      { error: "payment_error", message: "สร้าง QR ชำระเงินไม่สำเร็จ กรุณาลองใหม่อีกครั้ง" },
       { status: 502 }
     );
   }

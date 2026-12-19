@@ -121,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadFor]);
 
-  // Realtime: pick up entitlements granted server-side (e.g. by the Omise webhook)
+  // Realtime: pick up entitlements granted server-side (e.g. by the Stripe webhook)
   useEffect(() => {
     if (!user) return;
     const channel = supabase

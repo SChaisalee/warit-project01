@@ -1,17 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isStripeQrUrl, parseProvider } from "./payments";
-
-describe("parseProvider", () => {
-  it("defaults to omise", () => {
-    expect(parseProvider(undefined)).toBe("omise");
-    expect(parseProvider("")).toBe("omise");
-    expect(parseProvider("paypal")).toBe("omise");
-  });
-  it("accepts stripe in any case", () => {
-    expect(parseProvider("stripe")).toBe("stripe");
-    expect(parseProvider(" Stripe ")).toBe("stripe");
-  });
-});
+import { isStripeQrUrl } from "./payments";
 
 describe("isStripeQrUrl", () => {
   it("accepts Stripe QR images", () => {

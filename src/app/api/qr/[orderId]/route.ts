@@ -1,9 +1,7 @@
-// Proxies the PromptPay QR image (Omise or Stripe) so the browser shows it
-// from our own origin; Omise's needs the secret key, Stripe's is a public URL.
+// Proxies the Stripe PromptPay QR image so the browser shows it from our own
+// origin (the page's CSP doesn't allow qr.stripe.com directly).
 import { NextResponse } from "next/server";
 import { authenticateRequest } from "@/lib/auth-server";
-import { omiseSecretKey } from "@/lib/omise-server";
-import { isOmiseApiUrl } from "@/lib/omise-url";
 import { isStripeQrUrl } from "@/lib/payments";
 
 export const runtime = "nodejs";
@@ -32,41 +30,15 @@ export async function GET(
     return new NextResponse("no_qr_yet", { status: 425 });
   }
 
-  if (order.payment_provider === "stripe") {
-    if (!isStripeQrUrl(order.qr_image_url)) {
-      console.error("[qr] refusing non-Stripe qr_image_url", orderId);
-      return new NextResponse("bad_qr_url", { status: 502 });
-    }
-    const sres = await fetch(order.qr_image_url, { cache: "no-store" });
-    if (!sres.ok) return new NextResponse("stripe_fetch_failed", { status: 502 });
-    return new NextResponse(await sres.arrayBuffer(), {
-      status: 200,
-      headers: {
-        "content-type": sres.headers.get("content-type") ?? "image/png",
-        "cache-control": "private, max-age=300",
-      },
-    });
-  }
-
-  // The secret key goes ONLY to Omise's API host. qr_image_url lives in a row
-  // the student could once edit, so never trust it as a destination.
-  if (!isOmiseApiUrl(order.qr_image_url)) {
-    console.error("[qr] refusing non-Omise qr_image_url", orderId);
+  // Only Stripe orders have a QR we can still show (old Omise test orders are
+  // closed). The URL is read back from the DB, so check its host first.
+  if (order.payment_provider !== "stripe" || !isStripeQrUrl(order.qr_image_url)) {
+    console.error("[qr] refusing qr_image_url", orderId);
     return new NextResponse("bad_qr_url", { status: 502 });
   }
-  const res = await fetch(order.qr_image_url, {
-    headers: {
-      Authorization: `Basic ${Buffer.from(omiseSecretKey + ":").toString("base64")}`,
-    },
-    cache: "no-store",
-  });
-
-  if (!res.ok) {
-    return new NextResponse("omise_fetch_failed", { status: 502 });
-  }
-
-  const blob = await res.arrayBuffer();
-  return new NextResponse(blob, {
+  const res = await fetch(order.qr_image_url, { cache: "no-store" });
+  if (!res.ok) return new NextResponse("stripe_fetch_failed", { status: 502 });
+  return new NextResponse(await res.arrayBuffer(), {
     status: 200,
     headers: {
       "content-type": res.headers.get("content-type") ?? "image/png",

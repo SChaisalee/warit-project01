@@ -47,7 +47,7 @@ the teacher runs everything from an admin area.
 | Framework | Next.js 16 (App Router, Turbopack), React 19, TypeScript |
 | UI | Tailwind CSS v4, shadcn/ui on Base UI, lucide-react, Motion |
 | Data & auth | Supabase (Postgres, Auth with email and Google, Storage, Realtime) |
-| Payments | Stripe PromptPay (Omise kept as a fallback provider) |
+| Payments | Stripe PromptPay |
 | Video | Cloudflare R2 (S3 API, multipart upload, signed URLs) |
 | Email | Resend + React Email receipts |
 | Hosting | Vercel |

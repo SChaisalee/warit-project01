@@ -24,7 +24,7 @@ export type AdminCourseBook = CourseBook & {
 export const ADMIN_BOOK_COLUMNS = `${BOOK_COLUMNS}, weight_kg, width_cm, length_cm, height_cm`;
 
 // One order line as priced by the server: the course plus, when chosen, one
-// copy of its book. Amounts are in baht; the order total and Omise charge are
+// copy of its book. Amounts are in baht; the order total and Stripe PaymentIntent are
 // derived from these and never from anything the browser sent.
 export type PricedLine = {
   courseId: number;
