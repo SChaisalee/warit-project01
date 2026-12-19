@@ -124,3 +124,37 @@ export function grade(
 export function percent(score: number, total: number): number {
   return total > 0 ? Math.round((score / total) * 100) : 0;
 }
+
+export const DEFAULT_PASS_PERCENT = 60;
+export const MAX_REWARD_COINS = 100000;
+
+/** Did this score reach the pass mark? Exact (no rounding): 6/10 passes 60%. */
+export function isPass(score: number, total: number, passPercent: number): boolean {
+  return total > 0 && score * 100 >= passPercent * total;
+}
+
+/** The fewest correct answers that pass, out of `total`. */
+export function passScore(total: number, passPercent: number): number {
+  return Math.ceil((passPercent * total) / 100);
+}
+
+/**
+ * Coins for a passing attempt: a full score earns perfect_coins (never less
+ * than pass_coins), any other pass earns pass_coins; a fail earns nothing.
+ */
+export function passReward(
+  score: number,
+  total: number,
+  set: { pass_percent: number; pass_coins: number; perfect_coins: number }
+): { coins: number; perfect: boolean } {
+  if (!isPass(score, total, set.pass_percent)) return { coins: 0, perfect: false };
+  const perfect = score === total;
+  return { coins: perfect ? Math.max(set.perfect_coins, set.pass_coins) : set.pass_coins, perfect };
+}
+
+/** Clamp an admin-entered whole number into [min, max]; null if not a number. */
+export function clampInt(raw: unknown, min: number, max: number): number | null {
+  const n = Math.round(Number(raw));
+  if (!Number.isFinite(n)) return null;
+  return Math.min(max, Math.max(min, n));
+}

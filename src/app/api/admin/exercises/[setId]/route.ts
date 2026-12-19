@@ -4,7 +4,7 @@ import { requireAdmin, UUID_RE } from "@/lib/admin-route";
 import { logAdminAction } from "@/lib/admin-audit";
 import { deleteObject } from "@/lib/r2-server";
 import { SET_COLUMNS, toSetRow } from "@/lib/exercises-server";
-import { missingAnswers, normalizeQuestions } from "@/lib/exercises";
+import { clampInt, MAX_REWARD_COINS, missingAnswers, normalizeQuestions } from "@/lib/exercises";
 
 export const runtime = "nodejs";
 
@@ -32,6 +32,9 @@ type PutBody = {
   sort_index?: number;
   is_published?: boolean;
   questions?: unknown;
+  pass_percent?: number;
+  pass_coins?: number;
+  perfect_coins?: number;
 };
 
 export async function PUT(req: Request, { params }: Ctx) {
@@ -58,6 +61,17 @@ export async function PUT(req: Request, { params }: Ctx) {
     const n = Math.round(Number(body.sort_index));
     if (!Number.isFinite(n)) return NextResponse.json({ error: "invalid_sort" }, { status: 400 });
     update.sort_index = n;
+  }
+
+  for (const [key, min, max] of [
+    ["pass_percent", 1, 100],
+    ["pass_coins", 0, MAX_REWARD_COINS],
+    ["perfect_coins", 0, MAX_REWARD_COINS],
+  ] as const) {
+    if (body[key] === undefined) continue;
+    const n = clampInt(body[key], min, max);
+    if (n === null) return NextResponse.json({ error: `invalid_${key}` }, { status: 400 });
+    update[key] = n;
   }
 
   // The published check runs on the questions as they will be after this save.

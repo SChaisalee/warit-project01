@@ -1,10 +1,10 @@
 // Student: signed URL for a set's answer clip — only after the caller has
-// submitted the set at least once (admins always).
+// passed the set (admins always).
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { UUID_RE } from "@/lib/admin-route";
 import { presignDownloadUrl } from "@/lib/r2-server";
-import { courseAccess } from "@/lib/exercises-server";
+import { courseAccess, hasPassed } from "@/lib/exercises-server";
 
 export const runtime = "nodejs";
 
@@ -27,12 +27,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ setId: s
   if (!access.ok) return NextResponse.json({ error: "forbidden" }, { status: 403 });
   if (!access.isAdmin) {
     if (!set.is_published) return NextResponse.json({ error: "not_found" }, { status: 404 });
-    const { count } = await admin
-      .from("exercise_attempts")
-      .select("id", { count: "exact", head: true })
-      .eq("set_id", setId)
-      .eq("user_id", authed.user.id);
-    if (!count) return NextResponse.json({ error: "submit_first" }, { status: 403 });
+    if (!(await hasPassed(admin, authed.user.id, setId))) {
+      return NextResponse.json({ error: "pass_first" }, { status: 403 });
+    }
   }
 
   try {

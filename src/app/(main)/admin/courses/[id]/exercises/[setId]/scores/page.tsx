@@ -14,6 +14,7 @@ type Row = {
   attempts: number;
   best: { score: number; total: number };
   latest: { score: number; total: number; at: string };
+  passed: boolean;
   first_at: string;
 };
 
@@ -69,6 +70,7 @@ export default function AdminExerciseScoresPage() {
       ? Math.round(students.reduce((s, r) => s + percent(r.best.score, r.best.total), 0) / students.length)
       : 0;
   const totalAttempts = students.reduce((s, r) => s + r.attempts, 0);
+  const passedCount = students.filter((r) => r.passed).length;
 
   return (
     <div className="min-h-[calc(100vh-4rem)]">
@@ -92,9 +94,10 @@ export default function AdminExerciseScoresPage() {
         <h1 className="mb-1 text-2xl font-bold text-night-ink">คะแนน · {data.set.title}</h1>
         <p className="mb-6 text-night-body">คะแนนดีที่สุดและล่าสุดของนักเรียนแต่ละคน</p>
 
-        <div className="mb-6 grid grid-cols-3 gap-3">
+        <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {[
             ["นักเรียนที่ทำ", `${students.length} คน`],
+            ["ผ่านแล้ว", `${passedCount} คน`],
             ["ทำทั้งหมด", `${totalAttempts} ครั้ง`],
             ["เฉลี่ยคะแนนดีที่สุด", `${avgBest}%`],
           ].map(([label, value]) => (
@@ -116,6 +119,7 @@ export default function AdminExerciseScoresPage() {
               <thead>
                 <tr className="border-b border-slate-100 text-left text-slate-500">
                   <th className="px-4 py-3 font-medium">นักเรียน</th>
+                  <th className="px-4 py-3 font-medium">สถานะ</th>
                   <th className="px-4 py-3 font-medium">ดีที่สุด</th>
                   <th className="px-4 py-3 font-medium">ล่าสุด</th>
                   <th className="px-4 py-3 font-medium">จำนวนครั้ง</th>
@@ -130,6 +134,13 @@ export default function AdminExerciseScoresPage() {
                         {r.name || "ไม่มีชื่อ"}
                       </Link>
                       {r.email && <p className="text-xs text-slate-500">{r.email}</p>}
+                    </td>
+                    <td className="px-4 py-3">
+                      {r.passed ? (
+                        <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">ผ่านแล้ว</span>
+                      ) : (
+                        <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">ยังไม่ผ่าน</span>
+                      )}
                     </td>
                     <td className="px-4 py-3"><ScorePill {...r.best} /></td>
                     <td className="px-4 py-3"><ScorePill score={r.latest.score} total={r.latest.total} /></td>

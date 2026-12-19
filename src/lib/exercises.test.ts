@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   applyAnswerKey,
+  clampInt,
+  isPass,
+  passReward,
+  passScore,
   grade,
   missingAnswers,
   normalizeQuestions,
@@ -71,5 +75,39 @@ describe("validAnswers + grade", () => {
     expect(r.score).toBe(2);
     expect(r.total).toBe(3);
     expect(r.graded.map((g) => g.correct)).toEqual([true, false, true]);
+  });
+});
+
+describe("pass mark and rewards", () => {
+  const set = { pass_percent: 60, pass_coins: 10, perfect_coins: 20 };
+
+  it("passes exactly at the mark, without rounding", () => {
+    expect(isPass(6, 10, 60)).toBe(true);
+    expect(isPass(5, 10, 60)).toBe(false);
+    expect(isPass(2, 3, 67)).toBe(false); // 66.7% < 67%
+    expect(isPass(0, 0, 1)).toBe(false);
+  });
+
+  it("finds the fewest correct answers that pass", () => {
+    expect(passScore(10, 60)).toBe(6);
+    expect(passScore(3, 67)).toBe(3);
+    expect(passScore(7, 50)).toBe(4);
+  });
+
+  it("gives pass coins, perfect coins for a full score, nothing for a fail", () => {
+    expect(passReward(5, 10, set)).toEqual({ coins: 0, perfect: false });
+    expect(passReward(7, 10, set)).toEqual({ coins: 10, perfect: false });
+    expect(passReward(10, 10, set)).toEqual({ coins: 20, perfect: true });
+  });
+
+  it("never pays less for a full score than for a pass", () => {
+    expect(passReward(10, 10, { pass_percent: 60, pass_coins: 15, perfect_coins: 0 }).coins).toBe(15);
+  });
+
+  it("clamps admin numbers", () => {
+    expect(clampInt("150", 1, 100)).toBe(100);
+    expect(clampInt(-3, 0, 10)).toBe(0);
+    expect(clampInt("abc", 0, 10)).toBe(null);
+    expect(clampInt("7.6", 0, 10)).toBe(8);
   });
 });

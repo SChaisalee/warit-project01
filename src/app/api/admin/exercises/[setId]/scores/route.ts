@@ -21,7 +21,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ setId: s
 
   const { data: attempts, error } = await admin
     .from("exercise_attempts")
-    .select("user_id, score, total, created_at")
+    .select("user_id, score, total, passed, created_at")
     .eq("set_id", setId)
     .order("created_at", { ascending: true });
   if (error) return NextResponse.json({ error: "db_error" }, { status: 500 });
@@ -32,6 +32,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ setId: s
     best: { score: number; total: number };
     latest: { score: number; total: number; at: string };
     first_at: string;
+    passed: boolean;
   };
   const byUser = new Map<string, Agg>();
   for (const a of attempts ?? []) {
@@ -40,10 +41,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ setId: s
     const at = a.created_at as string;
     const cur = byUser.get(uid);
     if (!cur) {
-      byUser.set(uid, { user_id: uid, attempts: 1, best: s, latest: { ...s, at }, first_at: at });
+      byUser.set(uid, { user_id: uid, attempts: 1, best: s, latest: { ...s, at }, first_at: at, passed: !!a.passed });
       continue;
     }
     cur.attempts += 1;
+    if (a.passed) cur.passed = true;
     if (s.score / Math.max(s.total, 1) > cur.best.score / Math.max(cur.best.total, 1)) cur.best = s;
     cur.latest = { ...s, at };
   }

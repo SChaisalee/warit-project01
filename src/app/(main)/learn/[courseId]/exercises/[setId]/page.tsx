@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, BookOpen, Loader2, PlayCircle, RotateCw, Send, Trophy, Video } from "lucide-react";
+import { ArrowLeft, BookOpen, Lock, Loader2, PlayCircle, RotateCw, Send, Target, Trophy, Video } from "lucide-react";
+import { CoinIcon, formatCoins } from "@/components/coins/Coin";
 import { Button } from "@/components/ui/button";
 import { ChoiceBubble, type BubbleState } from "@/components/exercises/ChoiceBubble";
 import { BackToMap, GateCard, Spinner, useLoginGate } from "@/components/exercises/ExerciseGate";
 import { apiFetch, ApiError, thaiDateTime } from "@/lib/exercises-client";
-import { choiceLabel, percent, type GradedQuestion } from "@/lib/exercises";
+import { choiceLabel, passScore, percent, type GradedQuestion } from "@/lib/exercises";
 
 type SheetSet = {
   id: string;
@@ -18,7 +19,12 @@ type SheetSet = {
   is_published: boolean;
   questions: { choices: number }[];
   has_video: boolean;
+  pass_percent: number;
+  pass_coins: number;
+  perfect_coins: number;
 };
+
+type Attempt = { score: number; total: number; submitted_at: string };
 
 type Result = { score: number; total: number; graded: GradedQuestion[]; submitted_at: string };
 
@@ -26,8 +32,16 @@ type SetResponse = {
   set: SheetSet;
   attempts: number;
   best: { score: number; total: number } | null;
+  passed: boolean;
+  can_retake: boolean;
+  last_attempt: Attempt | null;
   result: Result | null;
+  coins_earned: number;
 };
+
+type SubmitResponse =
+  | { passed: true; result: Result; coins_awarded: number; can_retake: boolean }
+  | { passed: false; attempt: Attempt };
 
 const draftKey = (userId: string, setId: string) => `exercise-draft:${userId}:${setId}`;
 
@@ -51,7 +65,8 @@ export default function ExerciseSheetPage() {
 
   const [data, setData] = useState<SetResponse | undefined>(undefined);
   const [denied, setDenied] = useState<"locked" | "missing" | "error" | null>(null);
-  const [mode, setMode] = useState<"answer" | "result">("answer");
+  // result = passed (key shown); failed = score only, retake.
+  const [mode, setMode] = useState<"answer" | "result" | "failed">("answer");
   const [answers, setAnswers] = useState<(number | null)[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -68,7 +83,7 @@ export default function ExerciseSheetPage() {
         if (!active) return;
         setData(r);
         setAnswers(readDraft(draftKey(user.id, setId), r.set.questions));
-        setMode(r.result ? "result" : "answer");
+        setMode(r.result ? "result" : r.last_attempt ? "failed" : "answer");
       })
       .catch((e) => {
         if (!active) return;
@@ -126,21 +141,30 @@ export default function ExerciseSheetPage() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const r = await apiFetch<{ result: Result }>(`/api/exercises/set/${setId}/submit`, "POST", { answers });
+      const r = await apiFetch<SubmitResponse>(`/api/exercises/set/${setId}/submit`, "POST", { answers });
       try {
         localStorage.removeItem(draftKey(user.id, setId));
       } catch {}
-      setData((d) =>
-        d
+      const sent = r.passed ? r.result : r.attempt;
+      setData((d) => {
+        if (!d) return d;
+        const next = {
+          ...d,
+          attempts: d.attempts + 1,
+          best: !d.best || sent.score > d.best.score ? { score: sent.score, total: sent.total } : d.best,
+        };
+        return r.passed
           ? {
-              ...d,
+              ...next,
+              passed: true,
+              can_retake: r.can_retake,
               result: r.result,
-              attempts: d.attempts + 1,
-              best: !d.best || r.result.score > d.best.score ? { score: r.result.score, total: r.result.total } : d.best,
+              last_attempt: null,
+              coins_earned: d.coins_earned + r.coins_awarded,
             }
-          : d
-      );
-      setMode("result");
+          : { ...next, last_attempt: r.attempt };
+      });
+      setMode(r.passed ? "result" : "failed");
       setOnlyWrong(false);
       topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (e) {
@@ -149,7 +173,9 @@ export default function ExerciseSheetPage() {
           ? "ชุดนี้ยังตั้งเฉลยไม่ครบ (ฉบับร่าง)"
           : e instanceof ApiError && e.code === "rate_limited"
             ? "ส่งถี่เกินไป รอสักครู่แล้วลองใหม่"
-            : "ส่งไม่สำเร็จ ลองอีกครั้ง"
+            : e instanceof ApiError && e.code === "already_passed"
+              ? "ชุดนี้ผ่านแล้ว รีเฟรชหน้าเพื่อดูเฉลย"
+              : "ส่งไม่สำเร็จ ลองอีกครั้ง"
       );
     } finally {
       setSubmitting(false);
@@ -182,12 +208,19 @@ export default function ExerciseSheetPage() {
             </span>
           )}
           <span>{total} ข้อ</span>
-          {data.best && (
+          {data.passed ? (
+            <span className="inline-flex items-center gap-1 font-semibold text-emerald-300">
+              <Trophy className="h-4 w-4" /> ผ่านแล้ว
+            </span>
+          ) : data.best && (
             <span className="inline-flex items-center gap-1 text-night-muted">
               <Trophy className="h-4 w-4" /> ดีที่สุด {data.best.score}/{data.best.total} · ทำแล้ว {data.attempts} ครั้ง
             </span>
           )}
         </p>
+        {!data.passed && (
+          <PassInfo set={set} total={total} />
+        )}
         {!set.is_published && (
           <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">
             ฉบับร่าง — นักเรียนยังไม่เห็นชุดนี้
@@ -195,10 +228,28 @@ export default function ExerciseSheetPage() {
         )}
       </div>
 
-      {result && <ScoreCard result={result} onRetake={retake} backHref={`/learn/${courseId}/exercises`} />}
+      {result && (
+        <ScoreCard
+          result={result}
+          coins={data.coins_earned}
+          onRetake={data.can_retake ? retake : null}
+          backHref={`/learn/${courseId}/exercises`}
+        />
+      )}
 
       {result && set.has_video && <AnswerClip setId={set.id} />}
 
+      {mode === "failed" && data.last_attempt && (
+        <FailCard
+          attempt={data.last_attempt}
+          passPercent={set.pass_percent}
+          hasVideo={set.has_video}
+          onRetake={retake}
+          backHref={`/learn/${courseId}/exercises`}
+        />
+      )}
+
+      {mode !== "failed" && (
       <section className="rounded-3xl border border-white/80 bg-white/90 p-4 shadow-sm backdrop-blur-md sm:p-6">
         {result ? (
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -281,9 +332,10 @@ export default function ExerciseSheetPage() {
           <p className="py-6 text-center text-sm text-emerald-700">ไม่มีข้อที่ผิดเลย เยี่ยมมาก</p>
         )}
       </section>
+      )}
 
       {/* Bottom bar: progress + submit (answer mode) */}
-      {!result && (
+      {mode === "answer" && (
         <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#0b0d13]/90 backdrop-blur-md">
           <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3 sm:px-6">
             <div className="min-w-0 flex-1">
@@ -297,8 +349,8 @@ export default function ExerciseSheetPage() {
                 />
               </div>
             </div>
-            {data.result && (
-              <Button onClick={() => setMode("result")} className="border-0 bg-white/15 text-night-ink hover:bg-white/25">
+            {data.last_attempt && (
+              <Button onClick={() => setMode("failed")} className="border-0 bg-white/15 text-night-ink hover:bg-white/25">
                 ดูผลครั้งก่อน
               </Button>
             )}
@@ -317,41 +369,131 @@ export default function ExerciseSheetPage() {
   );
 }
 
-function ScoreCard({ result, onRetake, backHref }: { result: Result; onRetake: () => void; backHref: string }) {
-  const p = percent(result.score, result.total);
-  const tone =
-    p >= 80
-      ? { bg: "bg-emerald-50", text: "text-emerald-800", msg: "เยี่ยมมาก! เข้าใจบทนี้ดีแล้ว" }
-      : p >= 50
-        ? { bg: "bg-amber-50", text: "text-amber-800", msg: "ดีแล้ว ทบทวนข้อที่ผิดอีกนิด แล้วลองทำใหม่" }
-        : { bg: "bg-red-50", text: "text-red-800", msg: "ลองดูเฉลยและคลิปเฉลย แล้วกลับมาทำใหม่ได้เสมอ" };
+function PassInfo({ set, total }: { set: SheetSet; total: number }) {
   return (
-    <section className={`mb-4 rounded-3xl border border-white/80 ${tone.bg} p-5 shadow-sm sm:p-6`}>
+    <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-2xl border border-white/15 bg-white/10 px-4 py-2.5 text-sm text-night-body">
+      <span className="inline-flex items-center gap-1.5">
+        <Target className="h-4 w-4 text-night-accent" />
+        ต้องได้อย่างน้อย {set.pass_percent}% ({passScore(total, set.pass_percent)}/{total} ข้อ) ถึงผ่าน
+      </span>
+      {set.pass_coins > 0 && (
+        <span className="inline-flex items-center gap-1.5">
+          <CoinIcon className="h-4 w-4" /> ผ่านได้ {formatCoins(set.pass_coins)} เหรียญ
+        </span>
+      )}
+      {set.perfect_coins > set.pass_coins && (
+        <span className="inline-flex items-center gap-1.5">
+          <CoinIcon className="h-4 w-4" /> เต็มได้ {formatCoins(set.perfect_coins)} เหรียญ
+        </span>
+      )}
+    </p>
+  );
+}
+
+function BackButton({ href }: { href: string }) {
+  return (
+    <Button
+      variant="outline"
+      nativeButton={false}
+      render={<Link href={href} />}
+      className="flex-1 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 sm:flex-none"
+    >
+      <ArrowLeft className="mr-1.5 h-4 w-4" /> แบบฝึกหัดทั้งหมด
+    </Button>
+  );
+}
+
+// Passed: the score, the coins it earned, then the key below.
+function ScoreCard({
+  result,
+  coins,
+  onRetake,
+  backHref,
+}: {
+  result: Result;
+  coins: number;
+  onRetake: (() => void) | null;
+  backHref: string;
+}) {
+  const p = percent(result.score, result.total);
+  const perfect = result.score === result.total;
+  return (
+    <section className="mb-4 rounded-3xl border border-white/80 bg-emerald-50 p-5 shadow-sm sm:p-6">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full bg-white shadow-sm">
-          <span className={`text-2xl font-bold leading-none ${tone.text}`}>{p}%</span>
+          <span className="text-2xl font-bold leading-none text-emerald-800">{p}%</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className={`text-2xl font-bold ${tone.text}`}>
-            ได้ {result.score} จาก {result.total} คะแนน
+          <p className="text-2xl font-bold text-emerald-800">
+            {perfect ? "คะแนนเต็ม!" : "ผ่านแล้ว!"} ได้ {result.score} จาก {result.total}
           </p>
-          <p className={`text-sm ${tone.text}`}>{tone.msg}</p>
+          <p className="text-sm text-emerald-800">
+            {perfect ? "เยี่ยมมาก ถูกทุกข้อ" : "เฉลยและคลิปเฉลยเปิดแล้ว ทบทวนข้อที่ผิดได้เลย"}
+          </p>
+          {coins > 0 && (
+            <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-gold-100 px-3 py-1 text-sm font-bold text-gold-900">
+              <CoinIcon className="h-4 w-4" /> ได้รับ {formatCoins(coins)} เหรียญ
+            </p>
+          )}
           <p className="mt-1 text-xs text-slate-500">ส่งเมื่อ {thaiDateTime(result.submitted_at)}</p>
+        </div>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-col sm:items-stretch">
+          {onRetake && (
+            <Button onClick={onRetake} className="flex-1 bg-brand-700 text-white hover:bg-brand-800 sm:flex-none">
+              <RotateCw className="mr-1.5 h-4 w-4" /> ทำใหม่ (แอดมิน)
+            </Button>
+          )}
+          <BackButton href={backHref} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Not passed: the total only — no per-question marks, no key, no clip.
+function FailCard({
+  attempt,
+  passPercent,
+  hasVideo,
+  onRetake,
+  backHref,
+}: {
+  attempt: Attempt;
+  passPercent: number;
+  hasVideo: boolean;
+  onRetake: () => void;
+  backHref: string;
+}) {
+  const p = percent(attempt.score, attempt.total);
+  const need = passScore(attempt.total, passPercent);
+  return (
+    <section className="mb-4 rounded-3xl border border-white/80 bg-amber-50 p-5 shadow-sm sm:p-6">
+      <div className="flex flex-wrap items-center gap-4">
+        <div className="flex h-20 w-20 shrink-0 flex-col items-center justify-center rounded-full bg-white shadow-sm">
+          <span className="text-2xl font-bold leading-none text-amber-800">{p}%</span>
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-2xl font-bold text-amber-900">
+            ได้ {attempt.score} จาก {attempt.total} คะแนน
+          </p>
+          <p className="text-sm text-amber-900">
+            ยังไม่ผ่าน ต้องได้อย่างน้อย {need} ข้อ ({passPercent}%) อีก {Math.max(0, need - attempt.score)} ข้อ
+          </p>
+          <p className="mt-1 text-xs text-slate-500">ส่งเมื่อ {thaiDateTime(attempt.submitted_at)}</p>
         </div>
         <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-col sm:items-stretch">
           <Button onClick={onRetake} className="flex-1 bg-brand-700 text-white hover:bg-brand-800 sm:flex-none">
             <RotateCw className="mr-1.5 h-4 w-4" /> ทำใหม่อีกครั้ง
           </Button>
-          <Button
-            variant="outline"
-            nativeButton={false}
-            render={<Link href={backHref} />}
-            className="flex-1 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 sm:flex-none"
-          >
-            <ArrowLeft className="mr-1.5 h-4 w-4" /> แบบฝึกหัดทั้งหมด
-          </Button>
+          <BackButton href={backHref} />
         </div>
       </div>
+      <p className="mt-4 flex items-start gap-2 rounded-2xl bg-white/70 px-4 py-3 text-sm text-slate-600">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+        <span>
+          เฉลยรายข้อ{hasVideo ? "และคลิปเฉลย" : ""}จะเปิดให้ดูเมื่อทำผ่าน ทบทวนบทเรียนในหนังสือแล้วลองทำใหม่ได้ไม่จำกัดครั้ง
+        </span>
+      </p>
     </section>
   );
 }

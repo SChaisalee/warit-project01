@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowRight, BookOpen, ClipboardList, RotateCw, Trophy, Video } from "lucide-react";
+import { CoinIcon, formatCoins } from "@/components/coins/Coin";
 import { apiFetch, ApiError, useCourse } from "@/lib/exercises-client";
 import { percent } from "@/lib/exercises";
 import { BackToMap, GateCard, Spinner, useLoginGate } from "@/components/exercises/ExerciseGate";
@@ -16,6 +17,9 @@ type SetItem = {
   has_video: boolean;
   attempts: number;
   best: { score: number; total: number } | null;
+  passed: boolean;
+  pass_percent: number;
+  reward_coins: number;
 };
 
 export default function ExerciseListPage() {
@@ -45,7 +49,7 @@ export default function ExerciseListPage() {
   }
   if (!ready || sets === undefined) return <Spinner />;
 
-  const done = sets.filter((s) => s.attempts > 0).length;
+  const done = sets.filter((s) => s.passed).length;
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
@@ -54,11 +58,11 @@ export default function ExerciseListPage() {
         <p className="text-sm font-semibold text-night-accent">{course?.title ?? ""}</p>
         <h1 className="text-3xl font-bold text-night-ink">แบบฝึกหัด</h1>
         <p className="mt-1 text-night-body">
-          เปิดหนังสือตามหน้าที่บอก ทำโจทย์ แล้วมาระบายคำตอบที่นี่ ส่งแล้วจะเห็นคะแนน เฉลย และคลิปเฉลย
+          เปิดหนังสือตามหน้าที่บอก ทำโจทย์ แล้วมาระบายคำตอบที่นี่ ทำให้ถึงเกณฑ์ผ่านเพื่อปลดล็อกเฉลย คลิปเฉลย และรับเหรียญ
         </p>
         {sets.length > 0 && (
           <p className="mt-2 text-sm text-night-muted">
-            ทำแล้ว {done} จาก {sets.length} ชุด
+            ผ่านแล้ว {done} จาก {sets.length} ชุด
           </p>
         )}
       </div>
@@ -96,21 +100,26 @@ export default function ExerciseListPage() {
                           <Video className="h-3.5 w-3.5" /> มีคลิปเฉลย
                         </span>
                       )}
+                      {!s.passed && <span>ผ่าน {s.pass_percent}%</span>}
+                      {!s.passed && s.reward_coins > 0 && (
+                        <span className="inline-flex items-center gap-1 text-gold-700">
+                          <CoinIcon className="h-3.5 w-3.5" /> สูงสุด {formatCoins(s.reward_coins)} เหรียญ
+                        </span>
+                      )}
                     </span>
                   </span>
                   {s.best && p !== null ? (
                     <span className="flex shrink-0 flex-col items-end gap-0.5">
-                      <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-sm font-bold ${
-                          p >= 80 ? "bg-emerald-100 text-emerald-800" : p >= 50 ? "bg-amber-100 text-amber-800" : "bg-red-100 text-red-800"
-                        }`}
-                      >
-                        <Trophy className="h-3.5 w-3.5" />
-                        {s.best.score}/{s.best.total}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-xs text-slate-500">
-                        <RotateCw className="h-3 w-3" /> ทำแล้ว {s.attempts} ครั้ง
-                      </span>
+                      {s.passed ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-sm font-bold text-emerald-800">
+                          <Trophy className="h-3.5 w-3.5" /> ผ่านแล้ว {s.best.score}/{s.best.total}
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-sm font-bold text-amber-800">
+                          <RotateCw className="h-3.5 w-3.5" /> ยังไม่ผ่าน · {p}%
+                        </span>
+                      )}
+                      <span className="text-xs text-slate-500">ทำแล้ว {s.attempts} ครั้ง</span>
                     </span>
                   ) : (
                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-gold-300 px-3 py-1.5 text-sm font-bold text-gold-900 shadow-[0_2px_0_#7a5a12]">

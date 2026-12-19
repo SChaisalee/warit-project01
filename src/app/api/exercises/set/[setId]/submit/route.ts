@@ -1,11 +1,13 @@
-// Student: submit an answer sheet. The server grades it, stores the attempt
-// and only then hands back the answer key and explanations.
+// Student: submit an answer sheet. The server grades it and stores the
+// attempt. Below the set's pass mark the student gets only their total and
+// may try again; at or above it they get the key, explanations and the
+// set's coins (once), and the set is done — no more attempts.
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { UUID_RE } from "@/lib/admin-route";
 import { rateLimit } from "@/lib/rate-limit";
-import { courseAccess, toSetRow } from "@/lib/exercises-server";
-import { grade, missingAnswers, validAnswers } from "@/lib/exercises";
+import { awardPassCoins, courseAccess, hasPassed, toSetRow } from "@/lib/exercises-server";
+import { grade, isPass, missingAnswers, passReward, validAnswers } from "@/lib/exercises";
 
 export const runtime = "nodejs";
 
@@ -28,7 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ setId: 
   const admin = adminClient();
   const { data: raw } = await admin
     .from("exercise_sets")
-    .select("id, course_id, is_published, questions")
+    .select("id, course_id, title, is_published, questions, pass_percent, pass_coins, perfect_coins")
     .eq("id", setId)
     .maybeSingle();
   if (!raw) return NextResponse.json({ error: "not_found" }, { status: 404 });
@@ -47,8 +49,14 @@ export async function POST(req: Request, { params }: { params: Promise<{ setId: 
     return NextResponse.json({ error: "answer_all" }, { status: 400 });
   }
 
+  // Passed already: the set is done (admins may keep trying it out).
+  if (!access.isAdmin && (await hasPassed(admin, authed.user.id, set.id))) {
+    return NextResponse.json({ error: "already_passed" }, { status: 409 });
+  }
+
   const answers = body!.answers as number[];
   const g = grade(set.questions, answers);
+  const reward = { passed: isPass(g.score, g.total, set.pass_percent), ...passReward(g.score, g.total, set) };
   const { data: saved, error } = await admin
     .from("exercise_attempts")
     .insert({
@@ -58,6 +66,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ setId: 
       answers,
       score: g.score,
       total: g.total,
+      passed: reward.passed,
     })
     .select("created_at")
     .single();
@@ -66,5 +75,18 @@ export async function POST(req: Request, { params }: { params: Promise<{ setId: 
     return NextResponse.json({ error: "db_error" }, { status: 500 });
   }
 
-  return NextResponse.json({ result: { ...g, submitted_at: saved.created_at } });
+  const pass = { pass_percent: set.pass_percent, passed: reward.passed };
+  if (!reward.passed) {
+    // Score only: no key, no per-question marks.
+    return NextResponse.json({ attempt: { score: g.score, total: g.total, submitted_at: saved.created_at }, ...pass });
+  }
+  const coins = access.isAdmin
+    ? 0
+    : await awardPassCoins(admin, authed.user.id, set, reward.coins, reward.perfect);
+  return NextResponse.json({
+    result: { ...g, submitted_at: saved.created_at },
+    ...pass,
+    coins_awarded: coins,
+    can_retake: access.isAdmin,
+  });
 }

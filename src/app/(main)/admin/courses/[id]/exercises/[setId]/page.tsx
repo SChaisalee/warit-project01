@@ -28,6 +28,9 @@ import { apiFetch, ApiError, useCourse, thaiDateTime } from "@/lib/exercises-cli
 import {
   applyAnswerKey,
   choiceLabel,
+  DEFAULT_PASS_PERCENT,
+  MAX_REWARD_COINS,
+  passScore,
   DEFAULT_CHOICES,
   MAX_CHOICES,
   MAX_QUESTIONS,
@@ -46,6 +49,9 @@ type SetRow = {
   book_ref: string | null;
   is_published: boolean;
   questions: ExerciseQuestion[];
+  pass_percent: number;
+  pass_coins: number;
+  perfect_coins: number;
   video_storage_key: string | null;
   video_size_bytes: number | null;
   video_duration_seconds: number | null;
@@ -77,6 +83,10 @@ export default function AdminExerciseEditorPage() {
   const [set, setSet] = useState<SetRow | null | undefined>(undefined);
   const [title, setTitle] = useState("");
   const [bookRef, setBookRef] = useState("");
+  // Kept as text while typing; clamped by the server on save.
+  const [passPercent, setPassPercent] = useState("");
+  const [passCoins, setPassCoins] = useState("");
+  const [perfectCoins, setPerfectCoins] = useState("");
   const [questions, setQuestions] = useState<ExerciseQuestion[]>([]);
   const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -88,6 +98,9 @@ export default function AdminExerciseEditorPage() {
     setSet(row);
     setTitle(row.title);
     setBookRef(row.book_ref ?? "");
+    setPassPercent(String(row.pass_percent));
+    setPassCoins(String(row.pass_coins));
+    setPerfectCoins(String(row.perfect_coins));
     setQuestions(row.questions);
     setDirty(false);
   }, []);
@@ -155,7 +168,14 @@ export default function AdminExerciseEditorPage() {
     setSaving(true);
     setMessage(null);
     try {
-      const body: Record<string, unknown> = { title, book_ref: bookRef, questions };
+      const body: Record<string, unknown> = {
+        title,
+        book_ref: bookRef,
+        questions,
+        pass_percent: Number(passPercent) || DEFAULT_PASS_PERCENT,
+        pass_coins: Number(passCoins) || 0,
+        perfect_coins: Number(perfectCoins) || 0,
+      };
       if (publish !== undefined) body.is_published = publish;
       const r = await apiFetch<{ set: SetRow }>(`/api/admin/exercises/${setId}`, "PUT", body);
       adopt(r.set);
@@ -290,6 +310,45 @@ export default function AdminExerciseEditorPage() {
                 className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
               />
             </div>
+          </div>
+
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <p className="mb-3 text-sm font-semibold text-slate-700">เกณฑ์ผ่านและเหรียญรางวัล</p>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {(
+                [
+                  ["ex-pass", "ต้องได้อย่างน้อย", "%", passPercent, setPassPercent, 1, 100],
+                  ["ex-pass-coins", "ผ่านได้", "เหรียญ", passCoins, setPassCoins, 0, MAX_REWARD_COINS],
+                  ["ex-perfect-coins", "ได้คะแนนเต็มได้", "เหรียญ", perfectCoins, setPerfectCoins, 0, MAX_REWARD_COINS],
+                ] as const
+              ).map(([fieldId, label, unit, value, setValue, min, max]) => (
+                <div key={fieldId}>
+                  <label htmlFor={fieldId} className="mb-1 block text-sm text-slate-600">{label}</label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      id={fieldId}
+                      type="number"
+                      inputMode="numeric"
+                      min={min}
+                      max={max}
+                      value={value}
+                      onChange={(e) => {
+                        setValue(e.target.value);
+                        setDirty(true);
+                      }}
+                      className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
+                    />
+                    <span className="shrink-0 text-sm text-slate-500">{unit}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">
+              {questions.length > 0 && Number(passPercent) > 0
+                ? `ชุดนี้ ${questions.length} ข้อ ต้องถูกอย่างน้อย ${passScore(questions.length, Math.min(100, Number(passPercent)))} ข้อถึงผ่าน · `
+                : ""}
+              ยังไม่ผ่านจะเห็นแค่คะแนนรวมแล้วทำใหม่ได้ ผ่านแล้วจะเห็นเฉลยกับคลิปเฉลยและได้เหรียญ (ครั้งเดียว) ได้คะแนนเต็มจะได้เหรียญตามช่องคะแนนเต็มแทน
+            </p>
           </div>
 
           <div className="mt-5 rounded-2xl bg-brand-50/70 p-4">

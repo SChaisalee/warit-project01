@@ -85,7 +85,12 @@ Vercel (host, region `sin1`, auto-deploy on push to `master`).
 questions: `questions` jsonb with the answer key + explanations, answer clip in
 R2) + `exercise_attempts` — both RLS with NO policies and no anon/authenticated
 grants: only the service-role `/api/exercises/*` and `/api/admin/exercises/*`
-routes touch them, so the key stays hidden until a student submits. `course_community`
+routes touch them, so the key stays hidden until a student passes. Each set
+has `pass_percent` (default 60) and coin rewards `pass_coins` / `perfect_coins`
+(full score pays perfect instead of pass). Below the mark the student sees only
+their total and may retake; reaching it (`exercise_attempts.passed`) opens the
+key, explanations and answer clip, pays coins once (`apply_coin_transaction`,
+key `exercise-pass:<set>:<user>`) and ends the set (admins can still retake). `course_community`
 (LINE Open Chat link per course; same no-policy setup, read only by
 `/api/community` after a purchase check, pre-orders included). `course_files`
 (study PDFs per course, files in R2 under `course-<id>/files/`; same no-policy
