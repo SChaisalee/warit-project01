@@ -55,13 +55,13 @@ async function sendReceipt(
     const [{ data: bookRows }, { data: shippingRow }] = await Promise.all([
       admin
         .from("order_items")
-        .select("course_id, book_title, book_price, book_qty")
+        .select("course_id, book_title, book_price, book_qty, book_only")
         .eq("order_id", order.id)
         .gt("book_qty", 0),
       admin.from("orders").select("shipping_address").eq("id", order.id).maybeSingle(),
     ]);
     const bookByCourse = new Map(
-      ((bookRows ?? []) as { course_id: number; book_title: string; book_price: number; book_qty: number }[]).map(
+      ((bookRows ?? []) as { course_id: number; book_title: string; book_price: number; book_qty: number; book_only: boolean }[]).map(
         (b) => [b.course_id, b]
       )
     );
@@ -78,6 +78,7 @@ async function sendReceipt(
           course_title: i.course_title,
           price: i.price,
           book: book ? { title: book.book_title, price: book.book_price, qty: book.book_qty } : null,
+          bookOnly: book?.book_only ?? false,
         };
       }),
       shippingAddress: (shippingRow?.shipping_address as ShippingAddress | null) ?? null,

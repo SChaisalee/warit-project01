@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { courses as staticCourses } from "@/lib/data";
 import { rateLimit } from "@/lib/rate-limit";
@@ -24,6 +25,8 @@ type Body = {
   items: Array<{
     id: number;
     withBook?: boolean;
+    // Only the book, for a course the student already owns (one item only).
+    bookOnly?: boolean;
   }>;
   shipping?: unknown;
 };
@@ -90,6 +93,141 @@ async function priceItems(
   return { ok: true, items };
 }
 
+type Priced = { ok: true; lines: PricedLine[] } | { ok: false; res: NextResponse };
+
+const DB_ERROR = () =>
+  NextResponse.json({ error: "db_error", message: "เกิดข้อผิดพลาด กรุณาลองใหม่" }, { status: 500 });
+
+// Normal purchase: courses priced on the server, each with its book if asked.
+async function priceCourseOrder(
+  admin: SupabaseClient,
+  supabase: SupabaseClient,
+  items: Body["items"],
+  ids: number[]
+): Promise<Priced> {
+  const withBook = new Set(items.filter((i) => i?.withBook === true).map((i) => Number(i.id)));
+
+  // Look up price and title server-side — never trust anything priced by the client
+  const priced = await priceItems(ids);
+  if (!priced.ok) {
+    return {
+      ok: false,
+      res: NextResponse.json(
+        {
+          error: "course_not_found",
+          message: "มีคอร์สที่ปิดการขายแล้วหรือไม่พบอยู่ในรายการ กรุณานำออกแล้วลองใหม่",
+          courseId: priced.missingId,
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  // Books are priced from public.course_books on the server, and must be on
+  // sale for that exact course.
+  const books = new Map<number, CourseBook>();
+  if (withBook.size > 0) {
+    const { data, error } = await admin.from("course_books").select(BOOK_COLUMNS).in("course_id", [...withBook]);
+    if (error) {
+      console.error("[checkout] failed to load books", error);
+      return { ok: false, res: DB_ERROR() };
+    }
+    for (const b of (data ?? []) as CourseBook[]) books.set(b.course_id, b);
+  }
+  const built = buildLines(priced.items, withBook, books);
+  if (!built.ok) {
+    return {
+      ok: false,
+      res: NextResponse.json(
+        {
+          error: "book_unavailable",
+          message: "หนังสือของคอร์สนี้ยังไม่เปิดจำหน่าย กรุณาเลือกแบบไม่รับหนังสือ",
+          courseId: built.unavailableBookFor,
+        },
+        { status: 400 }
+      ),
+    };
+  }
+
+  // Reject courses the user already owns so they can't be charged twice for the
+  // same course (the grant is idempotent, so a second purchase = paying for
+  // nothing). RLS scopes this to the user's own entitlements.
+  const { data: owned } = await supabase
+    .from("user_courses")
+    .select("course_id")
+    .in(
+      "course_id",
+      built.lines.map((l) => l.courseId)
+    );
+  if (owned && owned.length > 0) {
+    const ownedIds = new Set(owned.map((o) => o.course_id as number));
+    const dup = built.lines.find((l) => ownedIds.has(l.courseId));
+    return {
+      ok: false,
+      res: NextResponse.json(
+        { error: "already_owned", message: `คุณมีคอร์ส "${dup?.courseTitle ?? ""}" อยู่แล้ว` },
+        { status: 409 }
+      ),
+    };
+  }
+  return { ok: true, lines: built.lines };
+}
+
+// Book bought later: the student must own the course, the book must be on
+// sale, and they get it once — a paid book order for this course that wasn't
+// cancelled means no second one. Works even if the course itself is no longer
+// sold, since only the book is being bought.
+async function priceBookOnlyOrder(admin: SupabaseClient, userId: string, courseId: number): Promise<Priced> {
+  const fail = (status: number, error: string, message: string): Priced => ({
+    ok: false,
+    res: NextResponse.json({ error, message, courseId }, { status }),
+  });
+
+  const [{ data: owned }, { data: book }, { data: had, error: hadErr }] = await Promise.all([
+    admin.from("user_courses").select("course_id").eq("user_id", userId).eq("course_id", courseId).maybeSingle(),
+    admin.from("course_books").select(BOOK_COLUMNS).eq("course_id", courseId).maybeSingle(),
+    admin
+      .from("order_items")
+      .select("order_id, orders!inner(user_id, status, shipping_status)")
+      .eq("course_id", courseId)
+      .gt("book_qty", 0)
+      .eq("orders.user_id", userId)
+      .eq("orders.status", "paid")
+      .limit(10),
+  ]);
+  if (hadErr) {
+    console.error("[checkout] failed to check earlier book orders", hadErr);
+    return { ok: false, res: DB_ERROR() };
+  }
+  if (!owned) return fail(403, "not_owned", "สั่งหนังสืออย่างเดียวได้เฉพาะคอร์สที่คุณซื้อแล้ว");
+  const b = book as CourseBook | null;
+  if (!b || !b.is_available) return fail(400, "book_unavailable", "หนังสือของคอร์สนี้ยังไม่เปิดจำหน่าย");
+  const already = (had ?? []).some((r) => {
+    const o = (Array.isArray(r.orders) ? r.orders[0] : r.orders) as { shipping_status: string | null } | null;
+    return o?.shipping_status !== "cancelled";
+  });
+  if (already) return fail(409, "book_already_ordered", "คุณสั่งหนังสือของคอร์สนี้ไปแล้ว ดูสถานะได้ที่หน้า หนังสือของฉัน");
+
+  const staticCourse = staticCourses.find((c) => c.id === courseId);
+  let title = staticCourse?.title ?? null;
+  if (!title) {
+    const { data } = await admin.from("courses").select("title").eq("id", courseId).maybeSingle();
+    title = (data?.title as string | undefined) ?? "คอร์ส";
+  }
+  return {
+    ok: true,
+    lines: [
+      {
+        courseId,
+        courseTitle: title,
+        coursePrice: 0,
+        book: { title: b.title, price: b.price, qty: 1 },
+        bookOnly: true,
+      },
+    ],
+  };
+}
+
 // Same items, same book choices and same address as an unpaid order created a
 // moment ago → that order (and its QR) is reused instead of charging twice.
 function itemSignature(items: { courseId: number; bookQty: number }[], shipping: unknown): string {
@@ -149,53 +287,19 @@ export async function POST(req: Request) {
   if (ids.some((id) => !Number.isInteger(id) || id <= 0)) {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
-  const withBook = new Set(
-    body.items.filter((i) => i?.withBook === true).map((i) => Number(i.id))
-  );
-
-  // Look up price and title server-side — never trust anything priced by the client
-  const priced = await priceItems(ids);
-  if (!priced.ok) {
-    return NextResponse.json(
-      {
-        error: "course_not_found",
-        message: "มีคอร์สที่ปิดการขายแล้วหรือไม่พบอยู่ในรายการ กรุณานำออกแล้วลองใหม่",
-        courseId: priced.missingId,
-      },
-      { status: 400 }
-    );
-  }
   const admin = adminClient();
 
-  // Books are priced from public.course_books on the server, and must be on
-  // sale for that exact course.
-  const books = new Map<number, CourseBook>();
-  if (withBook.size > 0) {
-    const { data, error } = await admin
-      .from("course_books")
-      .select(BOOK_COLUMNS)
-      .in("course_id", [...withBook]);
-    if (error) {
-      console.error("[checkout] failed to load books", error);
-      return NextResponse.json(
-        { error: "db_error", message: "เกิดข้อผิดพลาด กรุณาลองใหม่" },
-        { status: 500 }
-      );
-    }
-    for (const b of (data ?? []) as CourseBook[]) books.set(b.course_id, b);
+  // Either a normal purchase (courses, each with or without its book) or a
+  // book bought later for a course the student already owns — never mixed.
+  const bookOnly = body.items.some((i) => i?.bookOnly === true);
+  if (bookOnly && body.items.length !== 1) {
+    return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
-  const built = buildLines(priced.items, withBook, books);
-  if (!built.ok) {
-    return NextResponse.json(
-      {
-        error: "book_unavailable",
-        message: "หนังสือของคอร์สนี้ยังไม่เปิดจำหน่าย กรุณาเลือกแบบไม่รับหนังสือ",
-        courseId: built.unavailableBookFor,
-      },
-      { status: 400 }
-    );
-  }
-  const lines: PricedLine[] = built.lines;
+  const priced = bookOnly
+    ? await priceBookOnlyOrder(admin, user.id, ids[0])
+    : await priceCourseOrder(admin, supabase, body.items, ids);
+  if (!priced.ok) return priced.res;
+  const lines: PricedLine[] = priced.lines;
 
   // A book has to be delivered: no valid address, no order and no QR.
   let shipping: ShippingAddress | null = null;
@@ -212,28 +316,6 @@ export async function POST(req: Request) {
       );
     }
     shipping = checked.value;
-  }
-
-  // Reject courses the user already owns so they can't be charged twice for the
-  // same course (the grant is idempotent, so a second purchase = paying for
-  // nothing). RLS scopes this to the user's own entitlements.
-  const { data: owned } = await supabase
-    .from("user_courses")
-    .select("course_id")
-    .in(
-      "course_id",
-      lines.map((l) => l.courseId)
-    );
-  if (owned && owned.length > 0) {
-    const ownedIds = new Set(owned.map((o) => o.course_id as number));
-    const dup = lines.find((l) => ownedIds.has(l.courseId));
-    return NextResponse.json(
-      {
-        error: "already_owned",
-        message: `คุณมีคอร์ส "${dup?.courseTitle ?? ""}" อยู่แล้ว`,
-      },
-      { status: 409 }
-    );
   }
 
   const totalSatang = orderTotal(lines) * 100;
@@ -309,6 +391,7 @@ export async function POST(req: Request) {
     book_title: l.book?.title ?? null,
     book_price: l.book ? l.book.price * 100 : 0,
     book_qty: l.book?.qty ?? 0,
+    book_only: l.bookOnly ?? false,
   }));
   const { error: itemsErr } = await admin.from("order_items").insert(itemRows);
   if (itemsErr) {

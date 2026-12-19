@@ -31,6 +31,9 @@ export type PricedLine = {
   courseTitle: string;
   coursePrice: number;
   book: { title: string; price: number; qty: number } | null;
+  // The student already owns the course and is buying only its book later:
+  // coursePrice is 0 and book is always set.
+  bookOnly?: boolean;
 };
 
 export function lineTotal(line: PricedLine): number {

@@ -11,7 +11,7 @@ const RANGES: Record<string, number | null> = { "7": 7, "30": 30, "90": 90, all:
 type Raw = {
   unit: "day" | "month";
   series: { date: string; revenue: number; orders: number; students: number }[];
-  courses: { courseId: number; title: string; withBook: number; courseOnly: number; amount: number }[];
+  courses: { courseId: number; title: string; withBook: number; courseOnly: number; bookLater: number; amount: number }[];
 };
 
 export async function GET(req: Request) {
@@ -32,7 +32,7 @@ export async function GET(req: Request) {
       unit: raw.unit,
       // satang → baht
       series: raw.series.map((s) => ({ ...s, revenue: Number(s.revenue) / 100 })),
-      courses: raw.courses.map((c) => ({ ...c, amount: Number(c.amount) / 100 })),
+      courses: raw.courses.map((c) => ({ ...c, bookLater: c.bookLater ?? 0, amount: Number(c.amount) / 100 })),
     },
     { headers: { "Cache-Control": "no-store" } }
   );

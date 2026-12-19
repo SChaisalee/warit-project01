@@ -8,7 +8,9 @@ import { AdminPageHeader, ErrorState } from "@/components/admin/AdminParts";
 import { adminJson } from "@/lib/admin-fetch";
 
 type Point = { date: string; revenue: number; orders: number; students: number };
-type CourseRow = { courseId: number; title: string; withBook: number; courseOnly: number; amount: number };
+// bookLater = books bought on their own by students who already had the course
+// (not a second course purchase, so outside the bars).
+type CourseRow = { courseId: number; title: string; withBook: number; courseOnly: number; bookLater: number; amount: number };
 type Charts = { unit: "day" | "month"; series: Point[]; courses: CourseRow[] };
 
 const RANGES = [
@@ -295,7 +297,11 @@ function TimeChart({
 function CourseChart({ rows }: { rows: CourseRow[] }) {
   const max = Math.max(1, ...rows.map((r) => r.withBook + r.courseOnly));
   const totals = useMemo(
-    () => rows.reduce((t, r) => ({ withBook: t.withBook + r.withBook, courseOnly: t.courseOnly + r.courseOnly }), { withBook: 0, courseOnly: 0 }),
+    () =>
+      rows.reduce(
+        (t, r) => ({ withBook: t.withBook + r.withBook, courseOnly: t.courseOnly + r.courseOnly, bookLater: t.bookLater + r.bookLater }),
+        { withBook: 0, courseOnly: 0, bookLater: 0 }
+      ),
     [rows]
   );
   const all = totals.withBook + totals.courseOnly;
@@ -311,6 +317,9 @@ function CourseChart({ rows }: { rows: CourseRow[] }) {
             <p className="text-sm text-slate-600">
               ซื้อพร้อมหนังสือ {all > 0 ? Math.round((totals.withBook / all) * 100) : 0}%
             </p>
+            {totals.bookLater > 0 && (
+              <p className="text-sm text-slate-600">สั่งหนังสือภายหลัง {count(totals.bookLater)} เล่ม</p>
+            )}
           </div>
           {/* legend (2 series) */}
           <div className="mt-3 flex flex-wrap gap-4 text-xs text-slate-600">
@@ -331,9 +340,12 @@ function CourseChart({ rows }: { rows: CourseRow[] }) {
                   <div className="mb-1.5 flex items-baseline justify-between gap-3 text-sm">
                     <span className="min-w-0 truncate font-medium text-slate-800">{r.title}</span>
                     <span className="shrink-0 text-slate-600">
-                      {count(n)} รายการ · <span className="font-semibold text-slate-900">{baht(r.amount)}</span>
+                      {count(n)} รายการ
+                      {r.bookLater > 0 && <> + หนังสือภายหลัง {count(r.bookLater)}</>} ·{" "}
+                      <span className="font-semibold text-slate-900">{baht(r.amount)}</span>
                     </span>
                   </div>
+                  {n > 0 && (
                   <div className="flex h-7 gap-0.5" style={{ width: `${Math.max((n / max) * 100, 6)}%` }}>
                     {r.withBook > 0 && (
                       <Segment value={r.withBook} total={n} color={C1} label={`ซื้อพร้อมหนังสือ ${count(r.withBook)}`} roundLeft roundRight={r.courseOnly === 0} />
@@ -342,15 +354,16 @@ function CourseChart({ rows }: { rows: CourseRow[] }) {
                       <Segment value={r.courseOnly} total={n} color={C2} label={`คอร์สอย่างเดียว ${count(r.courseOnly)}`} roundLeft={r.withBook === 0} roundRight />
                     )}
                   </div>
+                  )}
                 </li>
               );
             })}
           </ul>
-          <p className="mt-4 text-xs text-slate-500">ยอดเงินคิดจากราคาคอร์สและหนังสือในแต่ละรายการ</p>
+          <p className="mt-4 text-xs text-slate-500">ยอดเงินคิดจากราคาคอร์สและหนังสือในแต่ละรายการ รวมหนังสือที่สั่งภายหลัง</p>
           <TableView
             caption="ยอดขายแยกคอร์ส"
-            head={["คอร์ส", "พร้อมหนังสือ", "คอร์สอย่างเดียว", "ยอดเงิน"]}
-            rows={rows.map((r) => [r.title, count(r.withBook), count(r.courseOnly), baht(r.amount)])}
+            head={["คอร์ส", "พร้อมหนังสือ", "คอร์สอย่างเดียว", "หนังสือภายหลัง", "ยอดเงิน"]}
+            rows={rows.map((r) => [r.title, count(r.withBook), count(r.courseOnly), count(r.bookLater), baht(r.amount)])}
           />
         </>
       )}

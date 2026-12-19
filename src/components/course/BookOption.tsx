@@ -96,7 +96,7 @@ function Choice({
 // been uploaded in /admin/books). The first image is the main cover.
 const SET_COVERS: Record<number, string[]> = { [ATLAS_COURSE_ID]: ATLAS_BOOKS.map((b) => b.src) };
 
-function coversFor(book: CourseBook): string[] {
+export function coversFor(book: CourseBook): string[] {
   return book.cover_url ? [book.cover_url] : (SET_COVERS[book.course_id] ?? []);
 }
 

@@ -1,16 +1,27 @@
 import { NextResponse } from "next/server";
-import { authenticateAdmin } from "@/lib/admin-server";
+import { authenticateAdmin, type AdminAuthed } from "@/lib/admin-server";
 import {
   completeMultipartUpload,
   abortMultipartUpload,
   headObject,
   deleteObject,
+  readObjectStart,
 } from "@/lib/r2-server";
+import {
+  MAX_COURSE_FILE_BYTES,
+  cleanFileTitle,
+  cleanPdfName,
+  isCourseFileKey,
+  isPdfStart,
+} from "@/lib/course-files";
 
 export const runtime = "nodejs";
 
 type Body = {
-  kind?: "lesson" | "preview" | "exercise";
+  kind?: "lesson" | "preview" | "exercise" | "file";
+  courseId?: number;   // study file: its course
+  title?: string;      // study file: name shown to students
+  fileName?: string;   // study file: original file name (download name)
   lessonId?: string;
   previewCourseId?: number;
   exerciseSetId?: string;
@@ -28,7 +39,7 @@ export async function POST(req: Request) {
       { status: authed.error === "unauthorized" ? 401 : 403 }
     );
   }
-  const { admin } = authed;
+  const { admin, user } = authed;
 
   let body: Body;
   try {
@@ -36,6 +47,8 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "invalid_body" }, { status: 400 });
   }
+
+  if (body.kind === "file") return completeCourseFile(admin, user.id, body);
 
   const isPreview = body.kind === "preview";
   const isExercise = body.kind === "exercise";
@@ -156,4 +169,79 @@ export async function POST(req: Request) {
   }
 
   return NextResponse.json({ ok: true, key: body.key, size: head?.size });
+}
+
+// Study PDF: finish the upload, check it really is a PDF within the size cap,
+// then add it to the end of the course's file list. Anything that fails the
+// checks is deleted from R2 straight away.
+async function completeCourseFile(
+  admin: AdminAuthed["admin"],
+  userId: string,
+  body: Body
+): Promise<NextResponse> {
+  const courseId = Number(body.courseId);
+  if (
+    !Number.isInteger(courseId) ||
+    !body.key ||
+    !body.uploadId ||
+    !Array.isArray(body.parts) ||
+    body.parts.length === 0
+  ) {
+    return NextResponse.json({ error: "missing_fields" }, { status: 400 });
+  }
+  // Only a key that init handed out for this course.
+  if (!isCourseFileKey(body.key, courseId)) {
+    return NextResponse.json({ error: "invalid_key" }, { status: 400 });
+  }
+  try {
+    await completeMultipartUpload(
+      body.key,
+      body.uploadId,
+      body.parts.map((p) => ({ PartNumber: p.partNumber, ETag: p.etag }))
+    );
+  } catch (e) {
+    console.error("[upload/complete] course file complete failed", e);
+    await abortMultipartUpload(body.key, body.uploadId);
+    return NextResponse.json({ error: "r2_complete_failed" }, { status: 502 });
+  }
+
+  const reject = async (error: string) => {
+    try {
+      await deleteObject(body.key);
+    } catch (e) {
+      console.error("[upload/complete] rejected file delete failed", e);
+    }
+    return NextResponse.json({ error }, { status: 400 });
+  };
+  const head = await headObject(body.key);
+  if (!head || head.size <= 0 || head.size > MAX_COURSE_FILE_BYTES) return reject("file_too_large");
+  if (!isPdfStart(await readObjectStart(body.key, 5))) return reject("not_pdf");
+
+  const fileName = cleanPdfName(body.fileName ?? "");
+  const { data: last } = await admin
+    .from("course_files")
+    .select("sort_index")
+    .eq("course_id", courseId)
+    .order("sort_index", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data: row, error } = await admin
+    .from("course_files")
+    .insert({
+      course_id: courseId,
+      title: cleanFileTitle(body.title, fileName),
+      file_name: fileName,
+      storage_key: body.key,
+      size_bytes: head.size,
+      sort_index: ((last?.sort_index as number | undefined) ?? -1) + 1,
+      created_by: userId,
+    })
+    .select("id, title, file_name, size_bytes")
+    .single();
+  if (error || !row) {
+    console.error("[upload/complete] course file insert failed", error);
+    await deleteObject(body.key).catch(() => {});
+    return NextResponse.json({ error: "db_update_failed" }, { status: 500 });
+  }
+  return NextResponse.json({ ok: true, file: row });
 }

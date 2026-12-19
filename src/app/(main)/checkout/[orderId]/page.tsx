@@ -55,6 +55,8 @@ type OrderItemRow = {
   book_title: string | null;
   book_price: number;
   book_qty: number;
+  // Only the book, for a course bought in an earlier order (price is 0).
+  book_only?: boolean;
 };
 
 function OrderLines({ items }: { items: OrderItemRow[] }) {
@@ -63,8 +65,12 @@ function OrderLines({ items }: { items: OrderItemRow[] }) {
       {items.map((it) => (
         <div key={it.course_id} className="space-y-1.5 text-sm">
           <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0 font-medium text-slate-900 line-clamp-2">{it.course_title}</div>
-            <div className="whitespace-nowrap text-slate-700">฿{(it.price / 100).toLocaleString()}</div>
+            <div className="min-w-0 font-medium text-slate-900 line-clamp-2">
+              {it.book_only ? `หนังสือสำหรับคอร์ส ${it.course_title}` : it.course_title}
+            </div>
+            {!it.book_only && (
+              <div className="whitespace-nowrap text-slate-700">฿{(it.price / 100).toLocaleString()}</div>
+            )}
           </div>
           {it.book_qty > 0 && (
             <div className="flex items-start justify-between gap-3 text-slate-600">
@@ -142,7 +148,7 @@ export default function CheckoutPage() {
 
       const { data: its } = await supabase
         .from("order_items")
-        .select("course_id,course_title,price,book_title,book_price,book_qty")
+        .select("course_id,course_title,price,book_title,book_price,book_qty,book_only")
         .eq("order_id", orderId);
       if (!active) return;
       setItems((its as OrderItemRow[]) ?? []);
@@ -414,6 +420,7 @@ export default function CheckoutPage() {
               </p>
               <RefundNote
                 withBook={items.some((it) => it.book_qty > 0)}
+                bookOnly={items.length > 0 && items.every((it) => it.book_only)}
                 preorder={items.length > 0 && items.every((it) => isPreorder(it.course_id))}
                 className="mx-auto mb-6 max-w-md"
               />
@@ -593,13 +600,17 @@ function SuccessState({
 }) {
   // Local copy so a delivery confirmation updates the steps in place.
   const [order, setOrder] = useState<OrderRow>(initialOrder);
-  const preorderOnly = items.length > 0 && items.every((it) => isPreorder(it.course_id));
+  // A book bought later for a course the student already had: nothing new to
+  // start learning, so the page points to the book's delivery instead.
+  const booksOnly = items.length > 0 && items.every((it) => it.book_only);
+  const courseItems = items.filter((it) => !it.book_only);
+  const preorderOnly = courseItems.length > 0 && courseItems.every((it) => isPreorder(it.course_id));
   // The course's LINE group: the first thing to do after paying.
   const chats = useOpenChatLinks(
-    items.map((it) => it.course_id),
+    courseItems.map((it) => it.course_id),
     true
   );
-  const chatItems = items.filter((it) => chats[it.course_id]);
+  const chatItems = courseItems.filter((it) => chats[it.course_id]);
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
@@ -623,15 +634,19 @@ function SuccessState({
               ชำระเงินสำเร็จ! 🎉
             </h1>
             <p className="text-slate-600 mb-8 text-lg">
-              {preorderOnly ? PREORDER_TEXT.waiting : "ขอบคุณที่ร่วมเรียนกับเรา คุณสามารถเริ่มเรียนได้ทันที"}
+              {booksOnly
+                ? "เราจะจัดส่งหนังสือให้เร็วที่สุด ติดตามสถานะได้ที่หน้า หนังสือของฉัน"
+                : preorderOnly
+                  ? PREORDER_TEXT.waiting
+                  : "ขอบคุณที่ร่วมเรียนกับเรา คุณสามารถเริ่มเรียนได้ทันที"}
             </p>
 
             <div className="bg-slate-50 rounded-2xl p-5 mb-6 text-left">
               <div className="text-xs font-medium uppercase tracking-wider text-slate-500 mb-2">
-                คอร์สของคุณ ({items.length})
+                {booksOnly ? "หนังสือที่สั่ง" : `คอร์สของคุณ (${courseItems.length})`}
               </div>
               <ul className="space-y-2">
-                {items.map((it) => (
+                {courseItems.map((it) => (
                   <li
                     key={it.course_id}
                     className="flex items-center gap-2 text-sm text-slate-700"
@@ -642,7 +657,7 @@ function SuccessState({
                 ))}
               </ul>
               {items.some((it) => it.book_qty > 0) && (
-                <ul className="mt-2 space-y-2">
+                <ul className={courseItems.length > 0 ? "mt-2 space-y-2" : "space-y-2"}>
                   {items
                     .filter((it) => it.book_qty > 0)
                     .map((it) => (
@@ -688,12 +703,12 @@ function SuccessState({
 
             <div className="flex flex-col sm:flex-row gap-3 justify-center">
               <Button
-                render={<Link href="/my-courses" />}
+                render={<Link href={booksOnly ? "/my-courses?tab=books" : "/my-courses"} />}
                 nativeButton={false}
                 size="lg"
                 className="bg-brand-700 hover:bg-brand-800 text-white px-6 h-12"
               >
-                {preorderOnly ? "ไปที่คอร์สของฉัน" : "เริ่มเรียนเลย"}
+                {booksOnly ? "ดูหนังสือของฉัน" : preorderOnly ? "ไปที่คอร์สของฉัน" : "เริ่มเรียนเลย"}
               </Button>
               <Button
                 render={<Link href="/courses" />}

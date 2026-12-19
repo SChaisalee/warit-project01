@@ -44,7 +44,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     admin
       .from("orders")
       .select(
-        "id, status, total_amount, created_at, paid_at, shipping_address, shipping_status, shipping_updated_at, order_items(course_id, course_title, price, book_title, book_price, book_qty)"
+        "id, status, total_amount, created_at, paid_at, shipping_address, shipping_status, shipping_updated_at, order_items(course_id, course_title, price, book_title, book_price, book_qty, book_only)"
       )
       .eq("user_id", id)
       .order("created_at", { ascending: false })

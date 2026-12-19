@@ -13,7 +13,7 @@ export type Delivery = {
   paid_at: string | null;
   shipping_status: string | null;
   tracking_number: string | null;
-  order_items: { course_title: string | null; book_title: string | null; book_qty: number }[];
+  order_items: { course_id: number; course_title: string | null; book_title: string | null; book_qty: number }[];
 };
 
 // The student's paid book orders (own orders only, via RLS). rows is null
@@ -27,7 +27,7 @@ export function useBookDeliveries(userId: string | undefined) {
     let active = true;
     void supabase
       .from("orders")
-      .select("id, paid_at, shipping_status, tracking_number, order_items(course_title, book_title, book_qty)")
+      .select("id, paid_at, shipping_status, tracking_number, order_items(course_id, course_title, book_title, book_qty)")
       .eq("user_id", userId)
       .eq("status", "paid")
       .not("shipping_address", "is", null)
@@ -43,6 +43,16 @@ export function useBookDeliveries(userId: string | undefined) {
 
   const reload = useCallback(() => setReloadKey((k) => k + 1), []);
   return { rows, reload };
+}
+
+/** Courses whose book the student already has (or has on the way). */
+export function bookCourseIds(rows: Delivery[]): Set<number> {
+  const ids = new Set<number>();
+  for (const o of rows) {
+    if (o.shipping_status === "cancelled") continue;
+    for (const i of o.order_items) if (i.book_qty > 0) ids.add(i.course_id);
+  }
+  return ids;
 }
 
 /** Orders still on their way (not delivered and not cancelled). */

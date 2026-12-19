@@ -35,6 +35,7 @@ import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { OpenChatButton, OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
+import { CourseFilesButton, useCourseFiles } from "@/components/learn/CourseFiles";
 import {
   generateCurriculum,
   flattenLessons,
@@ -365,6 +366,8 @@ export default function LearnPage() {
   // The course's LINE Open Chat (buyers only; the API checks the purchase).
   const chats = useOpenChatLinks(course ? [course.id] : [], !!user && owned && !!course);
   const chatUrl = course ? chats[course.id] : undefined;
+  // Study PDFs (none for pre-orders: the course isn't open yet).
+  const files = useCourseFiles(course?.id ?? 0, !!user && owned && !!course && !isPreorder(course.id));
 
   if (userLoading || !user || ownershipLoading || course === undefined) {
     return (
@@ -553,6 +556,7 @@ export default function LearnPage() {
                     <ClipboardList className="h-4 w-4" />
                   </Link>
                 )}
+                <CourseFilesButton files={files} />
                 {chatUrl && <OpenChatButton url={chatUrl} />}
                 {nextChapterIdx !== null && (
                   <button
@@ -571,14 +575,17 @@ export default function LearnPage() {
         </div>
       ) : (
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        <button
-          type="button"
-          onClick={backToMap}
-          className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-4 py-2 text-sm font-medium text-brand-800 shadow-sm backdrop-blur-md transition-colors hover:bg-white"
-        >
-          <MapIcon className="h-4 w-4" />
-          กลับไปที่แผนที่
-        </button>
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={backToMap}
+            className="inline-flex items-center gap-1.5 rounded-full border border-white/80 bg-white/70 px-4 py-2 text-sm font-medium text-brand-800 shadow-sm backdrop-blur-md transition-colors hover:bg-white"
+          >
+            <MapIcon className="h-4 w-4" />
+            กลับไปที่แผนที่
+          </button>
+          <CourseFilesButton files={files} className="h-[38px] border border-white/80 bg-white/70 px-4 text-sm shadow-sm backdrop-blur-md hover:bg-white" />
+        </div>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 lg:gap-8">
           {/* Main video + lesson content */}
           <div className="lg:col-span-2 space-y-6">

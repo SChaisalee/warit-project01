@@ -19,6 +19,8 @@ type LineItem = {
   course_title: string;
   price: number; // satang
   book?: { title: string; price: number; qty: number } | null; // price in satang per copy
+  // Only the book, for a course bought in an earlier order (price is 0).
+  bookOnly?: boolean;
 };
 
 // Mirrors ShippingAddress in src/lib/shipping.ts (kept local: email templates
@@ -60,6 +62,7 @@ export function ReceiptEmail({
   // Book orders also get a link straight to the "หนังสือของฉัน" tab, where
   // the delivery status and Flash tracking number show up.
   const hasBooks = items.some((i) => (i.book?.qty ?? 0) > 0);
+  const booksOnly = items.length > 0 && items.every((i) => i.bookOnly);
   const friendlyDate = new Date(paidAt).toLocaleString("th-TH", {
     dateStyle: "long",
     timeStyle: "short",
@@ -95,7 +98,9 @@ export function ReceiptEmail({
               </Text>
               <Text className="text-slate-600 text-sm mt-3 leading-6">
                 เราได้รับการชำระเงินของคุณเรียบร้อยแล้ว
-                คุณสามารถเริ่มเรียนคอร์สที่ซื้อได้ทันทีจากปุ่มด้านล่าง
+                {booksOnly
+                  ? " เราจะจัดส่งหนังสือไปตามที่อยู่ด้านล่าง ติดตามสถานะได้ที่หน้า หนังสือของฉัน"
+                  : " คุณสามารถเริ่มเรียนคอร์สที่ซื้อได้ทันทีจากปุ่มด้านล่าง"}
               </Text>
             </Section>
 
@@ -129,7 +134,7 @@ export function ReceiptEmail({
                 as="h2"
                 className="text-slate-900 text-base font-semibold m-0 mb-4"
               >
-                คอร์สที่ซื้อ ({items.length})
+                {booksOnly ? "รายการที่ซื้อ" : `คอร์สที่ซื้อ (${items.length})`}
               </Heading>
               {items.map((item) => (
                 <div
@@ -140,19 +145,23 @@ export function ReceiptEmail({
                     <tr>
                       <td className="align-top">
                         <Text className="text-slate-900 font-medium m-0 text-sm leading-5">
-                          {item.course_title}
+                          {item.bookOnly ? `หนังสือสำหรับคอร์ส ${item.course_title}` : item.course_title}
                         </Text>
-                        <Link
-                          href={`${siteUrl}/learn/${item.course_id}`}
-                          className="text-[#015639] text-xs no-underline font-medium"
-                        >
-                          เริ่มเรียนทันที →
-                        </Link>
+                        {!item.bookOnly && (
+                          <Link
+                            href={`${siteUrl}/learn/${item.course_id}`}
+                            className="text-[#015639] text-xs no-underline font-medium"
+                          >
+                            เริ่มเรียนทันที →
+                          </Link>
+                        )}
                       </td>
                       <td className="align-top text-right whitespace-nowrap pl-3">
-                        <Text className="text-slate-700 text-sm m-0">
-                          {formatBaht(item.price)}
-                        </Text>
+                        {!item.bookOnly && (
+                          <Text className="text-slate-700 text-sm m-0">
+                            {formatBaht(item.price)}
+                          </Text>
+                        )}
                       </td>
                     </tr>
                     {item.book && item.book.qty > 0 && (

@@ -27,6 +27,7 @@ import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
 import { AdminOpenChatSection } from "@/components/community/AdminOpenChatSection";
+import { AdminCourseFilesSection } from "@/components/admin/AdminCourseFilesSection";
 import {
   uploadFileMultipart,
   type UploadHandle,
@@ -561,6 +562,8 @@ export default function AdminCoursePage() {
             </Button>
           </div>
         </section>
+
+        <AdminCourseFilesSection courseId={course.id} />
 
         <AdminOpenChatSection courseId={course.id} />
       </div>

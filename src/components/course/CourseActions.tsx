@@ -18,6 +18,8 @@ import {
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { Button } from "@/components/ui/button";
 import { BuyFlowDialog } from "@/components/course/BuyFlowDialog";
+import { BookAddOnButton } from "@/components/course/BookAddOn";
+import { bookCourseIds, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
 import { useCart, type CartItem } from "@/lib/cart-store";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
@@ -52,8 +54,15 @@ export function CourseActions({ item, onSale = true }: Props) {
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
 
-  const { books, loading: bookLoading } = useBooks(onSale ? [item.id] : []);
+  // Owners of a course that is no longer sold can still order its book.
+  const { books, loading: bookLoading } = useBooks(onSale || owned ? [item.id] : []);
   const book = books.get(item.id) ?? null;
+  // Owners who never got the book can order it on its own (once).
+  const { rows: deliveries } = useBookDeliveries(owned ? user?.id : undefined);
+  const bookAddOn =
+    mounted && owned && book && user && deliveries && !bookCourseIds(deliveries).has(item.id) ? (
+      <BookAddOnButton item={item} book={book} userId={user.id} className="w-full" />
+    ) : null;
   const preorder = isPreorder(item.id);
   // The book question (and, with the book, the delivery address) comes AFTER
   // the student presses "ซื้อคอร์สนี้", in BuyFlowDialog.
@@ -140,6 +149,7 @@ export function CourseActions({ item, onSale = true }: Props) {
             <div className="text-xs text-gold-900/80">{PREORDER_TEXT.waiting}</div>
           </div>
         </div>
+        {bookAddOn}
         <Button
           render={<Link href="/my-courses" />}
           nativeButton={false}
@@ -175,6 +185,7 @@ export function CourseActions({ item, onSale = true }: Props) {
           <Play className="h-4 w-4 mr-1.5" fill="currentColor" />
           เริ่มเรียนเลย
         </Button>
+        {bookAddOn}
         <Button
           render={<Link href="/my-courses" />}
           nativeButton={false}

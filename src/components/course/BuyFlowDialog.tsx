@@ -26,35 +26,40 @@ type Step = "book" | "address";
 // book: 1) take the book or not, 2) (only with the book) the delivery
 // address, then the PromptPay QR. The server re-prices everything and
 // re-validates the address; nothing here is trusted.
+// bookOnly: the student already owns the course and is ordering just its book,
+// so the dialog is the address step alone and the total is the book price.
 export function BuyFlowDialog({
   open,
   onOpenChange,
   item,
   book,
   userId,
+  bookOnly = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   item: CartItem;
   book: CourseBook;
   userId: string;
+  bookOnly?: boolean;
 }) {
   const router = useRouter();
-  const [step, setStep] = useState<Step>("book");
-  const [withBook, setWithBook] = useState(false);
+  const firstStep: Step = bookOnly ? "address" : "book";
+  const [step, setStep] = useState<Step>(firstStep);
+  const [withBook, setWithBook] = useState(bookOnly);
   const [shipping, setShipping] = useState<ShippingAddress>(EMPTY_SHIPPING);
   const [errors, setErrors] = useState<Partial<Record<ShippingField, string>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const prefilled = useRef(false);
 
-  const total = item.price + (withBook ? book.price : 0);
+  const total = bookOnly ? book.price : item.price + (withBook ? book.price : 0);
 
   // Closing resets to the book question, so the next open starts at step 1.
   const handleOpenChange = (next: boolean) => {
     if (submitting) return;
     if (!next) {
-      setStep("book");
+      setStep(firstStep);
       setError(null);
       setErrors({});
     }
@@ -109,7 +114,10 @@ export function BuyFlowDialog({
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.access_token}` },
-        body: JSON.stringify({ items: [{ id: item.id, withBook }], shipping: shippingPayload }),
+        body: JSON.stringify({
+          items: [bookOnly ? { id: item.id, withBook: true, bookOnly: true } : { id: item.id, withBook }],
+          shipping: shippingPayload,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.orderId) {
@@ -137,7 +145,7 @@ export function BuyFlowDialog({
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 pb-4 pt-5 sm:px-6">
             <div className="min-w-0">
               <p className="text-xs font-semibold text-brand-700">
-                ขั้นตอน {step === "book" ? 1 : 2} จาก {withBook ? 2 : 1}
+                {bookOnly ? "สั่งซื้อหนังสือ" : <>ขั้นตอน {step === "book" ? 1 : 2} จาก {withBook ? 2 : 1}</>}
               </p>
               <Dialog.Title className="mt-0.5 text-lg font-bold text-slate-900">
                 {step === "book" ? "รับหนังสือประกอบการเรียนด้วยไหม?" : "ที่อยู่จัดส่งหนังสือ"}
@@ -145,7 +153,9 @@ export function BuyFlowDialog({
               <Dialog.Description className="mt-0.5 text-sm text-slate-600">
                 {step === "book"
                   ? item.title
-                  : "เราจะส่งหนังสือไปที่อยู่นี้หลังชำระเงินสำเร็จ"}
+                  : bookOnly
+                    ? `${book.title} · สำหรับคอร์ส ${item.title}`
+                    : "เราจะส่งหนังสือไปที่อยู่นี้หลังชำระเงินสำเร็จ"}
               </Dialog.Description>
             </div>
             <Dialog.Close
@@ -166,14 +176,18 @@ export function BuyFlowDialog({
             )}
 
             <dl className="mt-5 space-y-1.5 rounded-xl bg-slate-50 px-4 py-3 text-sm" aria-live="polite">
-              <div className="flex justify-between gap-3">
-                <dt className="text-slate-600">คอร์สเรียน</dt>
-                <dd className="text-slate-900">฿{item.price.toLocaleString()}</dd>
-              </div>
+              {!bookOnly && (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-600">คอร์สเรียน</dt>
+                  <dd className="text-slate-900">฿{item.price.toLocaleString()}</dd>
+                </div>
+              )}
               {withBook && (
                 <div className="flex justify-between gap-3">
                   <dt className="text-slate-600">หนังสือ (รวมค่าจัดส่ง)</dt>
-                  <dd className="text-slate-900">+฿{book.price.toLocaleString()}</dd>
+                  <dd className="text-slate-900">
+                    {bookOnly ? "" : "+"}฿{book.price.toLocaleString()}
+                  </dd>
                 </div>
               )}
               <div className="flex justify-between gap-3 border-t border-slate-200 pt-1.5">
@@ -182,7 +196,7 @@ export function BuyFlowDialog({
               </div>
             </dl>
 
-            <RefundNote withBook={withBook} preorder={isPreorder(item.id)} className="mt-3" />
+            <RefundNote withBook={withBook} bookOnly={bookOnly} preorder={isPreorder(item.id)} className="mt-3" />
 
             {error && (
               <div role="alert" className="mt-3 flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-2.5 text-sm text-red-700">
@@ -194,7 +208,7 @@ export function BuyFlowDialog({
 
           {/* Footer */}
           <div className="flex gap-2 border-t border-slate-100 px-5 py-4 sm:px-6">
-            {step === "address" && (
+            {step === "address" && !bookOnly && (
               <Button
                 type="button"
                 variant="outline"

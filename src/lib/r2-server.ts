@@ -124,15 +124,37 @@ export async function abortMultipartUpload(
 // ── Playback ──────────────────────────────────────────────────────────────
 
 // Time-limited GET URL so only signed-in owners can fetch the video.
+// downloadName makes the browser save the file (Content-Disposition:
+// attachment) under that name instead of opening it inline.
 export async function presignDownloadUrl(
   key: string,
-  expiresInSeconds = 60 * 60
+  expiresInSeconds = 60 * 60,
+  opts: { downloadName?: string; contentType?: string } = {}
 ): Promise<string> {
   return getSignedUrl(
     r2,
-    new GetObjectCommand({ Bucket: R2_BUCKET, Key: key }),
+    new GetObjectCommand({
+      Bucket: R2_BUCKET,
+      Key: key,
+      ...(opts.downloadName
+        ? { ResponseContentDisposition: `attachment; filename*=UTF-8''${encodeURIComponent(opts.downloadName)}` }
+        : {}),
+      ...(opts.contentType ? { ResponseContentType: opts.contentType } : {}),
+    }),
     { expiresIn: expiresInSeconds }
   );
+}
+
+// First `bytes` bytes of an object (to check a file's real type), or null.
+export async function readObjectStart(key: string, bytes: number): Promise<Uint8Array | null> {
+  try {
+    const resp = await r2.send(
+      new GetObjectCommand({ Bucket: R2_BUCKET, Key: key, Range: `bytes=0-${bytes - 1}` })
+    );
+    return resp.Body ? await resp.Body.transformToByteArray() : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function headObject(

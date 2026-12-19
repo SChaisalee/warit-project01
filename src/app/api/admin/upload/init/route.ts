@@ -1,5 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { authenticateAdmin } from "@/lib/admin-server";
+import { courses as staticCourses } from "@/lib/data";
+import { MAX_COURSE_FILE_BYTES, courseFileKeyPrefix } from "@/lib/course-files";
 import {
   startMultipartUpload,
   presignPartUrls,
@@ -14,7 +17,9 @@ const DEFAULT_PART_SIZE = 8 * 1024 * 1024;
 type Body = {
   // Either attach to an existing lesson row, or upload a course-level
   // preview clip (kind === "preview" + previewCourseId).
-  kind?: "lesson" | "preview" | "exercise";
+  // "file" = a study PDF for the course (courseId), saved in course_files on complete.
+  kind?: "lesson" | "preview" | "exercise" | "file";
+  courseId?: number;       // course for a study file
   lessonId?: string;       // existing public.lessons row to attach to
   previewCourseId?: number; // course_id for a course-level preview clip
   exerciseSetId?: string;  // exercise_sets row for an answer clip
@@ -43,6 +48,35 @@ export async function POST(req: Request) {
   if (!body.totalSize || body.totalSize <= 0) {
     return NextResponse.json({ error: "missing_fields" }, { status: 400 });
   }
+  if (body.kind === "file") {
+    // Study PDF: 50 MB max, stored under course-<id>/files/<uuid>.pdf. The
+    // complete step checks the real bytes before anything is saved.
+    if (body.totalSize > MAX_COURSE_FILE_BYTES) {
+      return NextResponse.json({ error: "file_too_large" }, { status: 400 });
+    }
+    if (body.contentType && body.contentType !== "application/pdf") {
+      return NextResponse.json({ error: "invalid_content_type" }, { status: 400 });
+    }
+    const courseId = Number(body.courseId);
+    if (!Number.isInteger(courseId) || courseId <= 0) {
+      return NextResponse.json({ error: "missing_course" }, { status: 400 });
+    }
+    if (!staticCourses.some((c) => c.id === courseId)) {
+      const { data: course } = await admin.from("courses").select("id").eq("id", courseId).maybeSingle();
+      if (!course) return NextResponse.json({ error: "course_not_found" }, { status: 404 });
+    }
+    const fileKey = `${courseFileKeyPrefix(courseId)}${randomUUID()}.pdf`;
+    try {
+      const uploadId = await startMultipartUpload(fileKey, "application/pdf");
+      const partCount = Math.ceil(body.totalSize / DEFAULT_PART_SIZE);
+      const urls = await presignPartUrls(fileKey, uploadId, partCount);
+      return NextResponse.json({ key: fileKey, uploadId, partSize: DEFAULT_PART_SIZE, partCount, urls });
+    } catch (e) {
+      console.error("[upload/init] course file init failed", e);
+      return NextResponse.json({ error: "upload_init_failed" }, { status: 502 });
+    }
+  }
+
   const MAX_SIZE = 10 * 1024 * 1024 * 1024; // 10 GB
   if (body.totalSize > MAX_SIZE) {
     return NextResponse.json({ error: "file_too_large" }, { status: 400 });

@@ -35,7 +35,7 @@ type Detail = {
     paid_at: string | null;
     shipping_address: ShippingAddress | null;
     shipping_status: ShippingStatus | null;
-    order_items: { course_id: number; course_title: string; price: number; book_title: string | null; book_price: number; book_qty: number }[];
+    order_items: { course_id: number; course_title: string; price: number; book_title: string | null; book_price: number; book_qty: number; book_only?: boolean }[];
   }[];
 };
 
@@ -215,6 +215,7 @@ export default function AdminStudentDetailPage() {
                       <ul className="mt-2 space-y-0.5 text-slate-700">
                         {o.order_items.map((i) => (
                           <li key={i.course_id}>
+                            {i.book_only ? "หนังสือภายหลัง · " : ""}
                             {i.course_title}
                             {i.book_qty > 0 && (
                               <span className="text-brand-700"> + {i.book_title}{i.book_qty > 1 ? ` × ${i.book_qty}` : ""}</span>

@@ -19,6 +19,7 @@ type Options = {
   lessonId?: string;
   previewCourseId?: number;
   exerciseSetId?: string; // answer clip for an exercise set
+  courseFile?: { courseId: number; title: string }; // study PDF for a course
   accessToken: string;
   onProgress?: (p: UploadProgress) => void;
   // How many parts to PUT concurrently. R2 handles plenty in parallel;
@@ -123,9 +124,16 @@ export function uploadFileMultipart(opts: Options): UploadHandle {
   const promise = (async () => {
     // 0. Capture the real clip duration before uploading so the lesson shows
     //    the exact runtime of the video that was used.
-    const durationSeconds = await readVideoDuration(opts.file);
+    const durationSeconds = opts.courseFile ? null : await readVideoDuration(opts.file);
     const targetFields =
-      opts.exerciseSetId != null
+      opts.courseFile != null
+        ? {
+            kind: "file" as const,
+            courseId: opts.courseFile.courseId,
+            title: opts.courseFile.title,
+            fileName: opts.file.name,
+          }
+        : opts.exerciseSetId != null
         ? { kind: "exercise" as const, exerciseSetId: opts.exerciseSetId }
         : opts.previewCourseId != null
           ? { kind: "preview" as const, previewCourseId: opts.previewCourseId }
@@ -141,7 +149,7 @@ export function uploadFileMultipart(opts: Options): UploadHandle {
       body: JSON.stringify({
         ...targetFields,
         filename: opts.file.name,
-        contentType: opts.file.type || "video/mp4",
+        contentType: opts.courseFile ? "application/pdf" : opts.file.type || "video/mp4",
         totalSize: opts.file.size,
       }),
     });
