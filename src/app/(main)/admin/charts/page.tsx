@@ -3,7 +3,7 @@
 // Admin charts: paid revenue and new students over time, and purchases per
 // course (with the book set vs course only). Numbers follow the overview's
 // rules: revenue = paid orders only, students = non-admin accounts.
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AdminPageHeader, ErrorState } from "@/components/admin/AdminParts";
 import { adminJson } from "@/lib/admin-fetch";
 
@@ -169,10 +169,32 @@ function TimeChart({
   const total = values.reduce((s, v) => s + v, 0);
   const max = niceMax(Math.max(0, ...values), integer);
   const ticks = [max, max / 2, 0];
-  // About six date labels whatever the range: first, last and evenly between.
-  const labelEvery = Math.max(1, Math.ceil(points.length / 6));
-  const dense = points.length > 40;
+  // About five date labels whatever the range: first, last and evenly between
+  // (a label too close to the last one is dropped so they never collide).
+  const labelEvery = Math.max(1, Math.ceil(points.length / 5));
   const h = hover !== null ? points[hover] : null;
+  const n = points.length;
+  // x / y in percent of the plot box; one point sits in the middle.
+  const xPct = (i: number) => (n === 1 ? 50 : (i / (n - 1)) * 100);
+  const yPct = (v: number) => (1 - v / max) * 100;
+  // SVG drawn in a 1000×100 box stretched to the plot; the stroke keeps its
+  // 2px width (non-scaling-stroke) however wide the card is.
+  const line = values.map((v, i) => `${i === 0 ? "M" : "L"}${xPct(i) * 10},${yPct(v)}`).join(" ");
+  const area = `${line} L${xPct(n - 1) * 10},100 L${xPct(0) * 10},100 Z`;
+  const showLabel = (i: number) =>
+    i === n - 1 || (i % labelEvery === 0 && n - 1 - i >= labelEvery);
+
+  const pick = (clientX: number, el: HTMLElement) => {
+    const r = el.getBoundingClientRect();
+    const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    setHover(n === 1 ? 0 : Math.round(f * (n - 1)));
+  };
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const d = e.key === "ArrowRight" ? 1 : -1;
+    setHover((cur) => Math.min(n - 1, Math.max(0, (cur ?? (d > 0 ? -1 : n)) + d)));
+  };
 
   return (
     <Card title={title}>
@@ -192,7 +214,20 @@ function TimeChart({
                 </span>
               ))}
             </div>
-            <div className="relative h-48 min-w-0 flex-1" onMouseLeave={() => setHover(null)}>
+            {/* The whole plot is the hover target: the nearest day follows the pointer. */}
+            <div
+              className="relative h-48 min-w-0 flex-1 cursor-crosshair outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-4 rounded-sm"
+              onMouseMove={(e) => pick(e.clientX, e.currentTarget)}
+              onMouseLeave={() => setHover(null)}
+              onTouchStart={(e) => pick(e.touches[0].clientX, e.currentTarget)}
+              onTouchMove={(e) => pick(e.touches[0].clientX, e.currentTarget)}
+              onFocus={() => setHover((cur) => cur ?? n - 1)}
+              onBlur={() => setHover(null)}
+              onKeyDown={onKey}
+              tabIndex={0}
+              role="img"
+              aria-label={`${title} รวม ${format(total)} — ใช้ปุ่มลูกศรซ้ายขวาเพื่อดูแต่ละช่วง`}
+            >
               {/* recessive gridlines */}
               {ticks.map((t, i) => (
                 <div
@@ -202,57 +237,45 @@ function TimeChart({
                   style={{ top: `${(i / (ticks.length - 1)) * 100}%` }}
                 />
               ))}
-              <div className={`absolute inset-0 flex items-end ${dense ? "gap-px" : "gap-0.5"}`} role="img" aria-label={`${title} ${format(total)}`}>
-                {points.map((p, i) => {
-                  const v = values[i];
-                  const pct = (v / max) * 100;
-                  return (
-                    // The whole column is the hover target, not just the bar.
-                    <div
-                      key={p.date}
-                      className="relative flex h-full min-w-0 flex-1 items-end"
-                      onMouseEnter={() => setHover(i)}
-                      onFocus={() => setHover(i)}
-                      onBlur={() => setHover(null)}
-                      tabIndex={v > 0 ? 0 : -1}
-                      aria-label={`${dateLabel(p.date, unit, true)}: ${format(v)}`}
-                    >
-                      {hover === i && <div className="absolute inset-0 rounded bg-slate-900/5" aria-hidden="true" />}
-                      {v > 0 && (
-                        <div
-                          className="relative w-full rounded-t-[4px] transition-opacity"
-                          style={{
-                            height: `max(${pct}%, 3px)`,
-                            background: C1,
-                            opacity: hover === null || hover === i ? 1 : 0.55,
-                          }}
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              {h && hover !== null && (
-                <div
-                  className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl bg-slate-900 px-3 py-2 text-xs text-white shadow-lg"
-                  style={{ left: `clamp(60px, ${((hover + 0.5) / points.length) * 100}%, calc(100% - 60px))` }}
-                >
-                  <div className="text-slate-300">{dateLabel(h.date, unit, true)}</div>
-                  <div className="text-sm font-semibold">{format(values[hover])}</div>
-                  {extra && <div className="text-slate-300">{extra(h)}</div>}
-                </div>
+              <svg viewBox="0 0 1000 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full overflow-visible" aria-hidden="true">
+                <path d={area} fill={C1} fillOpacity={0.1} />
+                <path d={line} fill="none" stroke={C1} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+              </svg>
+              {hover !== null && h && (
+                <>
+                  {/* crosshair + marker (HTML so the dot stays round) */}
+                  <div className="pointer-events-none absolute inset-y-0 w-px bg-slate-400/70" style={{ left: `${xPct(hover)}%` }} aria-hidden="true" />
+                  <div
+                    className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white"
+                    style={{ left: `${xPct(hover)}%`, top: `${yPct(values[hover])}%`, background: C1 }}
+                    aria-hidden="true"
+                  />
+                  <div
+                    className="pointer-events-none absolute -top-2 z-10 -translate-x-1/2 -translate-y-full whitespace-nowrap rounded-xl bg-slate-900 px-3 py-2 text-xs text-white shadow-lg"
+                    style={{ left: `clamp(60px, ${xPct(hover)}%, calc(100% - 60px))` }}
+                    role="status"
+                  >
+                    <div className="text-slate-300">{dateLabel(h.date, unit, true)}</div>
+                    <div className="text-sm font-semibold">{format(values[hover])}</div>
+                    {extra && <div className="text-slate-300">{extra(h)}</div>}
+                  </div>
+                </>
               )}
             </div>
           </div>
-          {/* x-axis labels */}
-          <div className="ml-16 mt-2 flex text-[11px] text-slate-500" aria-hidden="true">
-            {points.map((p, i) => (
-              <span key={p.date} className="relative min-w-0 flex-1">
-                {(i % labelEvery === 0 || i === points.length - 1) && (i === points.length - 1 || points.length - 1 - i >= labelEvery / 2) && (
-                  <span className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap">{dateLabel(p.date, unit)}</span>
-                )}
-              </span>
-            ))}
+          {/* x-axis labels, under their points; the ends align to the edges */}
+          <div className="relative ml-16 mt-2 h-4 text-[11px] text-slate-500" aria-hidden="true">
+            {points.map((p, i) =>
+              showLabel(i) ? (
+                <span
+                  key={p.date}
+                  className={`absolute whitespace-nowrap ${n > 1 && i === 0 ? "" : n > 1 && i === n - 1 ? "-translate-x-full" : "-translate-x-1/2"}`}
+                  style={{ left: `${xPct(i)}%` }}
+                >
+                  {dateLabel(p.date, unit)}
+                </span>
+              ) : null
+            )}
           </div>
           <TableView
             caption={title}
