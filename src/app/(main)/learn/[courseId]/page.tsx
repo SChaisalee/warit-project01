@@ -34,7 +34,7 @@ import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
-import { OpenChatButton, OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
+import { OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
 import { CourseFilesButton, useCourseFiles } from "@/components/learn/CourseFiles";
 import {
   generateCurriculum,
@@ -364,7 +364,12 @@ export default function LearnPage() {
   }, [user, owned, course]);
 
   // The course's LINE Open Chat (buyers only; the API checks the purchase).
-  const chats = useOpenChatLinks(course ? [course.id] : [], !!user && owned && !!course);
+  // Shown on the pre-order waiting page; once the course is open the group is
+  // reached from the คอร์สของฉัน card instead of the map.
+  const chats = useOpenChatLinks(
+    course && isPreorder(course.id) ? [course.id] : [],
+    !!user && owned && !!course
+  );
   const chatUrl = course ? chats[course.id] : undefined;
   // Study PDFs (none for pre-orders: the course isn't open yet).
   const files = useCourseFiles(course?.id ?? 0, !!user && owned && !!course && !isPreorder(course.id));
@@ -557,7 +562,6 @@ export default function LearnPage() {
                   </Link>
                 )}
                 <CourseFilesButton files={files} />
-                {chatUrl && <OpenChatButton url={chatUrl} />}
                 {nextChapterIdx !== null && (
                   <button
                     type="button"

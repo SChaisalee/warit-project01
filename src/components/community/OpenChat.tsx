@@ -86,8 +86,19 @@ export function OpenChatCard({ url, courseTitle }: { url: string; courseTitle?: 
   );
 }
 
-/** Round "กลุ่ม LINE" button that opens the card in a dialog. */
-export function OpenChatButton({ url, courseTitle }: { url: string; courseTitle?: string }) {
+/**
+ * Round "กลุ่ม LINE" button that opens the card in a dialog. `chip` is the
+ * small pill on a คอร์สของฉัน card (label always shown).
+ */
+export function OpenChatButton({
+  url,
+  courseTitle,
+  chip = false,
+}: {
+  url: string;
+  courseTitle?: string;
+  chip?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (!open) return;
@@ -102,10 +113,14 @@ export function OpenChatButton({ url, courseTitle }: { url: string; courseTitle?
         onClick={() => setOpen(true)}
         aria-label="กลุ่ม LINE ของคอร์ส"
         title="กลุ่ม LINE ของคอร์ส"
-        className="flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#06C755]/10 px-2.5 text-xs font-semibold text-[#048a3c] transition-colors hover:bg-[#06C755]/20"
+        className={
+          chip
+            ? "inline-flex h-8 shrink-0 items-center gap-1 rounded-full border border-[#06C755]/30 bg-[#06C755]/10 px-2.5 text-xs font-semibold text-[#048a3c] transition-colors hover:bg-[#06C755]/20"
+            : "flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-[#06C755]/10 px-2.5 text-xs font-semibold text-[#048a3c] transition-colors hover:bg-[#06C755]/20"
+        }
       >
-        <LineIcon className="h-4 w-4" />
-        <span className="hidden sm:inline">กลุ่ม LINE</span>
+        <LineIcon className={chip ? "h-3.5 w-3.5" : "h-4 w-4"} />
+        <span className={chip ? "" : "hidden sm:inline"}>กลุ่ม LINE</span>
       </button>
       {/* Portal: the map behind the button is transformed, which would pin a
           fixed overlay to the map instead of the screen. */}

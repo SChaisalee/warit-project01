@@ -22,6 +22,7 @@ import { useUser } from "@/lib/use-user";
 import { BookDeliveriesList, bookCourseIds, inTransitCount, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
 import { BookAddOnButton, HasBookChip, courseToCartItem } from "@/components/course/BookAddOn";
 import { useBooks } from "@/lib/use-books";
+import { OpenChatButton, useOpenChatLinks } from "@/components/community/OpenChat";
 import { isPreorder } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
@@ -68,6 +69,11 @@ function MyCoursesContent() {
   // Book status per owned course: gold "สั่งหนังสือ" when its book is on sale
   // and the student never got it, green "มีหนังสือแล้ว" once they have it.
   const { books } = useBooks(entitlements.map((e) => e.course_id));
+  // LINE Open Chat per owned course (pre-orders included), from /api/community.
+  const chats = useOpenChatLinks(
+    entitlements.map((e) => e.course_id),
+    !!user && entitlements.length > 0
+  );
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -323,19 +329,25 @@ function MyCoursesContent() {
                         <Clock className="h-4 w-4" />
                         {course.hours} ชม.
                       </div>
-                      {hadBook && user && (
-                        hadBook.has(course.id) ? (
-                          <HasBookChip onClick={() => setTab("books")} className="pointer-events-auto relative z-10 ml-auto" />
-                        ) : books.get(course.id) ? (
-                          <BookAddOnButton
-                            item={courseToCartItem(course)}
-                            book={books.get(course.id)!}
-                            userId={user.id}
-                            chip
-                            className="pointer-events-auto relative z-10 ml-auto"
-                          />
-                        ) : null
-                      )}
+                      {(() => {
+                        const chatUrl = chats[course.id];
+                        const book = books.get(course.id);
+                        const bookPill =
+                          hadBook && user ? (
+                            hadBook.has(course.id) ? (
+                              <HasBookChip onClick={() => setTab("books")} />
+                            ) : book ? (
+                              <BookAddOnButton item={courseToCartItem(course)} book={book} userId={user.id} chip />
+                            ) : null
+                          ) : null;
+                        if (!chatUrl && !bookPill) return null;
+                        return (
+                          <div className="pointer-events-auto relative z-10 ml-auto flex items-center gap-1.5">
+                            {chatUrl && <OpenChatButton url={chatUrl} courseTitle={course.title} chip />}
+                            {bookPill}
+                          </div>
+                        );
+                      })()}
                     </div>
                     {(() => {
                       const p = progressById[course.id] ?? { pct: 0, nextLesson: null };
