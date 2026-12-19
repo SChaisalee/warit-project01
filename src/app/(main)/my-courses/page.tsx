@@ -19,8 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
-import { BookDeliveriesList, bookCourseIds, inTransitCount, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
-import { BookAddOnOffers } from "@/components/course/BookAddOn";
+import { BookDeliveriesList, inTransitCount, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
 import { isPreorder } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
@@ -251,10 +250,6 @@ function MyCoursesContent() {
               );
             })}
           </div>
-        )}
-
-        {user && deliveries && myCourses.length > 0 && (
-          <BookAddOnOffers courses={myCourses} hadBook={bookCourseIds(deliveries)} userId={user.id} />
         )}
 
         {tab === "books" && deliveries ? (

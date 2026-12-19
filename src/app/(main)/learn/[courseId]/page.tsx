@@ -36,6 +36,9 @@ import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { OpenChatButton, OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
 import { CourseFilesButton, useCourseFiles } from "@/components/learn/CourseFiles";
+import { BookAddOnButton, courseToCartItem } from "@/components/course/BookAddOn";
+import { bookCourseIds, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
+import { useBooks } from "@/lib/use-books";
 import {
   generateCurriculum,
   flattenLessons,
@@ -368,6 +371,12 @@ export default function LearnPage() {
   const chatUrl = course ? chats[course.id] : undefined;
   // Study PDFs (none for pre-orders: the course isn't open yet).
   const files = useCourseFiles(course?.id ?? 0, !!user && owned && !!course && !isPreorder(course.id));
+  // A student who bought the course without its book can order it from the
+  // map (once). Real owners only: the admin preview bypass doesn't count.
+  const { books } = useBooks(ownedReal && course ? [course.id] : []);
+  const { rows: deliveries } = useBookDeliveries(ownedReal ? user?.id : undefined);
+  const addOnBook =
+    course && deliveries && !bookCourseIds(deliveries).has(course.id) ? books.get(course.id) ?? null : null;
 
   if (userLoading || !user || ownershipLoading || course === undefined) {
     return (
@@ -526,7 +535,10 @@ export default function LearnPage() {
           >
             {/* Slim bar in the bottom-right corner (over the vines, clear of the pedestals) */}
             <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-end px-4 sm:bottom-6 sm:px-6">
-              <div className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md">
+              <div className={`pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md ${
+                // Room for the title when two or more extra buttons sit in the bar.
+                [files.length > 0, !!addOnBook, !!chatUrl].filter(Boolean).length >= 2 ? "max-w-lg" : "max-w-sm"
+              }`}>
                 <Link
                   href="/my-courses"
                   aria-label="กลับไปคอร์สของฉัน"
@@ -557,6 +569,9 @@ export default function LearnPage() {
                   </Link>
                 )}
                 <CourseFilesButton files={files} />
+                {addOnBook && user && (
+                  <BookAddOnButton item={courseToCartItem(course)} book={addOnBook} userId={user.id} compact />
+                )}
                 {chatUrl && <OpenChatButton url={chatUrl} />}
                 {nextChapterIdx !== null && (
                   <button
