@@ -117,8 +117,9 @@ signed URLs) · `lib/email-server.ts` (Resend, fail-safe).
   is only the fallback now.
 - **Cloudflare R2:** bucket `warit-videos`; CORS allows Vercel+localhost,
   ExposeHeaders incl. ETag/Content-Range, MaxAge 86400.
-- **Resend:** sender is `onboarding@resend.dev` → can only email the account
-  owner until a custom domain is verified.
+- **Domain + email:** `www.waritbiology.com` is canonical (DNS on Cloudflare,
+  DNS-only records to Vercel). Resend sends from the verified domain (sender =
+  Vercel env `EMAIL_FROM`); Supabase auth mail goes through Resend SMTP.
 - SQL migrations under `supabase/migrations/*.sql` are **already applied** to
   the live DB (don't re-apply blindly — check first).
 
@@ -134,14 +135,10 @@ courses, curriculum + FAQ on sales page, ATLAS redesign. Instructor → `/about`
 FAQ → `/faq`. Contact/social links: `src/lib/site.ts` (empty = hidden).
 
 Pending / paused:
-- **3.3 Custom domain + Cloudflare CDN** (paused) — buy a `.com` (~฿355/yr).
-  Goal: cache video at the edge (5-10× faster) + verify Resend domain to unlock
-  email to anyone. Biggest lever for the known "video loads slow" issue.
-- **Live payments:** Stripe TH (like Omise) needs an adult account holder —
-  a seller under 20 needs a parent/guardian as representative; check the
-  Stripe Dashboard for test vs live mode before promising real payouts.
-- Email currently only reaches the Resend account owner; Supabase "Confirm
-  email" is OFF (was hitting the free SMTP rate limit).
+- **Cloudflare CDN for video** (paused) — serve R2 through a custom subdomain
+  to cache video at the edge; biggest lever for the known "video loads slow" issue.
+- **Live payments:** check the Stripe Dashboard for test vs live mode before
+  promising real payouts (account details are the owner's, not in this repo).
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via
   MCP `restore_project`; a keep-alive ping is not set up yet.
 - ATLAS course (id 10) copy and prices are placeholders until the real course
