@@ -19,7 +19,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
-import { BookDeliveriesList, inTransitCount, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
+import { BookDeliveriesList, bookCourseIds, inTransitCount, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
+import { BookAddOnButton, HasBookChip, courseToCartItem } from "@/components/course/BookAddOn";
+import { useBooks } from "@/lib/use-books";
 import { isPreorder } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
@@ -63,6 +65,9 @@ function MyCoursesContent() {
   const setTab = (t: Tab) =>
     router.replace(t === "books" ? "/my-courses?tab=books" : "/my-courses", { scroll: false });
   const [entitlements, setEntitlements] = useState<Entitlement[]>([]);
+  // Book status per owned course: gold "สั่งหนังสือ" when its book is on sale
+  // and the student never got it, green "มีหนังสือแล้ว" once they have it.
+  const { books } = useBooks(entitlements.map((e) => e.course_id));
   const [dbCourses, setDbCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -169,6 +174,7 @@ function MyCoursesContent() {
   for (const c of dbCourses) courseById.set(c.id, c);
   for (const c of catalog) courseById.set(c.id, c);
 
+  const hadBook = deliveries ? bookCourseIds(deliveries) : null;
   const myCourses = entitlements
     .map((e) => {
       const c = courseById.get(e.course_id);
@@ -275,13 +281,16 @@ function MyCoursesContent() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.3, delay: Math.min(i, 6) * 0.04 }}
-                className="group bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
+                className="group relative bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 overflow-hidden hover:shadow-xl hover:shadow-brand-700/5 hover:border-brand-200 transition-all"
               >
+                {/* The whole card opens the course (a link laid over it), so the
+                    book pill can be a real button of its own. */}
                 <Link
                   href={`/learn/${course.id}`}
-                  className="block"
+                  className="absolute inset-0 z-0 rounded-3xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                   aria-label={course.title}
-                >
+                />
+                <div className="pointer-events-none">
                   <div
                     className={`aspect-[5/2] lg:aspect-[3/1] bg-gradient-to-br ${course.color} relative flex items-center justify-center overflow-hidden`}
                   >
@@ -303,17 +312,30 @@ function MyCoursesContent() {
                     <h3 className="font-semibold text-slate-900 text-lg leading-snug line-clamp-2 min-h-[3.5rem] group-hover:text-brand-700 transition-colors">
                       {course.title}
                     </h3>
-                    <div className="flex items-center gap-3 text-sm text-slate-500">
+                    <div className="flex flex-wrap items-center gap-x-2.5 gap-y-2 text-sm text-slate-500">
                       {course.lessons > 0 && (
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 whitespace-nowrap">
                           <BookOpen className="h-4 w-4" />
                           {course.lessons} บทเรียน
                         </div>
                       )}
-                      <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-1.5 whitespace-nowrap">
                         <Clock className="h-4 w-4" />
                         {course.hours} ชม.
                       </div>
+                      {hadBook && user && (
+                        hadBook.has(course.id) ? (
+                          <HasBookChip onClick={() => setTab("books")} className="pointer-events-auto relative z-10 ml-auto" />
+                        ) : books.get(course.id) ? (
+                          <BookAddOnButton
+                            item={courseToCartItem(course)}
+                            book={books.get(course.id)!}
+                            userId={user.id}
+                            chip
+                            className="pointer-events-auto relative z-10 ml-auto"
+                          />
+                        ) : null
+                      )}
                     </div>
                     {(() => {
                       const p = progressById[course.id] ?? { pct: 0, nextLesson: null };
@@ -365,7 +387,7 @@ function MyCoursesContent() {
                       );
                     })()}
                   </div>
-                </Link>
+                </div>
               </motion.div>
             ))}
           </div>
