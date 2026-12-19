@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { BookOpen, Loader2, PlayCircle, RotateCw, Send, Trophy, Video } from "lucide-react";
+import { ArrowLeft, BookOpen, Loader2, PlayCircle, RotateCw, Send, Trophy, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChoiceBubble, type BubbleState } from "@/components/exercises/ChoiceBubble";
 import { BackToMap, GateCard, Spinner, useLoginGate } from "@/components/exercises/ExerciseGate";
@@ -194,7 +195,7 @@ export default function ExerciseSheetPage() {
         )}
       </div>
 
-      {result && <ScoreCard result={result} onRetake={retake} />}
+      {result && <ScoreCard result={result} onRetake={retake} backHref={`/learn/${courseId}/exercises`} />}
 
       {result && set.has_video && <AnswerClip setId={set.id} />}
 
@@ -316,7 +317,7 @@ export default function ExerciseSheetPage() {
   );
 }
 
-function ScoreCard({ result, onRetake }: { result: Result; onRetake: () => void }) {
+function ScoreCard({ result, onRetake, backHref }: { result: Result; onRetake: () => void; backHref: string }) {
   const p = percent(result.score, result.total);
   const tone =
     p >= 80
@@ -337,9 +338,19 @@ function ScoreCard({ result, onRetake }: { result: Result; onRetake: () => void 
           <p className={`text-sm ${tone.text}`}>{tone.msg}</p>
           <p className="mt-1 text-xs text-slate-500">ส่งเมื่อ {thaiDateTime(result.submitted_at)}</p>
         </div>
-        <Button onClick={onRetake} className="bg-brand-700 text-white hover:bg-brand-800">
-          <RotateCw className="mr-1.5 h-4 w-4" /> ทำใหม่อีกครั้ง
-        </Button>
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-col sm:items-stretch">
+          <Button onClick={onRetake} className="flex-1 bg-brand-700 text-white hover:bg-brand-800 sm:flex-none">
+            <RotateCw className="mr-1.5 h-4 w-4" /> ทำใหม่อีกครั้ง
+          </Button>
+          <Button
+            variant="outline"
+            nativeButton={false}
+            render={<Link href={backHref} />}
+            className="flex-1 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 sm:flex-none"
+          >
+            <ArrowLeft className="mr-1.5 h-4 w-4" /> แบบฝึกหัดทั้งหมด
+          </Button>
+        </div>
       </div>
     </section>
   );
