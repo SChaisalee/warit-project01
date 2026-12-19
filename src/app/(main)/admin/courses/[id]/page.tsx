@@ -26,6 +26,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
+import { AdminOpenChatSection } from "@/components/community/AdminOpenChatSection";
 import {
   uploadFileMultipart,
   type UploadHandle,
@@ -560,6 +561,8 @@ export default function AdminCoursePage() {
             </Button>
           </div>
         </section>
+
+        <AdminOpenChatSection courseId={course.id} />
       </div>
     </div>
   );

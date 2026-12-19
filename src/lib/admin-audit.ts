@@ -25,7 +25,8 @@ export type AuditAction =
   | "exercise.update"
   | "exercise.delete"
   | "exercise_video.delete"
-  | "exercise.scores_view";
+  | "exercise.scores_view"
+  | "community.update";
 
 export type AuditEntry = {
   action: AuditAction;

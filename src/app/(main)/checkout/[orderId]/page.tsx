@@ -31,6 +31,7 @@ import { RefundNote } from "@/components/checkout/RefundNote";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { ConfirmDeliveryButton } from "@/components/checkout/ConfirmDeliveryButton";
 import { ThemeExplorer } from "@/components/layout/ThemeExplorer";
+import { OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
 
 type OrderRow = {
   id: string;
@@ -593,6 +594,12 @@ function SuccessState({
   // Local copy so a delivery confirmation updates the steps in place.
   const [order, setOrder] = useState<OrderRow>(initialOrder);
   const preorderOnly = items.length > 0 && items.every((it) => isPreorder(it.course_id));
+  // The course's LINE group: the first thing to do after paying.
+  const chats = useOpenChatLinks(
+    items.map((it) => it.course_id),
+    true
+  );
+  const chatItems = items.filter((it) => chats[it.course_id]);
   return (
     <div className="min-h-[calc(100vh-4rem)]">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
@@ -653,6 +660,17 @@ function SuccessState({
                 </span>
               </div>
             </div>
+            {chatItems.length > 0 && (
+              <div className="mb-6 space-y-3">
+                {chatItems.map((it) => (
+                  <OpenChatCard
+                    key={it.course_id}
+                    url={chats[it.course_id]}
+                    courseTitle={chatItems.length > 1 ? it.course_title : undefined}
+                  />
+                ))}
+              </div>
+            )}
             {order.shipping_address && (
               <div className="mb-6">
                 <div className="mb-3 rounded-2xl border border-brand-100 bg-brand-50/40 p-4">

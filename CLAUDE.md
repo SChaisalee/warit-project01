@@ -85,7 +85,9 @@ Vercel (host, region `sin1`, auto-deploy on push to `master`).
 questions: `questions` jsonb with the answer key + explanations, answer clip in
 R2) + `exercise_attempts` — both RLS with NO policies and no anon/authenticated
 grants: only the service-role `/api/exercises/*` and `/api/admin/exercises/*`
-routes touch them, so the key stays hidden until a student submits. Storage buckets:
+routes touch them, so the key stays hidden until a student submits. `course_community`
+(LINE Open Chat link per course; same no-policy setup, read only by
+`/api/community` after a purchase check, pre-orders included). Storage buckets:
 `avatars`, `course-thumbnails`. All have RLS + grants + indexes applied.
 
 ## Key files

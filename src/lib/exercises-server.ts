@@ -31,12 +31,14 @@ export function toSetRow(raw: Record<string, unknown>): ExerciseSetRow {
 
 /**
  * May this user open the course's exercises? Admins always; otherwise the
- * user must own the course and it must not be a pre-order that hasn't opened.
+ * user must own the course and it must not be a pre-order that hasn't opened
+ * (allowPreorder skips that last check, e.g. for the course's LINE group).
  */
 export async function courseAccess(
   admin: SupabaseClient,
   userId: string,
-  courseId: number
+  courseId: number,
+  opts: { allowPreorder?: boolean } = {}
 ): Promise<{ ok: boolean; isAdmin: boolean }> {
   const { data: profile } = await admin
     .from("profiles")
@@ -44,7 +46,7 @@ export async function courseAccess(
     .eq("id", userId)
     .maybeSingle();
   if (profile?.is_admin) return { ok: true, isAdmin: true };
-  if (isPreorder(courseId)) return { ok: false, isAdmin: false };
+  if (isPreorder(courseId) && !opts.allowPreorder) return { ok: false, isAdmin: false };
   const { data: owned } = await admin
     .from("user_courses")
     .select("course_id")

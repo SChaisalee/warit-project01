@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import {
   ChevronRight,
   Play,
@@ -34,6 +34,7 @@ import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
+import { OpenChatButton, OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
 import {
   generateCurriculum,
   flattenLessons,
@@ -361,6 +362,10 @@ export default function LearnPage() {
     };
   }, [user, owned, course]);
 
+  // The course's LINE Open Chat (buyers only; the API checks the purchase).
+  const chats = useOpenChatLinks(course ? [course.id] : [], !!user && owned && !!course);
+  const chatUrl = course ? chats[course.id] : undefined;
+
   if (userLoading || !user || ownershipLoading || course === undefined) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -384,7 +389,15 @@ export default function LearnPage() {
 
   // Pre-ordered but not open yet (admins can still preview it).
   if (isPreorder(course.id) && !profile?.is_admin) {
-    return <NotFoundState title={`${PREORDER_TEXT.short} — เปิดให้เรียนเร็ว ๆ นี้`} message={PREORDER_TEXT.waiting} />;
+    return (
+      <NotFoundState title={`${PREORDER_TEXT.short} — เปิดให้เรียนเร็ว ๆ นี้`} message={PREORDER_TEXT.waiting}>
+        {chatUrl && (
+          <div className="mb-8 rounded-3xl bg-white/90 p-2 backdrop-blur-md">
+            <OpenChatCard url={chatUrl} />
+          </div>
+        )}
+      </NotFoundState>
+    );
   }
 
   // A DB course can exist with chapters but no lessons yet. Guard against an
@@ -540,6 +553,7 @@ export default function LearnPage() {
                     <ClipboardList className="h-4 w-4" />
                   </Link>
                 )}
+                {chatUrl && <OpenChatButton url={chatUrl} />}
                 {nextChapterIdx !== null && (
                   <button
                     type="button"
@@ -913,14 +927,17 @@ function NotOwnedState({
 function NotFoundState({
   title,
   message,
+  children,
 }: {
   title: string;
   message: string;
+  children?: ReactNode;
 }) {
   return (
     <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24 text-center">
       <h1 className="text-2xl font-bold text-night-ink mb-3">{title}</h1>
       <p className="text-night-body mb-8">{message}</p>
+      {children}
       <Button
         render={<Link href="/courses" />}
         nativeButton={false}
