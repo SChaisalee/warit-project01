@@ -216,7 +216,7 @@ function AtlasBookFan() {
         {back_to_front.map(({ book, i }) => (
           <div
             key={book.src}
-            className="absolute top-0 h-full w-full overflow-hidden rounded-md bg-white shadow-xl shadow-brand-950/30 ring-1 ring-black/5"
+            className="absolute top-0 h-full w-full overflow-hidden rounded-md shadow-xl shadow-brand-950/30"
             style={{
               left: `${i * 7}%`,
               transform: `rotate(${FAN_TILT[i] ?? 0}deg)`,
