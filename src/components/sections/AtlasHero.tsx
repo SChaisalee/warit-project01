@@ -376,9 +376,29 @@ export function AtlasHero() {
               {atlas.shortDescription}
             </p>
           )}
+          {/* Stats sit above the buttons, on the dark sky: lower down they can
+              land on pale trail art (bones, rocks) and get hard to read. */}
+          {atlas && (
+            <dl
+              className="atlas-rise mt-6 flex items-center justify-center gap-8 lg:justify-start"
+              style={{ animationDelay: "0.4s" }}
+            >
+              {[
+                { value: atlas.category, label: "ครบทุกบท" },
+                atlas.lessons > 0 ? { value: `${atlas.lessons}`, label: "บทเรียน" } : { value: "4", label: "เล่ม" },
+                { value: `~${atlas.hours}`, label: "ชั่วโมง" },
+              ].map((s) => (
+                <div key={s.label}>
+                  <dt className="sr-only">{s.label}</dt>
+                  <dd className="text-2xl font-bold text-[#f3ecd9]">{s.value}</dd>
+                  <dd className="text-sm text-slate-300">{s.label}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
           <div
             className="atlas-rise mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-center lg:justify-start"
-            style={{ animationDelay: "0.4s" }}
+            style={{ animationDelay: "0.5s" }}
           >
             <Link
               href={`/courses/${ATLAS_COURSE_ID}`}
@@ -394,24 +414,6 @@ export function AtlasHero() {
               ดูคอร์สทั้งหมด
             </Link>
           </div>
-          {atlas && (
-            <dl
-              className="atlas-rise mt-8 flex items-center justify-center gap-8 lg:justify-start"
-              style={{ animationDelay: "0.5s" }}
-            >
-              {[
-                { value: atlas.category, label: "ครบทุกบท" },
-                atlas.lessons > 0 ? { value: `${atlas.lessons}`, label: "บทเรียน" } : { value: "4", label: "เล่ม" },
-                { value: `~${atlas.hours}`, label: "ชั่วโมง" },
-              ].map((s) => (
-                <div key={s.label}>
-                  <dt className="sr-only">{s.label}</dt>
-                  <dd className="text-2xl font-bold text-[#f3ecd9]">{s.value}</dd>
-                  <dd className="text-sm text-slate-300">{s.label}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
         </div>
 
         {/* Book with floating notes */}
