@@ -92,6 +92,10 @@ routes touch them, so the key stays hidden until a student submits. `course_comm
 setup, served by `/api/course-files` to owners as 5-minute download links).
 `order_items.book_only` marks a book bought later for a course the student
 already owns (price 0; once per course unless that book order was cancelled).
+Duplicate payments: a new checkout cancels the student's older unpaid Stripe
+orders for the same course (status `cancelled`, PaymentIntent cancelled), and
+an order paid for something already paid elsewhere gets `orders.duplicate_note`
+(shown in admin orders + email to admins; refunds are manual in Stripe).
 Storage buckets:
 `avatars`, `course-thumbnails`. All have RLS + grants + indexes applied.
 

@@ -9,6 +9,7 @@ import { validateShipping, type ShippingAddress } from "@/lib/shipping";
 import { hasNameParts } from "@/lib/person-name";
 import { STRIPE_QR_LIFETIME_MS } from "@/lib/payments";
 import { stripe } from "@/lib/stripe-server";
+import { syncStripeOrder } from "@/lib/stripe-sync";
 
 export const runtime = "nodejs";
 
@@ -357,6 +358,29 @@ export async function POST(req: Request) {
     }
   }
 
+  // An older unpaid QR for any of these courses stays payable until it times
+  // out, so a student who saved it could pay twice. Cancel those first; stop if
+  // one turns out to be paid already or can't be cancelled right now.
+  const superseded = await cancelOverlappingPending(admin, user.id, ids);
+  if (superseded === "paid") {
+    return NextResponse.json(
+      {
+        error: "already_owned",
+        message: "คุณชำระเงินรายการก่อนหน้าของคอร์สนี้เรียบร้อยแล้ว ดูได้ที่หน้า คอร์สของฉัน",
+      },
+      { status: 409 }
+    );
+  }
+  if (superseded === "busy") {
+    return NextResponse.json(
+      {
+        error: "previous_payment_busy",
+        message: "ยังยกเลิก QR ก่อนหน้าของคอร์สนี้ไม่ได้ กรุณาลองใหม่อีกครั้งในอีกสักครู่",
+      },
+      { status: 409 }
+    );
+  }
+
   // 1. Insert order (status=pending). Orders are written by the server only —
   //    students can just read their own — with the user id from the verified
   //    session and the shipping address as a snapshot taken now.
@@ -454,4 +478,53 @@ export async function POST(req: Request) {
       { status: 502 }
     );
   }
+}
+
+/**
+ * Cancel this student's unpaid Stripe orders that include any of `courseIds`,
+ * so their QR can't be paid any more. "paid": one of them was paid meanwhile
+ * (now fulfilled), so the new order would pay twice. "busy": Stripe couldn't
+ * confirm a cancel, so it's not safe to hand out a second QR yet.
+ */
+async function cancelOverlappingPending(
+  admin: SupabaseClient,
+  userId: string,
+  courseIds: number[]
+): Promise<"ok" | "paid" | "busy"> {
+  const { data, error } = await admin
+    .from("orders")
+    .select("id, stripe_payment_intent_id, order_items(course_id)")
+    .eq("user_id", userId)
+    .eq("status", "pending")
+    .eq("payment_provider", "stripe")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  if (error) {
+    console.error("[checkout] pending lookup failed", error);
+    return "busy";
+  }
+  const wanted = new Set(courseIds);
+  const overlapping = ((data ?? []) as {
+    id: string;
+    stripe_payment_intent_id: string | null;
+    order_items: { course_id: number }[] | null;
+  }[]).filter((o) => (o.order_items ?? []).some((i) => wanted.has(i.course_id)));
+
+  for (const o of overlapping) {
+    if (o.stripe_payment_intent_id) {
+      try {
+        await stripe().paymentIntents.cancel(o.stripe_payment_intent_id);
+      } catch {
+        // Already paid, already cancelled, or Stripe is unreachable: ask
+        // Stripe what the order's state really is.
+        const outcome = await syncStripeOrder(admin, o.id);
+        if (outcome === "paid") return "paid";
+        if (outcome === "expired" || outcome === "failed") continue;
+        return "busy";
+      }
+    }
+    // Never touches an order that got paid in the meantime.
+    await admin.from("orders").update({ status: "cancelled" }).eq("id", o.id).eq("status", "pending");
+  }
+  return "ok";
 }

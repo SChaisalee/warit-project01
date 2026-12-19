@@ -3,6 +3,7 @@
 // receipt the first time only.
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendReceiptEmail } from "@/lib/email-server";
+import { flagDuplicatePayment } from "@/lib/duplicate-payment";
 import { SITE_URL } from "@/lib/site";
 import type { ShippingAddress } from "@/lib/shipping";
 
@@ -30,7 +31,11 @@ export async function fulfilPaidOrder(
 
   const items = (rows as FulfilRow[] | null) ?? [];
   const alreadyPaid = items[0]?.was_already_paid ?? false;
-  if (!alreadyPaid) await sendReceipt(admin, order, items, tag);
+  if (!alreadyPaid) {
+    await sendReceipt(admin, order, items, tag);
+    // Paid for something this student already paid for? Flag it for a refund.
+    await flagDuplicatePayment(admin, order, tag);
+  }
   return { ok: true, alreadyPaid };
 }
 

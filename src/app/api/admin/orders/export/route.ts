@@ -65,6 +65,7 @@ export async function GET(req: Request) {
       "ยอดเงิน (บาท)",
       "ยอดที่ชำระแล้ว (บาท)",
       "สถานะการจัดส่ง",
+      "จ่ายซ้ำ",
     ],
     rows.map((r) => [
       r.order_id,
@@ -79,6 +80,7 @@ export async function GET(req: Request) {
       r.total_amount / 100,
       r.status === "paid" ? r.total_amount / 100 : 0,
       r.shipping_status ? SHIPPING_STATUS_LABEL[r.shipping_status as ShippingStatus] ?? r.shipping_status : "",
+      r.duplicate_note ?? "",
     ])
   );
   return csvResponse("orders", csv);

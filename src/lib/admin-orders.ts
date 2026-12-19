@@ -18,6 +18,9 @@ export type AdminOrderRow = {
   course_titles: string | null;
   book_qty: number;
   shipping_status: string | null;
+  // Set when this order paid for something the student had already paid for
+  // (src/lib/duplicate-payment.ts): the admin should refund one of them.
+  duplicate_note: string | null;
 };
 
 export type OrderQuery = {
@@ -72,6 +75,7 @@ export async function listOrders(
       course_titles: r.course_titles,
       book_qty: Number(r.book_qty),
       shipping_status: r.shipping_status,
+      duplicate_note: r.duplicate_note ?? null,
     })),
     total: Number(total),
   };

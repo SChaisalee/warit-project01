@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { BookOpen, Download, Loader2, Search } from "lucide-react";
+import { AlertTriangle, BookOpen, Download, Loader2, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -267,6 +267,15 @@ export default function AdminOrdersPage() {
                         <span className="mt-1 inline-flex items-center gap-1 text-xs text-brand-700">
                           <BookOpen className="h-3.5 w-3.5" />
                           หนังสือ {r.book_qty} เล่ม
+                        </span>
+                      )}
+                      {r.duplicate_note && (
+                        <span
+                          className="mt-1.5 flex items-start gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2 py-1 text-xs font-medium text-amber-900"
+                          title="ระบบไม่ได้คืนเงินอัตโนมัติ คืนเงินออเดอร์ที่ซ้ำได้ที่ Stripe Dashboard → Payments"
+                        >
+                          <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" />
+                          <span>{r.duplicate_note} · ต้องคืนเงิน</span>
                         </span>
                       )}
                     </td>

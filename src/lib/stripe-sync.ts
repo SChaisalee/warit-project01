@@ -92,6 +92,7 @@ export async function syncStripeOrder(admin: SupabaseClient, orderId: string): P
 }
 
 async function markIfNotPaid(admin: SupabaseClient, orderId: string, status: "expired" | "failed") {
-  // Never downgrade a paid order, even if events arrive out of order.
-  await admin.from("orders").update({ status }).eq("id", orderId).neq("status", "paid");
+  // Only a still-pending order changes: never downgrade a paid one (events can
+  // arrive out of order), and keep "cancelled" when checkout replaced it.
+  await admin.from("orders").update({ status }).eq("id", orderId).eq("status", "pending");
 }

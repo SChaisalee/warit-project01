@@ -47,3 +47,35 @@ export async function sendReceiptEmail(args: SendReceiptArgs): Promise<void> {
     console.error("[email] failed to send receipt", e);
   }
 }
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Short plain alert to the admins (e.g. a duplicate payment). Never throws. */
+export async function sendAdminAlertEmail(args: {
+  to: string[];
+  subject: string;
+  lines: string[];
+  link?: { href: string; label: string };
+}): Promise<void> {
+  const resend = getClient();
+  if (!resend || args.to.length === 0) {
+    if (!resend) console.warn("[email] RESEND_API_KEY missing — skipping admin alert");
+    return;
+  }
+  const body = args.lines.map((l) => `<p style="margin:0 0 10px">${escapeHtml(l)}</p>`).join("");
+  const button = args.link
+    ? `<p style="margin:18px 0 0"><a href="${escapeHtml(args.link.href)}" style="background:#015639;color:#ffffff;padding:10px 18px;border-radius:999px;text-decoration:none;font-weight:600">${escapeHtml(args.link.label)}</a></p>`
+    : "";
+  try {
+    const { error } = await resend.emails.send({
+      from: fromAddress,
+      to: args.to,
+      subject: args.subject,
+      html: `<div style="font-family:sans-serif;font-size:15px;line-height:1.6;color:#0f172a">${body}${button}</div>`,
+    });
+    if (error) console.error("[email] admin alert returned error", error);
+  } catch (e) {
+    console.error("[email] failed to send admin alert", e);
+  }
+}
