@@ -57,6 +57,9 @@ export function ReceiptEmail({
   shippingAddress,
   siteUrl,
 }: ReceiptEmailProps) {
+  // Book orders also get a link straight to the "หนังสือของฉัน" tab, where
+  // the delivery status and Flash tracking number show up.
+  const hasBooks = items.some((i) => (i.book?.qty ?? 0) > 0);
   const friendlyDate = new Date(paidAt).toLocaleString("th-TH", {
     dateStyle: "long",
     timeStyle: "short",
@@ -225,6 +228,14 @@ export function ReceiptEmail({
               >
                 ไปหน้าคอร์สของฉัน
               </Link>
+              {hasBooks && (
+                <Text className="text-sm text-slate-600 m-0 mt-4">
+                  ติดตามการจัดส่งหนังสือและเลขพัสดุได้ที่{" "}
+                  <Link href={`${siteUrl}/my-courses?tab=books`} className="text-[#015639] font-semibold underline">
+                    หนังสือของฉัน
+                  </Link>
+                </Text>
+              )}
             </Section>
 
             <Hr className="border-slate-100 mx-8" />
