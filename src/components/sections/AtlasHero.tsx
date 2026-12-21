@@ -389,8 +389,7 @@ export function AtlasHero() {
               {[
                 { value: atlas.category, label: "ครบทุกบท" },
                 atlas.lessons > 0 ? { value: `${atlas.lessons}`, label: "บทเรียน" } : { value: "4", label: "เล่ม" },
-                { value: "Zoom", label: "เรียนสด" },
-                { value: "1 ปี", label: "ดูย้อนหลัง" },
+                { value: "Zoom", label: "เรียนสด · มีย้อนหลัง" },
               ].map((s) => (
                 <div key={s.label}>
                   <dt className="sr-only">{s.label}</dt>
