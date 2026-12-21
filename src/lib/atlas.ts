@@ -1,5 +1,5 @@
-// Homepage content for the flagship "ATLAS" course and the popular-courses
-// strip. Placeholder copy — swap in the real course details when ready.
+// Homepage content for the flagship BIO Atlas course and the popular-courses
+// strip.
 
 // The course the hero's CTA opens (entry in src/lib/data.ts).
 export const ATLAS_COURSE_ID = 10;
@@ -7,7 +7,12 @@ export const ATLAS_COURSE_ID = 10;
 export const ATLAS_HERO = {
   eyebrow: "WARIT BIOLOGY",
   eyebrowThai: "คอร์สแรกของเรา",
-  title: "ATLAS",
+  // Full course name: title + subtitle (BIO Atlas — YOUR MAP TO EVERY BIOLOGY EXAM).
+  title: "BIO Atlas",
+  subtitle: "YOUR MAP TO EVERY BIOLOGY EXAM",
+  // Hero copy: the course description without the hour count (owner, 2026-12-21).
+  description:
+    "คอร์สชีววิทยาฉบับสมบูรณ์ ปูพื้นฐานเชิงลึก + ตะลุยโจทย์ ตั้งแต่ระดับเซลล์ไปจนถึงระบบร่างกายและระบบนิเวศ",
   tagline: "ทุกบทคือจุดหมาย ทุกคอนเซปต์คือเส้นทาง",
   cta: "เริ่มออกเดินทาง",
   // Real cover art for the hero book (A4 portrait). null = drawn placeholder.

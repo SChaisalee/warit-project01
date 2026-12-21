@@ -360,10 +360,13 @@ export function AtlasHero() {
           </span>
           <h1
             id="atlas-title"
-            className="atlas-rise font-display mt-5 cursor-default select-none caret-transparent text-7xl sm:text-8xl font-bold tracking-[0.14em] text-[#f3ecd9]"
+            className="atlas-rise font-display mt-5 cursor-default select-none caret-transparent text-[#f3ecd9]"
             style={{ animationDelay: "0.1s", textShadow: "0 4px 24px rgba(0,0,0,0.55)" }}
           >
-            {ATLAS_HERO.title}
+            <span className="block whitespace-nowrap text-[clamp(3rem,15vw,4.5rem)] font-bold tracking-[0.06em] sm:text-7xl">{ATLAS_HERO.title}</span>
+            <span className="mt-3 block text-sm sm:text-base font-semibold tracking-[0.22em] text-gold-300">
+              {ATLAS_HERO.subtitle}
+            </span>
           </h1>
           <p className="atlas-rise mt-3 text-lg sm:text-xl italic text-brand-100" style={{ animationDelay: "0.2s" }}>
             “{ATLAS_HERO.tagline}”
@@ -373,20 +376,21 @@ export function AtlasHero() {
               className="atlas-rise mx-auto mt-4 max-w-xl text-base leading-relaxed text-slate-200 lg:mx-0"
               style={{ animationDelay: "0.3s" }}
             >
-              {atlas.shortDescription}
+              {ATLAS_HERO.description}
             </p>
           )}
           {/* Stats sit above the buttons, on the dark sky: lower down they can
               land on pale trail art (bones, rocks) and get hard to read. */}
           {atlas && (
             <dl
-              className="atlas-rise mt-6 flex items-center justify-center gap-8 lg:justify-start"
+              className="atlas-rise mt-6 flex flex-wrap items-start justify-center gap-x-6 gap-y-4 sm:gap-x-8 lg:justify-start"
               style={{ animationDelay: "0.4s" }}
             >
               {[
                 { value: atlas.category, label: "ครบทุกบท" },
                 atlas.lessons > 0 ? { value: `${atlas.lessons}`, label: "บทเรียน" } : { value: "4", label: "เล่ม" },
-                { value: `~${atlas.hours}`, label: "ชั่วโมง" },
+                { value: "Zoom", label: "เรียนสด" },
+                { value: "1 ปี", label: "ดูย้อนหลัง" },
               ].map((s) => (
                 <div key={s.label}>
                   <dt className="sr-only">{s.label}</dt>

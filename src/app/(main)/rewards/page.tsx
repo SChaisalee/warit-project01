@@ -48,7 +48,7 @@ export default function RewardsPage() {
             <h1 className="font-display text-5xl font-bold tracking-wide text-night-ink sm:text-6xl">Coin Rewards</h1>
             <p className="mt-2 text-xl font-semibold text-night-accent">แลกเหรียญเป็นของรางวัล</p>
             <p className="mt-3 max-w-xl leading-relaxed text-night-body">
-              เหรียญคือแต้มสะสมระหว่างการเดินทางกับ ATLAS เมื่อระบบเปิด คุณจะนำเหรียญมาแลกของรางวัลได้ที่หน้านี้
+              เหรียญคือแต้มสะสมระหว่างการเดินทางกับ BIO Atlas เมื่อระบบเปิด คุณจะนำเหรียญมาแลกของรางวัลได้ที่หน้านี้
             </p>
           </div>
 

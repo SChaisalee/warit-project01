@@ -395,7 +395,7 @@ export default function SignupPage() {
           />
           <Label
             htmlFor="terms"
-            className="text-sm text-slate-600 font-normal cursor-pointer leading-relaxed"
+            className="block text-sm text-slate-600 font-normal cursor-pointer leading-relaxed"
           >
             ฉันยอมรับ{" "}
             <Link

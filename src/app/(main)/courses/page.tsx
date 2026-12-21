@@ -70,7 +70,7 @@ export default function CoursesPage() {
             คอร์สชีววิทยา
           </h1>
           <p className="text-night-body leading-relaxed">
-            เริ่มเดินทางกับ ATLAS คอร์สชีววิทยา ม.4–6 ครบทุกบท สอนโดยครูวริศ
+            เริ่มเดินทางกับ BIO Atlas คอร์สชีววิทยา ม.4–6 ครบทุกบท สอนโดยครูวริศ
             และติดตามคอร์สใหม่ที่กำลังจะเปิดเร็ว ๆ นี้
           </p>
         </div>
