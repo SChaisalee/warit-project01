@@ -4,20 +4,22 @@
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { videoPlaybackUrl } from "@/lib/video-cdn";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
 // Generous per-IP cap. Normal use is ~1 call per lesson switch (+1/hr refresh);
-// this only stops someone hammering the unauthenticated preview branch.
-const VIDEO_LIMIT = 60;
+// this only stops someone hammering the unauthenticated preview branch. With
+// the shared (Redis) counter a whole classroom behind one school IP shares it,
+// hence the headroom.
+const VIDEO_LIMIT = 120;
 const VIDEO_WINDOW_MS = 60_000;
 
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ lessonId: string }> }
 ) {
-  const limit = rateLimit(`lesson-video:${clientIp(req)}`, VIDEO_LIMIT, VIDEO_WINDOW_MS);
+  const limit = await checkRateLimit(`lesson-video:${clientIp(req)}`, VIDEO_LIMIT, VIDEO_WINDOW_MS);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "rate_limited" },

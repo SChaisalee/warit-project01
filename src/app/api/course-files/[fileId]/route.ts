@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { courseAccess } from "@/lib/exercises-server";
 import { presignDownloadUrl } from "@/lib/r2-server";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ fileId: 
   const authed = await authenticateRequest(req);
   if (!authed) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
-  const limit = rateLimit(`course-file:${authed.user.id}`, DOWNLOAD_LIMIT, DOWNLOAD_WINDOW_MS);
+  const limit = await checkRateLimit(`course-file:${authed.user.id}`, DOWNLOAD_LIMIT, DOWNLOAD_WINDOW_MS);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "rate_limited" },

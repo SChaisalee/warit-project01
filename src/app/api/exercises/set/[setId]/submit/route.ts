@@ -5,7 +5,7 @@
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { UUID_RE } from "@/lib/admin-route";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { awardPassCoins, courseAccess, hasPassed, toSetRow } from "@/lib/exercises-server";
 import { grade, isPass, missingAnswers, passReward, validAnswers } from "@/lib/exercises";
 
@@ -17,7 +17,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ setId: 
   const { setId } = await params;
   if (!UUID_RE.test(setId)) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
-  const limit = rateLimit(`exercise-submit:${authed.user.id}`, 20, 60_000);
+  const limit = await checkRateLimit(`exercise-submit:${authed.user.id}`, 20, 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "rate_limited" },

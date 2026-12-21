@@ -6,7 +6,7 @@
 // server checks the file really is a JPEG/PNG/WebP image.
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -30,7 +30,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ orderId
   const { orderId } = await params;
   if (!UUID_RE.test(orderId)) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
-  const limit = rateLimit(`delivery-photo:${authed.user.id}`, 6, 10 * 60_000);
+  const limit = await checkRateLimit(`delivery-photo:${authed.user.id}`, 6, 10 * 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "rate_limited", message: "ลองใหม่อีกครั้งในไม่กี่นาที" },

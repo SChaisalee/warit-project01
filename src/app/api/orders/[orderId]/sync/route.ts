@@ -3,7 +3,7 @@
 // order's owner can trigger it; Stripe is re-checked server-side.
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { syncStripeOrder } from "@/lib/stripe-sync";
 
 export const runtime = "nodejs";
@@ -16,7 +16,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ orderId
   const { orderId } = await params;
   if (!UUID_RE.test(orderId)) return NextResponse.json({ error: "not_found" }, { status: 404 });
 
-  const limit = rateLimit(`order-sync:${authed.user.id}`, 30, 60_000);
+  const limit = await checkRateLimit(`order-sync:${authed.user.id}`, 30, 60_000);
   if (!limit.ok) return NextResponse.json({ error: "rate_limited" }, { status: 429 });
 
   // RLS: the student can only see their own order.

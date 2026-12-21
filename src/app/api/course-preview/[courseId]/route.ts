@@ -4,7 +4,7 @@
 import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/auth-server";
 import { videoPlaybackUrl } from "@/lib/video-cdn";
-import { rateLimit, clientIp } from "@/lib/rate-limit";
+import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { authenticateAdmin } from "@/lib/admin-server";
 
 export const runtime = "nodejs";
@@ -13,7 +13,7 @@ export async function GET(
   req: Request,
   { params }: { params: Promise<{ courseId: string }> }
 ) {
-  const limit = rateLimit(`course-preview:${clientIp(req)}`, 30, 60_000);
+  const limit = await checkRateLimit(`course-preview:${clientIp(req)}`, 30, 60_000);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "rate_limited" },

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { courses as staticCourses } from "@/lib/data";
-import { rateLimit } from "@/lib/rate-limit";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import { BOOK_COLUMNS, buildLines, orderTotal, type CourseBook, type PricedLine } from "@/lib/books";
 import { validateShipping, type ShippingAddress } from "@/lib/shipping";
@@ -250,7 +250,7 @@ export async function POST(req: Request) {
   const { user, supabase } = authed;
 
   // Throttle per authenticated user.
-  const limit = rateLimit(`checkout:${user.id}`, CHECKOUT_LIMIT, CHECKOUT_WINDOW_MS);
+  const limit = await checkRateLimit(`checkout:${user.id}`, CHECKOUT_LIMIT, CHECKOUT_WINDOW_MS);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "rate_limited", message: "ทำรายการถี่เกินไป กรุณารอสักครู่" },

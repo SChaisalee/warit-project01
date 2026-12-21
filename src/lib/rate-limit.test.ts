@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
-import { rateLimit, clientIp } from "./rate-limit";
+import { rateLimit, clientIp, checkRateLimit } from "./rate-limit";
 
 describe("rateLimit", () => {
   beforeEach(() => {
@@ -52,5 +52,58 @@ describe("clientIp", () => {
 
   it("falls back to 'unknown' when no IP header is present", () => {
     expect(clientIp(new Request("https://x.test"))).toBe("unknown");
+  });
+});
+
+describe("checkRateLimit", () => {
+  const env = { ...process.env };
+  afterEach(() => {
+    process.env = { ...env };
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("counts in memory when Redis isn't configured", async () => {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal("fetch", fetchSpy);
+    const key = `mem-${Math.random()}`;
+    expect((await checkRateLimit(key, 1, 60_000)).ok).toBe(true);
+    expect((await checkRateLimit(key, 1, 60_000)).ok).toBe(false);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it("uses the shared Redis counter when configured", async () => {
+    process.env.UPSTASH_REDIS_REST_URL = "https://redis.example/";
+    process.env.UPSTASH_REDIS_REST_TOKEN = "t";
+    let count = 0;
+    const fetchSpy = vi.fn(async (_url: string, init: RequestInit) => {
+      const cmds = JSON.parse(String(init.body)) as string[][];
+      expect(cmds[0][0]).toBe("INCR");
+      expect(cmds[0][1]).toMatch(/^rl:shared:\d+$/);
+      expect(cmds[1][0]).toBe("PEXPIRE");
+      count += 1;
+      return new Response(JSON.stringify([{ result: count }, { result: 1 }]));
+    });
+    vi.stubGlobal("fetch", fetchSpy);
+    expect(await checkRateLimit("shared", 2, 60_000)).toMatchObject({ ok: true, remaining: 1 });
+    expect(await checkRateLimit("shared", 2, 60_000)).toMatchObject({ ok: true, remaining: 0 });
+    const blocked = await checkRateLimit("shared", 2, 60_000);
+    expect(blocked.ok).toBe(false);
+    expect(blocked.retryAfter).toBeGreaterThan(0);
+    expect(fetchSpy.mock.calls[0][0]).toBe("https://redis.example/pipeline");
+  });
+
+  it("falls back to memory when Redis fails", async () => {
+    process.env.KV_REST_API_URL = "https://redis.example";
+    process.env.KV_REST_API_TOKEN = "t";
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("down", { status: 500 })));
+    const key = `fail-${Math.random()}`;
+    expect((await checkRateLimit(key, 1, 60_000)).ok).toBe(true);
+    expect((await checkRateLimit(key, 1, 60_000)).ok).toBe(false);
   });
 });

@@ -160,7 +160,11 @@ FAQ → `/faq`. Contact/social links: `src/lib/site.ts` (empty = hidden).
 
 Pending / paused:
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via
-  MCP `restore_project`; a keep-alive ping is not set up yet.
+  MCP `restore_project`. `/api/health` queries the DB, so an uptime monitor
+  polling it (UptimeRobot, every 5 min) also keeps the project awake.
+- Rate limits (`checkRateLimit` in `lib/rate-limit.ts`) share one counter in
+  Upstash Redis when `UPSTASH_REDIS_REST_URL`/`_TOKEN` (or `KV_REST_API_*`) are
+  set in Vercel; otherwise, or if Redis fails, each instance counts in memory.
 - ATLAS course (id 10) copy and prices are placeholders until the real course
   exists. Admin test courses "TEST" (101) and "TEST 2" (102) are still
   published (owner chose to keep them).
