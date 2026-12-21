@@ -30,6 +30,8 @@ const ACTION_LABEL: Record<string, string> = {
   "course.update": "แก้ไขคอร์ส",
   "course_preview.delete": "ลบคลิปตัวอย่าง",
   "lesson_video.delete": "ลบวิดีโอบทเรียน",
+  "course_sales.open": "เปิดขายคอร์ส",
+  "course_sales.close": "ปิดการขายคอร์ส",
 };
 
 const baht = (n: number) => `฿${n.toLocaleString("th-TH")}`;

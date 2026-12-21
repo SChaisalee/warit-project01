@@ -28,6 +28,7 @@ import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
 import { AdminOpenChatSection } from "@/components/community/AdminOpenChatSection";
 import { AdminCourseFilesSection } from "@/components/admin/AdminCourseFilesSection";
+import { AdminSalesSection } from "@/components/admin/AdminSalesSection";
 import {
   uploadFileMultipart,
   type UploadHandle,
@@ -294,6 +295,8 @@ export default function AdminCoursePage() {
             <span>{error}</span>
           </div>
         )}
+
+        {isStatic && <AdminSalesSection courseId={course.id} />}
 
         {/* ── Course details ──────────────────────────────────────────── */}
         <section className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm p-6">

@@ -26,6 +26,7 @@ import { courses as staticCatalog, faqs } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
 import { isPreorder } from "@/lib/preorder";
+import { loadSaleStates, OPEN, type SaleState } from "@/lib/course-sales";
 import { SHARE_IMAGE } from "@/lib/site";
 import { ATLAS_BOOKS, ATLAS_COURSE_ID } from "@/lib/atlas";
 import Image from "next/image";
@@ -68,6 +69,24 @@ async function loadCourse(id: string) {
 // Resolve the course's preview clip. Prefer the dedicated course-level preview
 // (course_previews); fall back to a lesson flagged is_preview for backward
 // compatibility. Returns the API endpoint to fetch the signed URL from.
+// Static courses can be announced before sales open (admin switch). If the
+// switch can't be read the buttons show; /api/checkout still refuses.
+async function loadSaleState(courseId: number): Promise<SaleState> {
+  if (courseId >= 100) return OPEN;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key) return OPEN;
+  try {
+    const supabase = createClient(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    return (await loadSaleStates(supabase, [courseId])).get(courseId) ?? OPEN;
+  } catch (e) {
+    console.error("[course page] course_sales read failed", e);
+    return OPEN;
+  }
+}
+
 async function loadPreviewSource(
   courseId: number
 ): Promise<{ endpoint: string; duration_seconds: number | null } | null> {
@@ -214,9 +233,10 @@ export default async function CoursePage({
   const course = await loadCourse(id);
   if (!course) notFound();
 
-  const [previewSource, curriculum] = await Promise.all([
+  const [previewSource, curriculum, sale] = await Promise.all([
     loadPreviewSource(course.id),
     loadCurriculum(course.id),
+    loadSaleState(course.id),
   ]);
   // No uploaded clip and no YouTube preview = no video box at all.
   const hasPreview = Boolean(previewSource?.endpoint || course.previewVideo);
@@ -268,6 +288,7 @@ export default async function CoursePage({
           category: course.category,
         }}
         onSale={course.id >= 100 || isStaticCourseOnSale(course.id)}
+        notOpenNote={sale.isOpen ? null : sale.note}
       />
 
 
@@ -598,7 +619,7 @@ export default async function CoursePage({
           </aside>
         </div>
       </div>
-      {(course.id >= 100 || isStaticCourseOnSale(course.id)) && (
+      {(course.id >= 100 || isStaticCourseOnSale(course.id)) && sale.isOpen && (
         <MobileBuyBar
           courseId={course.id}
           price={course.price}

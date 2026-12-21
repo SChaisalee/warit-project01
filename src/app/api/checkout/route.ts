@@ -4,6 +4,7 @@ import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { courses as staticCourses } from "@/lib/data";
 import { checkRateLimit } from "@/lib/rate-limit";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
+import { loadSaleStates } from "@/lib/course-sales";
 import { BOOK_COLUMNS, buildLines, orderTotal, type CourseBook, type PricedLine } from "@/lib/books";
 import { validateShipping, type ShippingAddress } from "@/lib/shipping";
 import { hasNameParts } from "@/lib/person-name";
@@ -43,7 +44,7 @@ async function priceItems(
   ids: number[]
 ): Promise<
   | { ok: true; items: PricedItem[] }
-  | { ok: false; missingId: number }
+  | { ok: false; missingId: number; closedNote?: string }
 > {
   const staticById = new Map(staticCourses.map((c) => [c.id, c]));
   const resolved = new Map<number, PricedItem>();
@@ -58,6 +59,23 @@ async function priceItems(
       dbIds.push(id);
     } else {
       return { ok: false, missingId: id };
+    }
+  }
+
+  // Static courses can also be announced but not on sale yet (course_sales,
+  // flipped by the admin). If the switch can't be read, refuse: never sell a
+  // course before the admin opens it.
+  const staticIds = [...resolved.keys()];
+  if (staticIds.length > 0) {
+    try {
+      const states = await loadSaleStates(adminClient(), staticIds);
+      for (const id of staticIds) {
+        const st = states.get(id);
+        if (st && !st.isOpen) return { ok: false, missingId: id, closedNote: st.note };
+      }
+    } catch (e) {
+      console.error("[checkout] course_sales read failed", e);
+      return { ok: false, missingId: staticIds[0], closedNote: "ยังซื้อคอร์สนี้ไม่ได้ในขณะนี้ กรุณาลองใหม่อีกครั้ง" };
     }
   }
 
@@ -114,11 +132,17 @@ async function priceCourseOrder(
     return {
       ok: false,
       res: NextResponse.json(
-        {
-          error: "course_not_found",
-          message: "มีคอร์สที่ปิดการขายแล้วหรือไม่พบอยู่ในรายการ กรุณานำออกแล้วลองใหม่",
-          courseId: priced.missingId,
-        },
+        priced.closedNote
+          ? {
+              error: "not_open_yet",
+              message: `คอร์สนี้ยังซื้อไม่ได้ (${priced.closedNote})`,
+              courseId: priced.missingId,
+            }
+          : {
+              error: "course_not_found",
+              message: "มีคอร์สที่ปิดการขายแล้วหรือไม่พบอยู่ในรายการ กรุณานำออกแล้วลองใหม่",
+              courseId: priced.missingId,
+            },
         { status: 400 }
       ),
     };

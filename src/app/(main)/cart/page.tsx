@@ -30,6 +30,7 @@ import { useBooks } from "@/lib/use-books";
 import { supabase } from "@/lib/supabase";
 import { normalizeCourseColor } from "@/lib/courses-db";
 import { isStaticCourseOnSale } from "@/lib/sale-policy";
+import { loadSaleStates, type SaleState } from "@/lib/course-sales";
 import { courses as staticCatalog } from "@/lib/data";
 import {
   EMPTY_SHIPPING,
@@ -62,6 +63,23 @@ export default function CartPage() {
   const { user, loading: userLoading } = useUser();
   const { books, loading: booksLoading } = useBooks(items.map((i) => i.id));
 
+  // Static courses can be announced before sales open (admin switch); the
+  // server refuses them at checkout, this just says so up front.
+  const staticKey = items.filter((i) => i.id < 100).map((i) => i.id).join(",");
+  const [saleStates, setSaleStates] = useState<Map<number, SaleState>>(new Map());
+  useEffect(() => {
+    if (!staticKey) return;
+    let active = true;
+    loadSaleStates(supabase, staticKey.split(",").map(Number))
+      .then((m) => {
+        if (active) setSaleStates(m);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [staticKey]);
+
   const [checkingOut, setCheckingOut] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [shipping, setShipping] = useState<ShippingAddress>(EMPTY_SHIPPING);
@@ -74,9 +92,11 @@ export default function CartPage() {
     () =>
       items.map((item) => {
         const book = books.get(item.id) ?? null;
-        return { item, book, withBook: !!item.withBook && !!book, onSale: isOnSale(item.id) };
+        const sale = saleStates.get(item.id);
+        const notOpenNote = sale && !sale.isOpen ? sale.note : null;
+        return { item, book, withBook: !!item.withBook && !!book, onSale: isOnSale(item.id) && !notOpenNote, notOpenNote };
       }),
-    [items, books]
+    [items, books, saleStates]
   );
   const needsShipping = lines.some((l) => l.withBook);
   const offSale = lines.filter((l) => !l.onSale);
@@ -117,7 +137,11 @@ export default function CartPage() {
     }
     setCheckoutError(null);
     if (offSale.length > 0) {
-      setCheckoutError("มีคอร์สที่ปิดการขายแล้วในตะกร้า กรุณานำออกก่อนชำระเงิน");
+      setCheckoutError(
+        offSale.some((l) => l.notOpenNote)
+          ? "มีคอร์สที่ยังไม่เปิดขายในตะกร้า กรุณานำออกก่อนชำระเงิน"
+          : "มีคอร์สที่ปิดการขายแล้วในตะกร้า กรุณานำออกก่อนชำระเงิน"
+      );
       return;
     }
     let shippingPayload: ShippingAddress | undefined;
@@ -218,7 +242,7 @@ export default function CartPage() {
             {/* Items list */}
             <div className="lg:col-span-2 space-y-3">
               <AnimatePresence initial={false}>
-                {lines.map(({ item, book, withBook, onSale }) => (
+                {lines.map(({ item, book, withBook, onSale, notOpenNote }) => (
                   <motion.div
                     key={item.id}
                     layout
@@ -255,7 +279,7 @@ export default function CartPage() {
                         {!onSale && (
                           <div className="mt-2 inline-flex w-fit items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
                             <Ban className="h-3.5 w-3.5" />
-                            ปิดการขายแล้ว — กรุณานำออกจากตะกร้า
+                            {notOpenNote ? `${notOpenNote} — กรุณานำออกจากตะกร้า` : "ปิดการขายแล้ว — กรุณานำออกจากตะกร้า"}
                           </div>
                         )}
 

@@ -101,6 +101,12 @@ Duplicate payments: a new checkout cancels the student's older unpaid Stripe
 orders for the same course (status `cancelled`, PaymentIntent cancelled), and
 an order paid for something already paid elsewhere gets `orders.duplicate_note`
 (shown in admin orders + email to admins; refunds are manual in Stripe).
+`course_sales` = "sales open" switch for static courses (readable by
+everyone, written only by `/api/admin/course-sales/[courseId]`, flipped on
+`/admin/courses/<id>`). Closed = the sales page shows `closed_note` instead of
+the buy buttons, the cart blocks it and `/api/checkout` refuses it; no row =
+open. BIO Atlas (10) starts closed ("เปิดขาย 15 ม.ค. 2570"); the admin opens it
+by hand on launch day. Classes start 1 Mar 2570.
 Storage buckets:
 `avatars`, `course-thumbnails`. All have RLS + grants + indexes applied.
 

@@ -32,6 +32,9 @@ type Props = {
   // False for courses that are no longer sold (src/lib/sale-policy.ts):
   // owners still get "เริ่มเรียน", everyone else sees that sales are closed.
   onSale?: boolean;
+  // Set while the course is announced but sales aren't open yet (the admin's
+  // switch, src/lib/course-sales.ts), e.g. "เปิดขาย 15 ม.ค. 2570".
+  notOpenNote?: string | null;
 };
 
 // Persist intent across login redirect
@@ -42,7 +45,8 @@ type PendingAction = {
   item: CartItem;
 };
 
-export function CourseActions({ item, onSale = true }: Props) {
+export function CourseActions({ item, onSale: listedForSale = true, notOpenNote = null }: Props) {
+  const onSale = listedForSale && !notOpenNote;
   const router = useRouter();
   const pathname = usePathname();
   const mounted = useHydrated();
@@ -193,6 +197,19 @@ export function CourseActions({ item, onSale = true }: Props) {
         >
           ดูคอร์สทั้งหมดของฉัน
         </Button>
+      </div>
+    );
+  }
+
+  // NOT OPEN YET — announced, sales start later (admin switch).
+  if (listedForSale && notOpenNote) {
+    return (
+      <div className="flex items-start gap-2.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3.5">
+        <CalendarClock className="mt-0.5 h-5 w-5 flex-shrink-0 text-brand-700" />
+        <div>
+          <div className="font-semibold text-brand-900">{notOpenNote}</div>
+          <div className="mt-0.5 text-sm text-brand-800/80">ตอนนี้ยังสั่งซื้อไม่ได้ ดูรายละเอียดคอร์สไว้ก่อนได้เลย</div>
+        </div>
       </div>
     );
   }
