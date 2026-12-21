@@ -307,7 +307,7 @@ export default async function CoursePage({
             <Link href="/terms" className="mx-1 text-brand-700 underline underline-offset-2">
               เงื่อนไขการใช้งาน
             </Link>
-            เรื่องการคืนเงินก่อนซื้อ
+            ก่อนสั่งซื้อ
           </span>
         </div>
       </div>
