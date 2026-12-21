@@ -2,32 +2,22 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
-  Play,
   CheckCircle2,
   Circle,
-  Lock,
   ArrowLeft,
   ArrowRight,
-  Clock,
-  BookOpen,
-  Award,
   Loader2,
-  Sparkles,
-  RotateCw,
   Map as MapIcon,
-  ClipboardList,
 } from "lucide-react";
-import { JourneyMap, exercisesOnMap } from "@/components/course/JourneyMap";
+import { JourneyMap } from "@/components/course/JourneyMap";
 import { apiFetch } from "@/lib/exercises-client";
 import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
-import { LessonVideo } from "@/components/course/LessonVideo";
 import { useAuth } from "@/lib/auth-context";
 import { useIsCourseOwned } from "@/lib/use-ownership";
 import { courses as catalog } from "@/lib/data";
@@ -36,29 +26,13 @@ import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
 import { CourseFilesButton, useCourseFiles } from "@/components/learn/CourseFiles";
-import {
-  generateCurriculum,
-  flattenLessons,
-  formatDuration,
-  type Lesson,
-} from "@/lib/lessons";
-
-type DBLesson = {
-  id: string;
-  chapter_index: number;
-  lesson_index: number;
-  global_index: number;
-  title: string | null;
-  description: string | null;
-  duration_seconds: number | null;
-  video_storage_key: string | null;
-};
-
-type DBChapter = {
-  id: string;
-  chapter_index: number;
-  title: string;
-};
+import type { Lesson } from "@/lib/lessons";
+import { NotOwnedState, NotFoundState } from "./_components/LearnStates";
+import { useCurriculum } from "./_components/use-curriculum";
+import { useLessonVideo } from "./_components/use-lesson-video";
+import { LessonSidebar } from "./_components/LessonSidebar";
+import { LessonPlayer } from "./_components/LessonPlayer";
+import { MapBar } from "./_components/MapBar";
 
 type SavedProgress = {
   completed?: Record<string, true>;
@@ -73,13 +47,6 @@ function readSavedProgress(key: string): SavedProgress | null {
     // localStorage may be unavailable or hold bad JSON
     return null;
   }
-}
-
-type R2VideoState = { lessonId: string | null; url: string | null; error: string | null };
-
-// A failed refresh keeps the link that is already playing for that lesson.
-function videoError(v: R2VideoState, lessonId: string, error: string): R2VideoState {
-  return { lessonId, url: v.lessonId === lessonId ? v.url : null, error };
 }
 
 export default function LearnPage() {
@@ -111,91 +78,8 @@ export default function LearnPage() {
     };
   }, [course, numericId]);
 
-  // Pull DB lesson rows so we can overlay R2 video info onto the generated
-  // curriculum. If the course hasn't been seeded yet, dbLessons stays [].
-  const [dbLessons, setDbLessons] = useState<DBLesson[]>([]);
-  const [dbChapters, setDbChapters] = useState<DBChapter[]>([]);
-  useEffect(() => {
-    if (!course) return;
-    let active = true;
-    (async () => {
-      const [lsRes, chRes] = await Promise.all([
-        supabase
-          .from("lessons")
-          .select(
-            "id, chapter_index, lesson_index, global_index, title, description, duration_seconds, video_storage_key"
-          )
-          .eq("course_id", course.id)
-          .order("global_index", { ascending: true }),
-        supabase
-          .from("chapters")
-          .select("id, chapter_index, title")
-          .eq("course_id", course.id)
-          .order("chapter_index", { ascending: true }),
-      ]);
-      if (!active) return;
-      setDbLessons((lsRes.data as DBLesson[]) ?? []);
-      setDbChapters((chRes.data as DBChapter[]) ?? []);
-    })();
-    return () => {
-      active = false;
-    };
-  }, [course]);
 
-  const chapters = useMemo(() => {
-    if (!course) return [];
-
-    // When the course has been authored in the DB (admin added chapters +
-    // lessons), the DB is the source of truth — build the curriculum straight
-    // from it so added/removed chapters and lessons show up exactly.
-    if (dbChapters.length > 0 || dbLessons.length > 0) {
-      const chapterMeta = new Map(
-        dbChapters.map((c) => [c.chapter_index, c.title])
-      );
-      // Discover chapter indices from both tables in case one is sparse.
-      const indices = Array.from(
-        new Set([
-          ...dbChapters.map((c) => c.chapter_index),
-          ...dbLessons.map((l) => l.chapter_index),
-        ])
-      ).sort((a, b) => a - b);
-
-      return indices.map((ci, order) => {
-        const chapterLessons = dbLessons
-          .filter((l) => l.chapter_index === ci)
-          .sort((a, b) => a.lesson_index - b.lesson_index)
-          .map((db) => {
-            const seconds = db.duration_seconds ?? null;
-            return {
-              id: db.id,
-              index: db.global_index,
-              title: db.title ?? "บทเรียน",
-              duration: seconds != null ? formatDuration(seconds) : "—",
-              durationMinutes: seconds != null ? seconds / 60 : 0,
-              dbId: db.id,
-              hasR2Video: !!db.video_storage_key,
-              description: db.description,
-            } satisfies Lesson;
-          });
-        return {
-          id: `ch-${ci}`,
-          index: order + 1,
-          title: chapterMeta.get(ci) ?? `บทที่ ${ci + 1}`,
-          lessons: chapterLessons,
-        };
-      });
-    }
-
-    // No DB rows yet — fall back to the generated curriculum (static courses
-    // that were never seeded).
-    return generateCurriculum(course);
-  }, [course, dbLessons, dbChapters]);
-
-  const lessons = useMemo(() => flattenLessons(chapters), [chapters]);
-  const totalMinutes = useMemo(
-    () => Math.round(lessons.reduce((s, l) => s + l.durationMinutes, 0)),
-    [lessons]
-  );
+  const { dbLessons, chapters, lessons, totalMinutes } = useCurriculum(course);
 
   const [activeLessonIdx, setActiveLessonIdx] = useState(0);
   const [completed, setCompleted] = useState<Record<string, true>>({});
@@ -211,70 +95,13 @@ export default function LearnPage() {
     return () => window.removeEventListener("popstate", onPop);
   }, []);
 
-  // R2 signed URL for the active lesson — refetched whenever the active
-  // lesson changes (and refreshed before the 1-hour URL expires).
-  // Kept with the lesson id it belongs to, so switching lessons drops the old
-  // link at once and a refresh tick can swap the URL in place without flicker.
-  const [r2Video, setR2Video] = useState<{
-    lessonId: string | null;
-    url: string | null;
-    error: string | null;
-  }>({ lessonId: null, url: null, error: null });
-  // Bumped by a timer to re-fetch the signed URL before it expires.
-  const [r2RefreshTick, setR2RefreshTick] = useState(0);
-  const activeLessonForFetch = lessons[activeLessonIdx];
-  const activeDbId = activeLessonForFetch?.dbId;
-  const activeHasR2 = activeLessonForFetch?.hasR2Video;
-  const r2ForLesson = r2Video.lessonId === (activeDbId ?? null);
-  const r2VideoUrl = r2ForLesson ? r2Video.url : null;
-  const r2VideoError = r2ForLesson ? r2Video.error : null;
 
-  // Keyed on the user's id, not the user object: a re-announced session must
-  // not fetch a new link (a new src restarts the player).
-  const userId = user?.id;
-  useEffect(() => {
-    if (!userId || !activeDbId || !activeHasR2) return;
-    let active = true;
-    let refreshTimer: ReturnType<typeof setTimeout> | undefined;
-    (async () => {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-      if (!session || !active) return;
-      try {
-        const res = await fetch(`/api/lesson-video/${activeDbId}`, {
-          headers: { Authorization: `Bearer ${session.access_token}` },
-          cache: "no-store",
-        });
-        if (!active) return;
-        if (!res.ok) {
-          setR2Video((v) => videoError(v, activeDbId, "ไม่สามารถโหลดวิดีโอ"));
-          return;
-        }
-        const json = (await res.json()) as {
-          url: string;
-          expires_at?: string;
-        };
-        if (!active) return;
-        setR2Video({ lessonId: activeDbId, url: json.url, error: null });
-        // Schedule a refresh ~1 min before the signed URL expires so long
-        // videos / long sessions never hit a dead URL mid-playback.
-        const msUntilExpiry = json.expires_at
-          ? new Date(json.expires_at).getTime() - Date.now()
-          : 55 * 60 * 1000;
-        const refreshInMs = Math.max(30_000, msUntilExpiry - 60_000);
-        refreshTimer = setTimeout(() => {
-          if (active) setR2RefreshTick((t) => t + 1);
-        }, refreshInMs);
-      } catch {
-        if (active) setR2Video((v) => videoError(v, activeDbId, "เครือข่ายมีปัญหา"));
-      }
-    })();
-    return () => {
-      active = false;
-      if (refreshTimer) clearTimeout(refreshTimer);
-    };
-  }, [userId, activeDbId, activeHasR2, r2RefreshTick]);
+  const activeLessonForFetch = lessons[activeLessonIdx];
+  const { url: r2VideoUrl, error: r2VideoError, retry: retryVideo } = useLessonVideo(
+    user?.id,
+    activeLessonForFetch?.dbId,
+    activeLessonForFetch?.hasR2Video
+  );
 
   // Redirect logged-out users to login
   useEffect(() => {
@@ -544,52 +371,18 @@ export default function LearnPage() {
             exercises={exerciseStats}
             onSelectExercises={() => router.push(`/learn/${course.id}/exercises`)}
           >
-            {/* Slim bar in the bottom-right corner (over the vines, clear of the pedestals) */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-end px-4 sm:bottom-6 sm:px-6">
-              <div className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md">
-                <Link
-                  href="/my-courses"
-                  aria-label="กลับไปคอร์สของฉัน"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-                <div className="min-w-0 flex-1">
-                  <h1 className="truncate text-sm font-bold text-brand-900 sm:text-base">{course.title}</h1>
-                  <div className="mt-1 flex items-center gap-2">
-                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-brand-100">
-                      <div className="h-full rounded-full bg-brand-600 transition-all" style={{ width: `${progress}%` }} />
-                    </div>
-                    <span className="shrink-0 text-[11px] font-semibold text-brand-800">
-                      {completedCount}/{lessons.length} บทเรียน
-                    </span>
-                  </div>
-                </div>
-                {/* With too many chapters for a free exercises stop, reach them here. */}
-                {!exercisesOnMap(chapters.length) && (exerciseStats?.sets ?? 0) > 0 && (
-                  <Link
-                    href={`/learn/${course.id}/exercises`}
-                    aria-label="แบบฝึกหัด"
-                    title="แบบฝึกหัด"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100"
-                  >
-                    <ClipboardList className="h-4 w-4" />
-                  </Link>
-                )}
-                <CourseFilesButton files={files} />
-                {nextChapterIdx !== null && (
-                  <button
-                    type="button"
-                    onClick={() => openChapter(nextChapterIdx)}
-                    title={`เรียนต่อ: ${chapters[nextChapterIdx].title}`}
-                    className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-gold-300 px-3 text-xs font-bold text-gold-900 shadow-[0_2px_0_#7a5a12] transition-colors hover:bg-gold-200"
-                  >
-                    {completedCount > 0 ? "เรียนต่อ" : "เริ่มเรียน"}
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            </div>
+            <MapBar
+              courseId={course.id}
+              courseTitle={course.title}
+              chapters={chapters}
+              completedCount={completedCount}
+              lessonCount={lessons.length}
+              progress={progress}
+              exerciseSets={exerciseStats?.sets ?? 0}
+              files={files}
+              nextChapterIdx={nextChapterIdx}
+              onOpenChapter={openChapter}
+            />
           </JourneyMap>
         </div>
       ) : (
@@ -614,99 +407,17 @@ export default function LearnPage() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
-              {/* Video player: R2 (uploaded) → YouTube preview → gradient mockup */}
-              {activeLesson.hasR2Video && r2VideoUrl ? (
-                <LessonVideo
-                  key={activeLesson.id}
-                  src={r2VideoUrl}
-                  storageKey={`${user.id}-${activeLesson.id}`}
-                  serverPosition={activeLesson.dbId ? positions[activeLesson.dbId] : null}
-                  onSavePosition={(seconds) => {
-                    const lessonId = activeLesson.dbId;
-                    if (!lessonId) return;
-                    // Only the position columns — leaves `completed` untouched.
-                    void supabase
-                      .from("lesson_progress")
-                      .upsert(
-                        {
-                          user_id: user.id,
-                          course_id: course.id,
-                          lesson_id: lessonId,
-                          last_position_seconds: seconds,
-                          updated_at: new Date().toISOString(),
-                        },
-                        { onConflict: "user_id,lesson_id" }
-                      )
-                      .then(({ error }) => {
-                        if (error) console.warn("[learn] position sync failed", error.message);
-                      });
-                  }}
-                />
-              ) : activeLesson.hasR2Video && !r2VideoError ? (
-                <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-xl shadow-slate-900/15 flex items-center justify-center">
-                  <Loader2 className="h-8 w-8 text-white animate-spin" />
-                </div>
-              ) : activeLesson.hasR2Video && r2VideoError ? (
-                <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-xl shadow-slate-900/15 flex flex-col items-center justify-center text-white gap-3">
-                  <span className="text-sm">{r2VideoError}</span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => {
-                      setR2Video((v) => ({ ...v, error: null }));
-                      setR2RefreshTick((t) => t + 1);
-                    }}
-                    className="h-11 border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"
-                  >
-                    <RotateCw className="h-4 w-4 mr-1.5" />
-                    ลองโหลดวิดีโออีกครั้ง
-                  </Button>
-                </div>
-              ) : activeLesson.video?.type === "youtube" ? (
-                <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-xl shadow-slate-900/15">
-                  <iframe
-                    key={activeLesson.id}
-                    src={`https://www.youtube.com/embed/${activeLesson.video.id}?rel=0&modestbranding=1`}
-                    title={activeLesson.title}
-                    className="absolute inset-0 w-full h-full"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  />
-                </div>
-              ) : (
-                <div
-                  className={`relative aspect-video rounded-2xl overflow-hidden bg-gradient-to-br ${course.color} shadow-xl shadow-slate-900/15`}
-                >
-                  <div
-                    className="absolute inset-0 opacity-[0.06]"
-                    style={{
-                      backgroundImage:
-                        "radial-gradient(circle at 1px 1px, var(--color-white) 1px, transparent 0)",
-                      backgroundSize: "28px 28px",
-                    }}
-                  />
-                  <div className="absolute inset-0 flex items-center justify-center">
-                    <button
-                      className="group flex h-20 w-20 sm:h-24 sm:w-24 items-center justify-center rounded-full bg-white/90 shadow-2xl hover:bg-white hover:scale-110 transition-all"
-                      aria-label="เล่น"
-                    >
-                      <Play
-                        className="h-9 w-9 sm:h-10 sm:w-10 text-brand-700 ml-1"
-                        fill="currentColor"
-                      />
-                    </button>
-                  </div>
-                  <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-md px-3 py-1 text-xs font-medium">
-                      บทที่ {activeLesson.index} / {lessons.length}
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-black/30 backdrop-blur-md px-3 py-1 text-xs font-medium">
-                      <Clock className="h-3 w-3" />
-                      {activeLesson.duration}
-                    </span>
-                  </div>
-                </div>
-              )}
+              <LessonPlayer
+                lesson={activeLesson}
+                lessonCount={lessons.length}
+                courseId={course.id}
+                courseColor={course.color}
+                userId={user.id}
+                videoUrl={r2VideoUrl}
+                videoError={r2VideoError}
+                onRetry={retryVideo}
+                serverPosition={activeLesson.dbId ? positions[activeLesson.dbId] : null}
+              />
 
               {/* Navigation */}
               <div className="flex flex-col sm:flex-row gap-3 mt-6">
@@ -758,116 +469,14 @@ export default function LearnPage() {
           </div>
 
           {/* Sidebar: chapters + lessons */}
-          <aside className="lg:col-span-1">
-            <div className="lg:sticky lg:top-24 bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-sm overflow-hidden">
-              <div className="p-5 border-b border-slate-100">
-                <div className="flex items-center justify-between mb-2">
-                  <h2 className="font-bold text-slate-900">
-                    เนื้อหาคอร์ส
-                  </h2>
-                  <Badge className="bg-white/70 text-brand-800 border border-white/80 backdrop-blur-md hover:bg-white/70">
-                    {completedCount}/{lessons.length}
-                  </Badge>
-                </div>
-                <div className="flex items-center gap-3 text-xs text-slate-500 mb-3">
-                  <span className="flex items-center gap-1">
-                    <BookOpen className="h-3.5 w-3.5" />
-                    {lessons.length} บทเรียน
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {Math.floor(totalMinutes / 60)} ชม. {totalMinutes % 60} นาที
-                  </span>
-                </div>
-                <div className="h-2 rounded-full bg-slate-100 overflow-hidden">
-                  <motion.div
-                    className="h-full bg-gradient-to-r from-brand-500 to-brand-700"
-                    initial={false}
-                    animate={{ width: `${progress}%` }}
-                    transition={{ duration: 0.4 }}
-                  />
-                </div>
-                <div className="mt-1.5 text-xs text-slate-500">
-                  เรียนไปแล้ว {progress}%
-                </div>
-              </div>
-
-              <div className="max-h-[60vh] overflow-y-auto">
-                {chapters.map((chapter) => (
-                  <div key={chapter.id} className="border-b border-slate-100 last:border-0">
-                    <div className="px-5 py-3 bg-slate-50/60">
-                      <div className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                        บทที่ {chapter.index}
-                      </div>
-                      <div className="text-sm font-medium text-slate-800">
-                        {chapter.title}
-                      </div>
-                    </div>
-                    <ul>
-                      {chapter.lessons.map((lesson) => {
-                        const idx = lessons.findIndex((l) => l.id === lesson.id);
-                        const active = idx === activeLessonIdx;
-                        const done = isLessonComplete(lesson);
-                        return (
-                          <li key={lesson.id}>
-                            <button
-                              onClick={() => goToLesson(idx)}
-                              className={`w-full text-left px-5 py-3 flex items-center gap-3 hover:bg-brand-50/60 transition-colors ${
-                                active ? "bg-brand-50 border-l-2 border-brand-600" : ""
-                              }`}
-                            >
-                              {done ? (
-                                <CheckCircle2 className="h-4 w-4 text-emerald-600 flex-shrink-0" />
-                              ) : active ? (
-                                <Play
-                                  className="h-4 w-4 text-brand-700 flex-shrink-0"
-                                  fill="currentColor"
-                                />
-                              ) : (
-                                <Circle className="h-4 w-4 text-slate-300 flex-shrink-0" />
-                              )}
-                              <div className="flex-1 min-w-0">
-                                <div
-                                  className={`text-sm line-clamp-1 ${
-                                    active
-                                      ? "font-semibold text-brand-700"
-                                      : "text-slate-700"
-                                  }`}
-                                >
-                                  {lesson.index}. {lesson.title}
-                                </div>
-                                <div className="text-xs text-slate-500 flex items-center gap-1 mt-0.5">
-                                  <Clock className="h-3 w-3" />
-                                  {lesson.duration}
-                                </div>
-                              </div>
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  </div>
-                ))}
-              </div>
-
-              {/* Footer card: completion CTA */}
-              {progress === 100 && (
-                <div className="p-5 border-t border-slate-100 bg-emerald-50/50">
-                  <div className="flex items-start gap-3">
-                    <Award className="h-5 w-5 text-emerald-600 mt-0.5" />
-                    <div className="text-sm">
-                      <div className="font-semibold text-slate-900 mb-1">
-                        เรียนจบทุกบทแล้ว!
-                      </div>
-                      <p className="text-slate-600 text-xs leading-relaxed">
-                        ย้อนดูบทที่ยังไม่มั่นใจได้ตลอด หรือไปต่อคอร์สถัดไปได้เลย
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              )}
-            </div>
-          </aside>
+          <LessonSidebar
+            chapters={chapters}
+            lessons={lessons}
+            activeLessonIdx={activeLessonIdx}
+            completed={completed}
+            totalMinutes={totalMinutes}
+            onSelect={goToLesson}
+          />
         </div>
       </div>
       )}
@@ -875,73 +484,3 @@ export default function LearnPage() {
   );
 }
 
-function NotOwnedState({
-  courseId,
-  title,
-}: {
-  courseId: number;
-  title: string;
-}) {
-  return (
-    <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24">
-      <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 shadow-xl shadow-slate-900/5 p-8 sm:p-12 text-center">
-        <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-100 flex items-center justify-center mb-5">
-          <Lock className="h-8 w-8 text-amber-700" />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900 mb-3">
-          คุณยังไม่มีคอร์สนี้
-        </h1>
-        <p className="text-slate-600 mb-1">
-          คอร์ส <strong>{title}</strong>
-        </p>
-        <p className="text-slate-600 mb-8">
-          ซื้อคอร์สนี้เพื่อปลดล็อกการเข้าถึงเนื้อหาทั้งหมด
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Button
-            render={<Link href={`/courses/${courseId}`} />}
-            nativeButton={false}
-            className="bg-brand-700 hover:bg-brand-800 text-white"
-          >
-            <Sparkles className="h-4 w-4 mr-1.5" />
-            ดูรายละเอียดและซื้อคอร์ส
-          </Button>
-          <Button
-            render={<Link href="/my-courses" />}
-            nativeButton={false}
-            variant="outline"
-            className="border-brand-200 text-brand-700 hover:bg-brand-50"
-          >
-            <ArrowLeft className="h-4 w-4 mr-1.5" />
-            คอร์สของฉัน
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function NotFoundState({
-  title,
-  message,
-  children,
-}: {
-  title: string;
-  message: string;
-  children?: ReactNode;
-}) {
-  return (
-    <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8 py-16 lg:py-24 text-center">
-      <h1 className="text-2xl font-bold text-night-ink mb-3">{title}</h1>
-      <p className="text-night-body mb-8">{message}</p>
-      {children}
-      <Button
-        render={<Link href="/courses" />}
-        nativeButton={false}
-        className="bg-brand-700 hover:bg-brand-800 text-white"
-      >
-        ดูคอร์สทั้งหมด
-      </Button>
-    </div>
-  );
-}
