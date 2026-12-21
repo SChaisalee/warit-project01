@@ -140,12 +140,12 @@ export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }:
       </div>
 
       {resumedAt !== null && (
-        <div className="mt-3 flex items-center gap-2 text-sm text-slate-600">
+        <div className="mt-3 flex items-center gap-2 text-sm text-night-body">
           <span>เล่นต่อจาก {formatTime(resumedAt)}</span>
           <button
             type="button"
             onClick={restart}
-            className="inline-flex h-11 items-center gap-1 rounded-lg px-2 text-brand-700 hover:bg-brand-50"
+            className="inline-flex h-11 items-center gap-1 rounded-lg px-2 text-night-accent hover:bg-white/10"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             เริ่มใหม่

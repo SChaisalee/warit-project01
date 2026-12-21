@@ -696,56 +696,6 @@ export default function LearnPage() {
                 </div>
               )}
 
-              {/* Lesson info */}
-              <div className="bg-white/90 backdrop-blur-md rounded-3xl border border-white/80 p-6 mt-6 shadow-sm">
-                <div className="flex items-start justify-between gap-4 mb-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="text-xs font-medium uppercase tracking-wider text-brand-700 mb-1">
-                      บทเรียนที่ {activeLesson.index}
-                    </div>
-                    <h1 className="text-2xl font-bold text-slate-900 leading-tight">
-                      {activeLesson.title}
-                    </h1>
-                  </div>
-                  <Button
-                    onClick={() => toggleComplete(activeLesson.id)}
-                    variant={isLessonComplete(activeLesson) ? "default" : "outline"}
-                    className={
-                      isLessonComplete(activeLesson)
-                        ? "bg-emerald-600 hover:bg-emerald-700 text-white"
-                        : "border-brand-200 text-brand-700 hover:bg-brand-50"
-                    }
-                  >
-                    {isLessonComplete(activeLesson) ? (
-                      <>
-                        <CheckCircle2 className="h-4 w-4 mr-1.5" />
-                        เรียนจบแล้ว
-                      </>
-                    ) : (
-                      <>
-                        <Circle className="h-4 w-4 mr-1.5" />
-                        ทำเครื่องหมายว่าจบ
-                      </>
-                    )}
-                  </Button>
-                </div>
-
-                <p className="text-slate-600 leading-relaxed whitespace-pre-line">
-                  {activeLesson.description ? (
-                    activeLesson.description
-                  ) : (
-                    <>
-                      เนื้อหาบทเรียนนี้จะพาคุณเข้าใจ{" "}
-                      <span className="text-slate-900 font-medium">
-                        {activeLesson.title}
-                      </span>{" "}
-                      ผ่านวิดีโอบรรยาย ตัวอย่างจริง และแบบฝึกหัดทบทวน
-                      คุณสามารถดูซ้ำได้ไม่จำกัด
-                    </>
-                  )}
-                </p>
-              </div>
-
               {/* Navigation */}
               <div className="flex flex-col sm:flex-row gap-3 mt-6">
                 <Button
@@ -756,6 +706,27 @@ export default function LearnPage() {
                 >
                   <ArrowLeft className="h-4 w-4 mr-1.5" />
                   บทก่อนหน้า
+                </Button>
+                <Button
+                  onClick={() => toggleComplete(activeLesson.id)}
+                  variant={isLessonComplete(activeLesson) ? "default" : "outline"}
+                  className={
+                    isLessonComplete(activeLesson)
+                      ? "bg-emerald-600 hover:bg-emerald-700 text-white"
+                      : "border-brand-200 text-brand-700 hover:bg-brand-50"
+                  }
+                >
+                  {isLessonComplete(activeLesson) ? (
+                    <>
+                      <CheckCircle2 className="h-4 w-4 mr-1.5" />
+                      เรียนจบแล้ว
+                    </>
+                  ) : (
+                    <>
+                      <Circle className="h-4 w-4 mr-1.5" />
+                      ทำเครื่องหมายว่าจบ
+                    </>
+                  )}
                 </Button>
                 <Button
                   onClick={() => {
