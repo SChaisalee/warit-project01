@@ -3,7 +3,7 @@
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { UUID_RE } from "@/lib/admin-route";
-import { presignDownloadUrl } from "@/lib/r2-server";
+import { videoPlaybackUrl } from "@/lib/video-cdn";
 import { courseAccess, hasPassed } from "@/lib/exercises-server";
 
 export const runtime = "nodejs";
@@ -33,7 +33,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ setId: s
   }
 
   try {
-    const url = await presignDownloadUrl(set.video_storage_key as string, 60 * 60);
+    const url = await videoPlaybackUrl(set.video_storage_key as string, 60 * 60);
     return NextResponse.json({ url });
   } catch (e) {
     console.error("[exercise-video] presign failed", e);

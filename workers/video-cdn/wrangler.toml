@@ -1,0 +1,19 @@
+# Cloudflare Worker that serves course videos through the edge cache.
+# Deploy:   npx wrangler deploy            (from this folder)
+# Secret:   npx wrangler secret put VIDEO_TOKEN_SECRET
+#           (same value as VIDEO_TOKEN_SECRET in Vercel)
+name = "warit-video"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+
+routes = [
+  { pattern = "video.waritbiology.com", custom_domain = true },
+]
+
+[[r2_buckets]]
+binding = "BUCKET"
+bucket_name = "warit-videos"
+
+[vars]
+ALLOWED_ORIGINS = "https://www.waritbiology.com,https://waritbiology.com,http://localhost:3000"

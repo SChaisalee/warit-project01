@@ -127,6 +127,14 @@ signed URLs) · `lib/email-server.ts` (Resend, fail-safe).
   `payment_provider = 'omise'` / `omise_charge_id` in the DB as history.
 - **Cloudflare R2:** bucket `warit-videos`; CORS allows waritbiology.com (www + bare), the vercel.app domain and localhost,
   ExposeHeaders incl. ETag/Content-Range, MaxAge 86400.
+- **Video CDN Worker** `warit-video` (`workers/video-cdn`, deploy with
+  `npx wrangler deploy` there): custom domain `video.waritbiology.com`, R2
+  binding `BUCKET`, secret `VIDEO_TOKEN_SECRET` (same value as Vercel's). The
+  site signs `?exp=&sig=` links (HMAC of key + expiry, 1 h) after its own access
+  check; the Worker checks them and caches each whole file (<=500 MB) at the
+  edge, keyed by the R2 key. Lesson, preview and exercise-answer videos use it
+  when `VIDEO_CDN_URL` + `VIDEO_TOKEN_SECRET` are set, else plain R2 presigned
+  links. Study PDFs always use presigned links. The CSP allows the domain.
 - **Domain + email:** `www.waritbiology.com` is canonical (DNS on Cloudflare,
   DNS-only records to Vercel). Resend sends from the verified domain (sender =
   Vercel env `EMAIL_FROM`); Supabase auth mail goes through Resend SMTP.
@@ -145,8 +153,11 @@ courses, curriculum + FAQ on sales page, ATLAS redesign. Instructor → `/about`
 FAQ → `/faq`. Contact/social links: `src/lib/site.ts` (empty = hidden).
 
 Pending / paused:
-- **Cloudflare CDN for video** (paused) — serve R2 through a custom subdomain
-  to cache video at the edge; biggest lever for the known "video loads slow" issue.
+- **Video CDN** — code done (`workers/video-cdn` Worker + `lib/video-cdn.ts`);
+  goes live once the Worker is deployed on `video.waritbiology.com` and Vercel
+  has `VIDEO_CDN_URL` + `VIDEO_TOKEN_SECRET`. Measured 2026-12-21 before it:
+  R2 links already came from the Bangkok edge at 35-50 Mbps, 0.2-0.5 s to first
+  byte; the test clip is 720p at about 1.2 Mbps.
 - **Live payments:** check the Stripe Dashboard for test vs live mode before
   promising real payouts (account details are the owner's, not in this repo).
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via

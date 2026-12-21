@@ -3,7 +3,7 @@
 // preview lessons that are marked is_preview = true.
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
-import { presignDownloadUrl } from "@/lib/r2-server";
+import { videoPlaybackUrl } from "@/lib/video-cdn";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
@@ -74,7 +74,7 @@ export async function GET(
 
   let url: string;
   try {
-    url = await presignDownloadUrl(lesson.video_storage_key, 60 * 60);
+    url = await videoPlaybackUrl(lesson.video_storage_key, 60 * 60);
   } catch (e) {
     console.error("[lesson-video] presign failed", e);
     return NextResponse.json({ error: "presign_failed" }, { status: 502 });

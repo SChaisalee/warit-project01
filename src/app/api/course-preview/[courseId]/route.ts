@@ -3,7 +3,7 @@
 // to be watched by prospective buyers).
 import { NextResponse } from "next/server";
 import { adminClient } from "@/lib/auth-server";
-import { presignDownloadUrl } from "@/lib/r2-server";
+import { videoPlaybackUrl } from "@/lib/video-cdn";
 import { rateLimit, clientIp } from "@/lib/rate-limit";
 import { authenticateAdmin } from "@/lib/admin-server";
 
@@ -55,7 +55,7 @@ export async function GET(
 
   let url: string;
   try {
-    url = await presignDownloadUrl(data.video_storage_key, 60 * 60);
+    url = await videoPlaybackUrl(data.video_storage_key, 60 * 60);
   } catch (e) {
     console.error("[course-preview] presign failed", e);
     return NextResponse.json({ error: "presign_failed" }, { status: 502 });

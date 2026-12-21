@@ -4,6 +4,7 @@ import type { NextConfig } from "next";
 // - Supabase REST + Realtime (wss) + Storage public URLs  -> *.supabase.co
 // - Cloudflare R2 signed video playback AND direct multipart upload PUTs
 //   from the browser                                       -> *.r2.cloudflarestorage.com
+// - Video through the Cloudflare edge cache (workers/video-cdn) -> video.waritbiology.com
 // - YouTube preview iframes                                -> youtube.com
 // - motion / Tailwind inline styles + Next.js hydration    -> 'unsafe-inline'
 // 'unsafe-inline'/'unsafe-eval' on script-src are kept because the App Router
@@ -19,8 +20,8 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "font-src 'self' data: https://fonts.gstatic.com",
   "img-src 'self' data: blob: https://*.supabase.co https://*.r2.cloudflarestorage.com https://i.ytimg.com",
-  "media-src 'self' blob: https://*.r2.cloudflarestorage.com",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com",
+  "media-src 'self' blob: https://*.r2.cloudflarestorage.com https://video.waritbiology.com",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.r2.cloudflarestorage.com https://video.waritbiology.com",
   "frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com",
   "worker-src 'self' blob:",
   "upgrade-insecure-requests",
