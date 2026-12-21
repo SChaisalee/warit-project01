@@ -120,7 +120,9 @@ signed URLs) · `lib/email-server.ts` (Resend, fail-safe).
   R2 account/access/secret/bucket. **The same vars must also be set in
   Vercel** (dashboard) — changing them requires a manual Redeploy.
 - **Supabase dashboard:** schema, RLS, data, "Confirm email" toggle.
-- **Payments:** Stripe PromptPay only (since 2026-12-02). Stripe webhook →
+- **Payments:** Stripe PromptPay only (since 2026-12-02). Production (Vercel
+  env) runs Stripe in **live** mode (owner, 2026-12-21); `.env.local` keeps a
+  `sk_test` key, so local runs and scripts hit test mode. Stripe webhook →
   `…/api/webhooks/stripe` (signature-checked with STRIPE_WEBHOOK_SECRET).
   Payouts go to the bank from the Stripe Dashboard (Balances; no payout fee).
   Omise was removed from the code 2026-12-19; old orders still carry
@@ -157,8 +159,6 @@ courses, curriculum + FAQ on sales page, ATLAS redesign. Instructor → `/about`
 FAQ → `/faq`. Contact/social links: `src/lib/site.ts` (empty = hidden).
 
 Pending / paused:
-- **Live payments:** check the Stripe Dashboard for test vs live mode before
-  promising real payouts (account details are the owner's, not in this repo).
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via
   MCP `restore_project`; a keep-alive ping is not set up yet.
 - ATLAS course (id 10) copy and prices are placeholders until the real course
