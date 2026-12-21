@@ -146,6 +146,10 @@ signed URLs) · `lib/email-server.ts` (Resend, fail-safe).
 Done: home/auth/cart/payment/learn/profile, Vercel deploy, Resend receipts,
 avatar+thumbnail storage, R2 video upload (multipart + signed URL), admin
 authoring (create course + chapters + lessons + preview clips).
+Video CDN live since 2026-12-21 (Worker `warit-video`, Vercel has
+`VIDEO_CDN_URL` + `VIDEO_TOKEN_SECRET`). Before it, R2 links already came from the Bangkok
+edge at 35-50 Mbps; edge-cache hits answer a 1 MB range in ~200-300 ms vs
+~320-440 ms uncached. A file is cached only after one full load from byte 0.
 Also done: Google sign-in code (button enables itself once the provider is on
 in Supabase), buy-now → QR directly, save-QR + polling on checkout, resume
 video position (`lesson_progress.last_position_seconds`), progress on My
@@ -153,11 +157,6 @@ courses, curriculum + FAQ on sales page, ATLAS redesign. Instructor → `/about`
 FAQ → `/faq`. Contact/social links: `src/lib/site.ts` (empty = hidden).
 
 Pending / paused:
-- **Video CDN** — code done (`workers/video-cdn` Worker + `lib/video-cdn.ts`);
-  goes live once the Worker is deployed on `video.waritbiology.com` and Vercel
-  has `VIDEO_CDN_URL` + `VIDEO_TOKEN_SECRET`. Measured 2026-12-21 before it:
-  R2 links already came from the Bangkok edge at 35-50 Mbps, 0.2-0.5 s to first
-  byte; the test clip is 720p at about 1.2 Mbps.
 - **Live payments:** check the Stripe Dashboard for test vs live mode before
   promising real payouts (account details are the owner's, not in this repo).
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via
