@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BookOpen, Clock, CreditCard, GraduationCap, Package, ShoppingBag, Truck, Users } from "lucide-react";
 import { CoinIcon, formatCoins } from "@/components/coins/Coin";
 import { AdminPageHeader, ErrorState, formatThaiDate } from "@/components/admin/AdminParts";
-import { adminJson } from "@/lib/admin-fetch";
+import { useAdminJson } from "@/lib/admin-fetch";
 
 type Overview = {
   students: number;
@@ -68,20 +68,10 @@ function Stat({
 }
 
 export default function AdminOverviewPage() {
-  const [data, setData] = useState<Overview | null>(null);
-  const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
+  const { data, error: loadError } = useAdminJson<Overview>("/api/admin/overview", reload);
+  const error = !!loadError;
 
-  useEffect(() => {
-    let active = true;
-    setError(false);
-    adminJson<Overview>("/api/admin/overview")
-      .then((d) => active && setData(d))
-      .catch(() => active && setError(true));
-    return () => {
-      active = false;
-    };
-  }, [reload]);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">

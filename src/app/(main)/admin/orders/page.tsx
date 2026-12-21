@@ -14,7 +14,7 @@ import {
   TableSkeleton,
   Toast,
 } from "@/components/admin/AdminParts";
-import { adminJson, downloadCsv } from "@/lib/admin-fetch";
+import { downloadCsv, useAdminJson } from "@/lib/admin-fetch";
 import type { AdminOrderRow } from "@/lib/admin-orders";
 import {
   ORDER_FILTERS,
@@ -37,9 +37,6 @@ export default function AdminOrdersPage() {
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [data, setData] = useState<ListResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [exporting, setExporting] = useState<"selected" | "all" | null>(null);
@@ -63,18 +60,9 @@ export default function AdminOrdersPage() {
     [query, filter, from, to]
   );
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    adminJson<ListResponse>(`/api/admin/orders?${qs({ page: String(page), pageSize: String(pageSize) })}`)
-      .then((d) => active && setData(d))
-      .catch(() => active && setError("โหลดคำสั่งซื้อไม่สำเร็จ"))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [qs, page, pageSize, reload]);
+  const listPath = `/api/admin/orders?${qs({ page: String(page), pageSize: String(pageSize) })}`;
+  const { data, error: loadError, loading } = useAdminJson<ListResponse>(listPath, reload);
+  const error = loadError ? "โหลดคำสั่งซื้อไม่สำเร็จ" : null;
 
   useEffect(() => {
     if (!toast) return;

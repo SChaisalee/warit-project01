@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 import { authenticateAdmin } from "@/lib/admin-server";
 import { courses as catalog } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
-import { generateCurriculum, flattenLessons } from "@/lib/lessons";
+import { generateCurriculum } from "@/lib/lessons";
 
 export const runtime = "nodejs";
 
@@ -40,7 +40,6 @@ export async function POST(
   }
 
   const chapters = generateCurriculum(course);
-  const lessons = flattenLessons(chapters);
 
   // Seed chapter rows (editable titles) alongside the lessons.
   const chapterRows = chapters.map((ch, c) => ({

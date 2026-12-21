@@ -33,14 +33,16 @@ export function VideoPreview({
   const [thumbFallback, setThumbFallback] = useState(false);
 
   // Fetch the signed R2 URL for an admin-uploaded preview clip on first open.
-  const [r2Url, setR2Url] = useState<string | null>(null);
-  const [r2Loading, setR2Loading] = useState(false);
-  const [r2Error, setR2Error] = useState(false);
+  // One request per open; a failed load is retried the next time it opens.
+  const [r2, setR2] = useState<{ url: string | null; error: boolean }>({
+    url: null,
+    error: false,
+  });
+  const r2Url = r2.url;
+  const r2Error = r2.error;
   useEffect(() => {
-    if (!open || !previewVideoEndpoint || r2Url || r2Loading) return;
+    if (!open || !previewVideoEndpoint || r2Url || r2Error) return;
     let active = true;
-    setR2Loading(true);
-    setR2Error(false);
     (async () => {
       try {
         const res = await fetch(previewVideoEndpoint, {
@@ -48,18 +50,19 @@ export function VideoPreview({
         });
         const json = (await res.json()) as { url?: string };
         if (!active) return;
-        if (!res.ok || !json.url) setR2Error(true);
-        else setR2Url(json.url);
+        setR2(res.ok && json.url ? { url: json.url, error: false } : { url: null, error: true });
       } catch {
-        if (active) setR2Error(true);
-      } finally {
-        if (active) setR2Loading(false);
+        if (active) setR2({ url: null, error: true });
       }
     })();
     return () => {
       active = false;
     };
-  }, [open, previewVideoEndpoint, r2Url, r2Loading]);
+  }, [open, previewVideoEndpoint, r2Url, r2Error]);
+  const closePreview = () => {
+    setOpen(false);
+    setR2((r) => (r.error ? { url: null, error: false } : r));
+  };
 
   const youtubeThumb =
     preview?.type === "youtube"
@@ -152,7 +155,7 @@ export function VideoPreview({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setOpen(false)}
+            onClick={closePreview}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -162,7 +165,7 @@ export function VideoPreview({
               onClick={(e) => e.stopPropagation()}
             >
               <button
-                onClick={() => setOpen(false)}
+                onClick={closePreview}
                 className="absolute top-4 right-4 z-20 h-10 w-10 rounded-full bg-white/10 hover:bg-white/20 backdrop-blur-md flex items-center justify-center text-white"
                 aria-label="ปิด"
               >

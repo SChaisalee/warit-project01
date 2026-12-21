@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { ArrowDownRight, ArrowLeft, ArrowUpRight, BookOpen, Coins, Package, User } from "lucide-react";
 import { CoinIcon, formatCoins } from "@/components/coins/Coin";
 import { ErrorState, formatThaiDate, TableSkeleton } from "@/components/admin/AdminParts";
-import { adminJson } from "@/lib/admin-fetch";
+import { useAdminJson } from "@/lib/admin-fetch";
 import { formatAddress, type ShippingAddress } from "@/lib/shipping";
 import { SHIPPING_STATUS_LABEL, type ShippingStatus } from "@/lib/shipping-status";
 
@@ -67,20 +67,9 @@ function Card({ icon: Icon, title, children }: { icon: React.ComponentType<{ cla
 
 export default function AdminStudentDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const [data, setData] = useState<Detail | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
-
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    adminJson<Detail>(`/api/admin/students/${id}`)
-      .then((d) => active && setData(d))
-      .catch((e: Error) => active && setError(e.message === "not_found" ? "ไม่พบผู้เรียนคนนี้" : "โหลดข้อมูลไม่สำเร็จ"));
-    return () => {
-      active = false;
-    };
-  }, [id, reload]);
+  const { data, error: loadError } = useAdminJson<Detail>(id ? `/api/admin/students/${id}` : null, reload);
+  const error = loadError ? (loadError === "not_found" ? "ไม่พบผู้เรียนคนนี้" : "โหลดข้อมูลไม่สำเร็จ") : null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 lg:py-10">

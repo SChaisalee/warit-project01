@@ -36,7 +36,7 @@ import {
   TableSkeleton,
   Toast,
 } from "@/components/admin/AdminParts";
-import { adminFetch, adminJson, downloadCsv } from "@/lib/admin-fetch";
+import { adminFetch, adminJson, downloadCsv, useAdminJson } from "@/lib/admin-fetch";
 import { formatAddress, type ShippingAddress } from "@/lib/shipping";
 import {
   SHIPPING_STATUSES,
@@ -80,9 +80,6 @@ export default function AdminShippingPage() {
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [data, setData] = useState<ListResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
@@ -99,18 +96,9 @@ export default function AdminShippingPage() {
     [status, from, to]
   );
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    adminJson<ListResponse>(`/api/admin/shipping?${qs({ page: String(page), pageSize: String(pageSize) })}`)
-      .then((d) => active && setData(d))
-      .catch(() => active && setError("โหลดรายการจัดส่งไม่สำเร็จ"))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [qs, page, pageSize, reload]);
+  const listPath = `/api/admin/shipping?${qs({ page: String(page), pageSize: String(pageSize) })}`;
+  const { data, error: loadError, loading } = useAdminJson<ListResponse>(listPath, reload);
+  const error = loadError ? "โหลดรายการจัดส่งไม่สำเร็จ" : null;
 
   useEffect(() => {
     if (!toast) return;

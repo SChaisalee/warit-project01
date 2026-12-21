@@ -6,27 +6,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BookOption } from "@/components/course/BookOption";
 import { AdminPageHeader, EmptyState, ErrorState, TableSkeleton, Toast } from "@/components/admin/AdminParts";
-import { adminFetch, adminJson } from "@/lib/admin-fetch";
+import { adminFetch, adminJson, useAdminJson } from "@/lib/admin-fetch";
 import type { AdminCourseBook, CourseBook } from "@/lib/books";
 
 type CourseWithBook = { id: number; title: string; price: number; on_sale: boolean; book: AdminCourseBook | null };
 
 export default function AdminBooksPage() {
-  const [courses, setCourses] = useState<CourseWithBook[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const { data, error: loadError } = useAdminJson<{ courses: CourseWithBook[] }>("/api/admin/books", reload);
+  const courses = data?.courses ?? null;
+  const error = loadError ? "โหลดข้อมูลหนังสือไม่สำเร็จ" : null;
   const [toast, setToast] = useState<{ message: string; tone: "success" | "error" } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    adminJson<{ courses: CourseWithBook[] }>("/api/admin/books")
-      .then((d) => active && setCourses(d.courses))
-      .catch(() => active && setError("โหลดข้อมูลหนังสือไม่สำเร็จ"));
-    return () => {
-      active = false;
-    };
-  }, [reload]);
 
   useEffect(() => {
     if (!toast) return;

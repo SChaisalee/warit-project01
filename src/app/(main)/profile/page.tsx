@@ -22,7 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
-import { useUser, getInitials } from "@/lib/use-user";
+import { useUser } from "@/lib/use-user";
 import { useOwnedCourseIds } from "@/lib/use-ownership";
 import { AvatarUploader } from "@/components/profile/AvatarUploader";
 import { CoinWallet } from "@/components/coins/CoinWallet";
@@ -106,7 +106,6 @@ export default function ProfilePage() {
   };
 
   const displayName = profile?.full_name || user.email?.split("@")[0] || "";
-  const initials = getInitials(displayName);
   const memberSince = profile?.created_at
     ? new Date(profile.created_at).toLocaleDateString("th-TH", {
         year: "numeric",

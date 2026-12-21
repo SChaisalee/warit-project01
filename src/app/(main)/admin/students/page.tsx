@@ -15,7 +15,7 @@ import {
   TableSkeleton,
   Toast,
 } from "@/components/admin/AdminParts";
-import { adminJson, downloadCsv } from "@/lib/admin-fetch";
+import { downloadCsv, useAdminJson } from "@/lib/admin-fetch";
 import type { StudentRow, StudentSort } from "@/lib/admin-students";
 
 type ListResponse = { rows: StudentRow[]; total: number; page: number; pageSize: number };
@@ -36,9 +36,6 @@ export default function AdminStudentsPage() {
   const [desc, setDesc] = useState(true);
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [data, setData] = useState<ListResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
   const [reload, setReload] = useState(0);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [exporting, setExporting] = useState<"selected" | "all" | null>(null);
@@ -58,18 +55,9 @@ export default function AdminStudentsPage() {
     [query, sort, desc]
   );
 
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError(null);
-    adminJson<ListResponse>(`/api/admin/students?${qs({ page: String(page), pageSize: String(pageSize) })}`)
-      .then((d) => active && setData(d))
-      .catch(() => active && setError("โหลดรายชื่อนักเรียนไม่สำเร็จ"))
-      .finally(() => active && setLoading(false));
-    return () => {
-      active = false;
-    };
-  }, [qs, page, pageSize, reload]);
+  const listPath = `/api/admin/students?${qs({ page: String(page), pageSize: String(pageSize) })}`;
+  const { data, error: loadError, loading } = useAdminJson<ListResponse>(listPath, reload);
+  const error = loadError ? "โหลดรายชื่อนักเรียนไม่สำเร็จ" : null;
 
   useEffect(() => {
     if (!toast) return;

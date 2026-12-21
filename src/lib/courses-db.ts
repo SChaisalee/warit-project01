@@ -1,5 +1,6 @@
 // Combine the static catalog in data.ts with admin-created rows in
 // public.courses. Static ids (< 100, today only 10 = ATLAS) and DB ids (100+) never collide.
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Course } from "./data";
 
 export type DBCourseRow = {
@@ -67,10 +68,9 @@ export function mergeCourses(
 // Load a single course by id, checking the static catalog first (no network)
 // then falling back to a Supabase fetch. Caller passes the Supabase client
 // so this file stays decoupled from the singleton.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function loadCourseById(
   staticCourses: Course[],
-  supabase: any,
+  supabase: SupabaseClient,
   id: number
 ): Promise<Course | null> {
   const fromStatic = staticCourses.find((c) => c.id === id);

@@ -60,6 +60,28 @@ type DBChapter = {
   title: string;
 };
 
+type SavedProgress = {
+  completed?: Record<string, true>;
+  activeLessonIdx?: number;
+};
+
+function readSavedProgress(key: string): SavedProgress | null {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as SavedProgress) : null;
+  } catch {
+    // localStorage may be unavailable or hold bad JSON
+    return null;
+  }
+}
+
+type R2VideoState = { lessonId: string | null; url: string | null; error: string | null };
+
+// A failed refresh keeps the link that is already playing for that lesson.
+function videoError(v: R2VideoState, lessonId: string, error: string): R2VideoState {
+  return { lessonId, url: v.lessonId === lessonId ? v.url : null, error };
+}
+
 export default function LearnPage() {
   const { courseId } = useParams<{ courseId: string }>();
   const router = useRouter();
@@ -72,16 +94,13 @@ export default function LearnPage() {
   // uploaded the videos in the first place.
   const owned = ownedReal || !!profile?.is_admin;
   // undefined = still resolving; null = confirmed not found
-  const [course, setCourse] = useState<Course | undefined | null>(() =>
+  const [loadedCourse, setCourse] = useState<Course | undefined | null>(() =>
     catalog.find((c) => c.id === numericId)
   );
+  // Non-numeric route param (e.g. /learn/abc) -> treat as not found.
+  const course = Number.isFinite(numericId) ? loadedCourse : null;
   useEffect(() => {
     if (course !== undefined) return;
-    // Non-numeric route param (e.g. /learn/abc) -> treat as not found.
-    if (!Number.isFinite(numericId)) {
-      setCourse(null);
-      return;
-    }
     let active = true;
     (async () => {
       const found = await loadCourseById(catalog, supabase, numericId);
@@ -194,21 +213,21 @@ export default function LearnPage() {
 
   // R2 signed URL for the active lesson — refetched whenever the active
   // lesson changes (and refreshed before the 1-hour URL expires).
-  const [r2VideoUrl, setR2VideoUrl] = useState<string | null>(null);
-  const [r2VideoError, setR2VideoError] = useState<string | null>(null);
+  // Kept with the lesson id it belongs to, so switching lessons drops the old
+  // link at once and a refresh tick can swap the URL in place without flicker.
+  const [r2Video, setR2Video] = useState<{
+    lessonId: string | null;
+    url: string | null;
+    error: string | null;
+  }>({ lessonId: null, url: null, error: null });
   // Bumped by a timer to re-fetch the signed URL before it expires.
   const [r2RefreshTick, setR2RefreshTick] = useState(0);
   const activeLessonForFetch = lessons[activeLessonIdx];
   const activeDbId = activeLessonForFetch?.dbId;
   const activeHasR2 = activeLessonForFetch?.hasR2Video;
-
-  // Clear any stale video the moment the lesson changes. Kept separate from the
-  // fetch effect so a refresh tick can swap the URL in place without flicker.
-  useEffect(() => {
-    setR2VideoUrl(null);
-    setR2VideoError(null);
-    setR2RefreshTick(0);
-  }, [activeDbId, activeHasR2]);
+  const r2ForLesson = r2Video.lessonId === (activeDbId ?? null);
+  const r2VideoUrl = r2ForLesson ? r2Video.url : null;
+  const r2VideoError = r2ForLesson ? r2Video.error : null;
 
   // Keyed on the user's id, not the user object: a re-announced session must
   // not fetch a new link (a new src restarts the player).
@@ -229,7 +248,7 @@ export default function LearnPage() {
         });
         if (!active) return;
         if (!res.ok) {
-          setR2VideoError("ไม่สามารถโหลดวิดีโอ");
+          setR2Video((v) => videoError(v, activeDbId, "ไม่สามารถโหลดวิดีโอ"));
           return;
         }
         const json = (await res.json()) as {
@@ -237,8 +256,7 @@ export default function LearnPage() {
           expires_at?: string;
         };
         if (!active) return;
-        setR2VideoError(null);
-        setR2VideoUrl(json.url);
+        setR2Video({ lessonId: activeDbId, url: json.url, error: null });
         // Schedule a refresh ~1 min before the signed URL expires so long
         // videos / long sessions never hit a dead URL mid-playback.
         const msUntilExpiry = json.expires_at
@@ -249,7 +267,7 @@ export default function LearnPage() {
           if (active) setR2RefreshTick((t) => t + 1);
         }, refreshInMs);
       } catch {
-        if (active) setR2VideoError("เครือข่ายมีปัญหา");
+        if (active) setR2Video((v) => videoError(v, activeDbId, "เครือข่ายมีปัญหา"));
       }
     })();
     return () => {
@@ -265,26 +283,20 @@ export default function LearnPage() {
     }
   }, [userLoading, user, router, courseId]);
 
-  // Load saved progress from localStorage
-  useEffect(() => {
-    if (!course || !user) return;
-    try {
-      const key = `learn-progress-${user.id}-${course.id}`;
-      const raw = localStorage.getItem(key);
-      if (raw) {
-        const parsed = JSON.parse(raw) as {
-          completed?: Record<string, true>;
-          activeLessonIdx?: number;
-        };
-        if (parsed.completed) setCompleted(parsed.completed);
-        if (typeof parsed.activeLessonIdx === "number") {
-          setActiveLessonIdx(parsed.activeLessonIdx);
-        }
-      }
-    } catch {
-      // localStorage may be unavailable
+  // Load saved progress from localStorage once per user + course, during
+  // render so the first paint already shows it (and the save below never
+  // writes the empty starting state over it).
+  const progressKey =
+    course && user ? `learn-progress-${user.id}-${course.id}` : null;
+  const [loadedProgressKey, setLoadedProgressKey] = useState<string | null>(null);
+  if (progressKey !== loadedProgressKey) {
+    setLoadedProgressKey(progressKey);
+    const saved = progressKey ? readSavedProgress(progressKey) : null;
+    if (saved?.completed) setCompleted(saved.completed);
+    if (typeof saved?.activeLessonIdx === "number") {
+      setActiveLessonIdx(saved.activeLessonIdx);
     }
-  }, [course, user]);
+  }
 
   // Persist progress
   useEffect(() => {
@@ -641,7 +653,7 @@ export default function LearnPage() {
                     type="button"
                     variant="outline"
                     onClick={() => {
-                      setR2VideoError(null);
+                      setR2Video((v) => ({ ...v, error: null }));
                       setR2RefreshTick((t) => t + 1);
                     }}
                     className="h-11 border-white/30 bg-white/10 text-white hover:bg-white/20 hover:text-white"

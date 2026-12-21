@@ -121,7 +121,8 @@ export default function CheckoutPage() {
   // Bumped by the "retry" button to re-run the QR fetch.
   const [qrAttempt, setQrAttempt] = useState(0);
   const [savingQr, setSavingQr] = useState(false);
-  const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
+  // Clock for the QR countdown, ticked once a second while there is one.
+  const [now, setNow] = useState(() => Date.now());
 
   // Redirect if not logged in
   useEffect(() => {
@@ -145,6 +146,7 @@ export default function CheckoutPage() {
         return;
       }
       setOrder(o as OrderRow);
+      setNow(Date.now());
 
       const { data: its } = await supabase
         .from("order_items")
@@ -241,22 +243,15 @@ export default function CheckoutPage() {
   }, [isPending, isStripe, orderId, clearCart]);
 
   // Countdown
+  const expiresAt = order?.expires_at ?? null;
   useEffect(() => {
-    if (!order?.expires_at) {
-      setSecondsLeft(null);
-      return;
-    }
-    const tick = () => {
-      const diff = Math.max(
-        0,
-        Math.floor((new Date(order.expires_at!).getTime() - Date.now()) / 1000)
-      );
-      setSecondsLeft(diff);
-    };
-    tick();
-    const id = setInterval(tick, 1000);
+    if (!expiresAt) return;
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [order?.expires_at]);
+  }, [expiresAt]);
+  const secondsLeft = expiresAt
+    ? Math.max(0, Math.floor((new Date(expiresAt).getTime() - now) / 1000))
+    : null;
 
   // Fetch QR image with auth + create blob URL (img tag can't send Bearer header)
   useEffect(() => {

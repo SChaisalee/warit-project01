@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useClientValue } from "@/lib/use-hydrated";
 import {
   Mail,
   Lock,
@@ -42,19 +43,18 @@ export default function SignupPage() {
   const [confirm, setConfirm] = useState("");
   const [acceptTerms, setAcceptTerms] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // undefined = nothing set yet, so an error passed back from Google shows.
+  const [errorState, setError] = useState<string | null | undefined>(undefined);
   const [success, setSuccess] = useState(false);
   const [emailExists, setEmailExists] = useState(false);
-  const [nextParam, setNextParam] = useState("");
+  const nextParam = useClientValue(
+    () => new URLSearchParams(window.location.search).get("next") || "",
+    ""
+  );
+  const oauthError = useClientValue(readOAuthError, null);
+  const error = errorState === undefined ? oauthError : errorState;
   const [googleLoading, setGoogleLoading] = useState(false);
   const googleEnabled = useGoogleAuthEnabled();
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setNextParam(params.get("next") || "");
-    const oauthError = readOAuthError();
-    if (oauthError) setError(oauthError);
-  }, []);
 
   // Google sign-up creates the account on first sign-in, so it needs the
   // same terms consent as the email form.

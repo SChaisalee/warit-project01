@@ -60,6 +60,9 @@ export default function GlobalError({
             >
               ลองใหม่
             </button>
+            {/* A full page load on purpose: the root layout itself may be what
+                crashed, so client-side navigation can't be trusted here. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a
               href="/"
               style={{

@@ -75,6 +75,15 @@ async function getToken(): Promise<string> {
   return session.access_token;
 }
 
+async function loadPreview(courseId: number): Promise<PreviewRow | null> {
+  const { data } = await supabase
+    .from("course_previews")
+    .select("*")
+    .eq("course_id", courseId)
+    .maybeSingle();
+  return (data as PreviewRow) ?? null;
+}
+
 export default function AdminCoursePage() {
   const { id } = useParams<{ id: string }>();
   const courseId = Number(id);
@@ -145,17 +154,19 @@ export default function AdminCoursePage() {
   const [preview, setPreview] = useState<PreviewRow | null | undefined>(
     undefined
   );
-  const fetchPreview = useCallback(async () => {
-    const { data } = await supabase
-      .from("course_previews")
-      .select("*")
-      .eq("course_id", courseId)
-      .maybeSingle();
-    setPreview((data as PreviewRow) ?? null);
-  }, [courseId]);
+  const fetchPreview = useCallback(
+    async () => setPreview(await loadPreview(courseId)),
+    [courseId]
+  );
   useEffect(() => {
-    void fetchPreview();
-  }, [fetchPreview]);
+    let active = true;
+    loadPreview(courseId).then((row) => {
+      if (active) setPreview(row);
+    });
+    return () => {
+      active = false;
+    };
+  }, [courseId]);
 
   const [upload, setUpload] = useState<UploadState>({ phase: "idle" });
   const [deletingPreview, setDeletingPreview] = useState(false);

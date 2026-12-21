@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import {
   ShoppingCart,
   Check,
@@ -44,7 +45,7 @@ type PendingAction = {
 export function CourseActions({ item, onSale = true }: Props) {
   const router = useRouter();
   const pathname = usePathname();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const { user, loading } = useUser();
   const { owned, loading: ownershipLoading } = useIsCourseOwned(item.id);
   const addItem = useCart((s) => s.addItem);
@@ -107,8 +108,6 @@ export function CourseActions({ item, onSale = true }: Props) {
     if (book) setFlowOpen(true);
     else void startCheckout();
   }, [book, startCheckout]);
-
-  useEffect(() => setMounted(true), []);
 
   // If user owns this course, ensure it's not in cart
   useEffect(() => {

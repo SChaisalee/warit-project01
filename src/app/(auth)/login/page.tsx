@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useClientValue } from "@/lib/use-hydrated";
 import {
   Mail,
   Lock,
@@ -15,7 +16,6 @@ import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
 import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { supabase } from "@/lib/supabase";
 import { ResendConfirmation } from "@/components/auth/ResendConfirmation";
@@ -32,19 +32,18 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // undefined = nothing set yet, so an error passed back from Google shows.
+  const [errorState, setError] = useState<string | null | undefined>(undefined);
   const [resetMsg, setResetMsg] = useState<string | null>(null);
   const [unconfirmed, setUnconfirmed] = useState(false);
-  const [nextParam, setNextParam] = useState("");
+  const nextParam = useClientValue(
+    () => new URLSearchParams(window.location.search).get("next") || "",
+    ""
+  );
+  const oauthError = useClientValue(readOAuthError, null);
+  const error = errorState === undefined ? oauthError : errorState;
   const [googleLoading, setGoogleLoading] = useState(false);
   const googleEnabled = useGoogleAuthEnabled();
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    setNextParam(params.get("next") || "");
-    const oauthError = readOAuthError();
-    if (oauthError) setError(oauthError);
-  }, []);
 
   const handleGoogle = async () => {
     setError(null);

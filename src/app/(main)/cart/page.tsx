@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useHydrated } from "@/lib/use-hydrated";
 import {
   Trash2,
   ChevronRight,
@@ -43,7 +44,7 @@ const isOnSale = (id: number) => id >= 100 || isStaticCourseOnSale(id);
 
 export default function CartPage() {
   const router = useRouter();
-  const [mounted, setMounted] = useState(false);
+  const mounted = useHydrated();
   const savedItems = useCart((s) => s.items);
   // Prices saved in the cart can be out of date (e.g. a new pre-order price);
   // show the catalog's current price. The server re-prices at checkout anyway.
@@ -60,8 +61,6 @@ export default function CartPage() {
   const clear = useCart((s) => s.clear);
   const { user, loading: userLoading } = useUser();
   const { books, loading: booksLoading } = useBooks(items.map((i) => i.id));
-
-  useEffect(() => setMounted(true), []);
 
   const [checkingOut, setCheckingOut] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);

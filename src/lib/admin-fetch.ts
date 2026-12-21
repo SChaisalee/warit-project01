@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { supabase } from "./supabase";
 
 // fetch() for /api/admin/* from admin pages: attaches the session's bearer
@@ -40,4 +41,27 @@ export async function downloadCsv(path: string): Promise<void> {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+type Loaded<T> = { key: string | null; data: T | null; error: string | null };
+
+// Loads an admin JSON endpoint and reloads when `path` or `reload` changes.
+// `loading` is true from the moment the request key changes until it answers;
+// the previous data stays available meanwhile (lists dim it instead of
+// blanking). `error` is the failed request's message, or null.
+export function useAdminJson<T>(path: string | null, reload = 0) {
+  const key = path === null ? null : `${reload}#${path}`;
+  const [state, setState] = useState<Loaded<T>>({ key: null, data: null, error: null });
+  useEffect(() => {
+    if (key === null || path === null) return;
+    let active = true;
+    adminJson<T>(path)
+      .then((data) => active && setState({ key, data, error: null }))
+      .catch((e: Error) => active && setState((s) => ({ key, data: s.data, error: e.message || "error" })));
+    return () => {
+      active = false;
+    };
+  }, [key, path]);
+  const loading = key !== null && state.key !== key;
+  return { data: state.data, error: loading ? null : state.error, loading };
 }
