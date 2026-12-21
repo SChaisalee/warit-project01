@@ -210,8 +210,11 @@ export default function LearnPage() {
     setR2RefreshTick(0);
   }, [activeDbId, activeHasR2]);
 
+  // Keyed on the user's id, not the user object: a re-announced session must
+  // not fetch a new link (a new src restarts the player).
+  const userId = user?.id;
   useEffect(() => {
-    if (!user || !activeDbId || !activeHasR2) return;
+    if (!userId || !activeDbId || !activeHasR2) return;
     let active = true;
     let refreshTimer: ReturnType<typeof setTimeout> | undefined;
     (async () => {
@@ -253,7 +256,7 @@ export default function LearnPage() {
       active = false;
       if (refreshTimer) clearTimeout(refreshTimer);
     };
-  }, [user, activeDbId, activeHasR2, r2RefreshTick]);
+  }, [userId, activeDbId, activeHasR2, r2RefreshTick]);
 
   // Redirect logged-out users to login
   useEffect(() => {

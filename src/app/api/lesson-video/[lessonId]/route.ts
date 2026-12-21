@@ -27,12 +27,18 @@ export async function GET(
 
   const { lessonId } = await params;
 
+  // Every step is a round trip from Vercel (Singapore) to Supabase (Tokyo),
+  // so independent ones run together: the lesson + the caller's identity,
+  // then their admin flag + entitlement.
   const admin = adminClient();
-  const { data: lesson, error: lessonErr } = await admin
-    .from("lessons")
-    .select("course_id, video_storage_key, is_preview")
-    .eq("id", lessonId)
-    .single();
+  const [{ data: lesson, error: lessonErr }, authed] = await Promise.all([
+    admin
+      .from("lessons")
+      .select("course_id, video_storage_key, is_preview")
+      .eq("id", lessonId)
+      .single(),
+    authenticateRequest(req),
+  ]);
 
   if (lessonErr || !lesson) {
     return NextResponse.json({ error: "lesson_not_found" }, { status: 404 });
@@ -43,32 +49,25 @@ export async function GET(
 
   // Preview lessons don't require auth
   if (!lesson.is_preview) {
-    const authed = await authenticateRequest(req);
     if (!authed) {
       return NextResponse.json({ error: "unauthorized" }, { status: 401 });
     }
 
-    // Admins can stream any video so they can verify uploads without
-    // having to buy their own course.
-    const { data: adminCheck } = await admin
-      .from("profiles")
-      .select("is_admin")
-      .eq("id", authed.user.id)
-      .maybeSingle();
-
-    if (!adminCheck?.is_admin) {
-      // Owner check (uses service role so RLS doesn't get in the way; we
-      // already validated identity via the bearer token)
-      const { data: entitlement } = await admin
+    // Admins can stream any video so they can verify uploads without having
+    // to buy their own course; everyone else needs the course. (Service role,
+    // so RLS doesn't get in the way; identity was checked via the token.)
+    const [{ data: adminCheck }, { data: entitlement }] = await Promise.all([
+      admin.from("profiles").select("is_admin").eq("id", authed.user.id).maybeSingle(),
+      admin
         .from("user_courses")
         .select("course_id")
         .eq("user_id", authed.user.id)
         .eq("course_id", lesson.course_id)
-        .maybeSingle();
+        .maybeSingle(),
+    ]);
 
-      if (!entitlement) {
-        return NextResponse.json({ error: "forbidden" }, { status: 403 });
-      }
+    if (!adminCheck?.is_admin && !entitlement) {
+      return NextResponse.json({ error: "forbidden" }, { status: 403 });
     }
   }
 

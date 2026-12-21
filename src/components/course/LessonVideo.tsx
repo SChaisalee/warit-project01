@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RotateCcw } from "lucide-react";
 
 // Speed is picked from the player's own menu; we only remember the choice.
@@ -36,6 +36,20 @@ function readNumber(key: string): number | null {
 export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastSaveRef = useRef(0);
+  // A new src for the same lesson (the hourly signed-link refresh) must carry
+  // on from the same second and keep playing. The src is set here rather than
+  // as a prop so the old position can be read before the element resets.
+  const swapRef = useRef<{ time: number; playing: boolean } | null>(null);
+  const swappingRef = useRef(false);
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    if (video.getAttribute("src")) {
+      swapRef.current = video.currentTime > 0 ? { time: video.currentTime, playing: !video.paused } : null;
+      swappingRef.current = true;
+    }
+    video.src = src;
+  }, [src]);
   const posKey = `warit-video-pos-${storageKey}`;
   const [resumedAt, setResumedAt] = useState<number | null>(null);
 
@@ -55,6 +69,16 @@ export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }:
     if (!video) return;
     const savedRate = readNumber(RATE_KEY);
     if (savedRate && savedRate <= 4) video.playbackRate = savedRate;
+    if (swappingRef.current) {
+      swappingRef.current = false;
+      const was = swapRef.current;
+      swapRef.current = null;
+      if (was) {
+        video.currentTime = Math.min(was.time, Math.max(0, video.duration - 1));
+        if (was.playing) void video.play().catch(() => {});
+      }
+      return;
+    }
     const pos = Math.max(readNumber(posKey) ?? 0, serverPosition ?? 0);
     // Skip tiny offsets and the last few seconds (treat as finished).
     if (pos > 5 && pos < video.duration - 10) {
@@ -96,7 +120,6 @@ export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }:
       <div className="relative aspect-video rounded-2xl overflow-hidden bg-slate-900 shadow-xl shadow-slate-900/15">
         <video
           ref={videoRef}
-          src={src}
           controls
           controlsList="nodownload"
           playsInline
@@ -105,7 +128,11 @@ export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }:
           onLoadedMetadata={handleLoadedMetadata}
           onTimeUpdate={handleTimeUpdate}
           onRateChange={rememberRate}
-          onPause={() => videoRef.current && save(videoRef.current.currentTime)}
+          onPause={() => {
+            // The pause a src swap causes is not the student stopping.
+            if (swappingRef.current || !videoRef.current) return;
+            save(videoRef.current.currentTime);
+          }}
           // Finished — next visit starts from the beginning.
           onEnded={() => save(0)}
           className="absolute inset-0 w-full h-full"

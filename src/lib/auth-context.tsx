@@ -65,7 +65,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const prevUserId = userIdRef.current;
     userIdRef.current = nextUser.id;
-    setUser(nextUser);
+    // supabase-js re-announces the session (SIGNED_IN / TOKEN_REFRESHED) when
+    // the tab regains focus. Keep the same object for the same, unchanged
+    // user, so effects keyed on `user` don't re-run — on the learn page that
+    // re-signed the video link and restarted the clip.
+    setUser((prev) =>
+      prev && prev.id === nextUser.id && prev.updated_at === nextUser.updated_at && prev.email === nextUser.email
+        ? prev
+        : nextUser
+    );
     // Release the auth gate immediately so navbar / route guards stop showing
     // the "logged out" UI while we go fetch profile + entitlements.
     setAuthLoading(false);
