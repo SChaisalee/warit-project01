@@ -5,8 +5,12 @@ import { RotateCcw } from "lucide-react";
 
 // Speed is picked from the player's own menu; we only remember the choice.
 const RATE_KEY = "warit-video-rate";
-// How often (ms) a playing video persists its position.
+// How often (ms) a playing video saves its position: on this device every
+// 10 s, to the server (cross-device resume) every 60 s. Pausing, finishing,
+// leaving the page or switching lesson also save to the server, so the
+// longer server interval only matters if the browser is killed mid-play.
 const SAVE_EVERY_MS = 10_000;
+const SERVER_SAVE_EVERY_MS = 60_000;
 
 type Props = {
   src: string;
@@ -36,6 +40,12 @@ function readNumber(key: string): number | null {
 export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }: Props) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const lastSaveRef = useRef(0);
+  const lastServerSaveRef = useRef(0);
+  // Latest callback for the unmount / page-hide saves below.
+  const onSaveRef = useRef(onSavePosition);
+  useEffect(() => {
+    onSaveRef.current = onSavePosition;
+  }, [onSavePosition]);
   // A new src for the same lesson (the hourly signed-link refresh) must carry
   // on from the same second and keep playing. The src is set here rather than
   // as a prop so the old position can be read before the element resets.
@@ -53,14 +63,40 @@ export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }:
   const posKey = `warit-video-pos-${storageKey}`;
   const [resumedAt, setResumedAt] = useState<number | null>(null);
 
-  const save = (seconds: number) => {
+  const save = (seconds: number, toServer = true) => {
     try {
       localStorage.setItem(posKey, String(Math.floor(seconds)));
     } catch {
       // storage unavailable — server copy still works
     }
+    if (!toServer) return;
+    lastServerSaveRef.current = Date.now();
     onSavePosition?.(Math.floor(seconds));
   };
+
+  // Leaving the page (tab hidden, app switched, closed) or the lesson
+  // (unmount) saves to the server too. Skipped mid src-swap, before playback
+  // started, and after the end (which already saved 0).
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+    const flush = () => {
+      if (swappingRef.current || video.ended || video.currentTime <= 0) return;
+      if (Date.now() - lastServerSaveRef.current < 2_000) return;
+      lastServerSaveRef.current = Date.now();
+      onSaveRef.current?.(Math.floor(video.currentTime));
+    };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, []);
 
   // Resume from the furthest known point. Also runs after the signed URL is
   // refreshed (new src), so a long session no longer jumps back to 0:00.
@@ -93,7 +129,7 @@ export function LessonVideo({ src, storageKey, serverPosition, onSavePosition }:
     const now = Date.now();
     if (now - lastSaveRef.current < SAVE_EVERY_MS) return;
     lastSaveRef.current = now;
-    save(video.currentTime);
+    save(video.currentTime, now - lastServerSaveRef.current >= SERVER_SAVE_EVERY_MS);
   };
 
   const rememberRate = () => {

@@ -51,6 +51,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [entitlementsLoading, setEntitlementsLoading] = useState(true);
 
   const userIdRef = useRef<string | null>(null);
+  // When profile + entitlements were last read (for the tab-return refresh).
+  const lastFetchRef = useRef(0);
 
   const loadFor = useCallback(async (nextUser: User | null) => {
     if (!nextUser) {
@@ -83,6 +85,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (prevUserId === nextUser.id) return;
 
     setEntitlementsLoading(true);
+    lastFetchRef.current = Date.now();
     const { profile: p, ownedCourseIds: ids } = await fetchUserData(
       nextUser.id
     );
@@ -96,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refresh = useCallback(async () => {
     const uid = userIdRef.current;
     if (!uid) return;
+    lastFetchRef.current = Date.now();
     const { profile: p, ownedCourseIds: ids } = await fetchUserData(uid);
     if (userIdRef.current !== uid) return;
     setProfile(p);
@@ -129,34 +133,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [loadFor]);
 
-  // Realtime: pick up entitlements granted server-side (e.g. by the Stripe webhook)
+  // Entitlements granted server-side (the Stripe webhook) reach this tab two
+  // ways: the checkout page calls refresh() the moment its order turns paid,
+  // and any tab re-reads them when the student comes back to it (at most once
+  // a minute). This replaced an always-open Realtime channel per logged-in
+  // tab, which counted against the free plan's 200 concurrent connections.
   useEffect(() => {
     if (!user) return;
-    const channel = supabase
-      .channel(`entitlements:${user.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "user_courses",
-          filter: `user_id=eq.${user.id}`,
-        },
-        (payload) => {
-          const newCourseId = (payload.new as { course_id: number }).course_id;
-          setOwnedCourseIds((prev) => {
-            if (prev.has(newCourseId)) return prev;
-            const next = new Set(prev);
-            next.add(newCourseId);
-            return next;
-          });
-        }
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      if (Date.now() - lastFetchRef.current < 60_000) return;
+      void refresh();
     };
-  }, [user]);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [user, refresh]);
 
   const value = useMemo<AuthState>(
     () => ({

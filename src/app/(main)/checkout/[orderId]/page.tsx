@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/lib/supabase";
 import { useUser } from "@/lib/use-user";
+import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-store";
 import { RefundNote } from "@/components/checkout/RefundNote";
 import { isPreorder } from "@/lib/preorder";
@@ -86,6 +87,14 @@ export default function CheckoutPage() {
       active = false;
     };
   }, [user, orderId, clearCart]);
+
+  // Paid: the webhook granted the courses in the same transaction, so re-read
+  // entitlements now (My courses / learn pages then open without a reload).
+  const { refresh: refreshAuth } = useAuth();
+  const paid = order?.status === "paid";
+  useEffect(() => {
+    if (paid) void refreshAuth();
+  }, [paid, refreshAuth]);
 
   // Realtime subscription: react to status changes
   useEffect(() => {

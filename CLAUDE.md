@@ -162,6 +162,11 @@ Pending / paused:
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via
   MCP `restore_project`. `/api/health` queries the DB, so an uptime monitor
   polling it (UptimeRobot, every 5 min) also keeps the project awake.
+- Supabase free-plan headroom (checked for ~250 students): video position goes
+  to `lesson_progress` every 60 s while playing (plus pause / leave / lesson
+  switch; the device keeps a 10 s copy), and the only Realtime channel is the
+  checkout page's order listener (entitlements refresh on paid and on tab
+  return instead of an always-open channel; free plan = 200 concurrent).
 - Rate limits (`checkRateLimit` in `lib/rate-limit.ts`) share one counter in
   Upstash Redis when `UPSTASH_REDIS_REST_URL`/`_TOKEN` (or `KV_REST_API_*`) are
   set in Vercel; otherwise, or if Redis fails, each instance counts in memory.
