@@ -7,7 +7,7 @@ export const metadata = {
 };
 
 const SITE_HOST = SITE_URL.replace(/^https?:\/\//, "");
-const UPDATED = "2 ธันวาคม 2569";
+const UPDATED = "22 ธันวาคม 2569";
 
 // Written in the same plain, question-led style as other Thai tutoring sites
 // (e.g. OnDemand), addressing the student as "น้อง". Keep the refund and
@@ -153,7 +153,7 @@ export default function TermsPage() {
                 <li>
                   <Strong>BIO Atlas</Strong> สอนสดผ่าน Zoom ทุกวันจันทร์ อังคาร พฤหัสบดี และศุกร์ เวลา 20.00–22.30 น.
                   ต่อเนื่องราว 3 เดือน เริ่มวันที่ 1 เมษายน 2570 พร้อมวิดีโอย้อนหลังหลังจบการสอนแต่ละครั้ง
-                  น้องเข้าเรียนได้ 1 ปีนับจากวันเปิดคอร์ส และรับชมวิดีโอได้รวมไม่เกิน 1.7 เท่าของชั่วโมงสอนจริง
+                  น้องเข้าเรียนได้โดยไม่มีวันหมดอายุ ตราบเท่าที่คอร์สยังเปิดให้บริการ และรับชมวิดีโอได้รวมไม่เกิน 1.7 เท่าของชั่วโมงสอนจริง
                   เพื่อป้องกันการแชร์บัญชีหรือการนำไปจำหน่ายต่อ
                 </li>
                 <li>
