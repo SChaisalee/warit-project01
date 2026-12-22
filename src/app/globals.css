@@ -214,6 +214,25 @@ input:-webkit-autofill:focus {
 .theme-walk-fluid { animation: theme-walk-fluid 0.8s steps(4) infinite; }
 .theme-scroll { animation-name: theme-scroll; animation-timing-function: linear; animation-iteration-count: infinite; }
 
+/* Clouds over the course map (components/learn/MapClouds.tsx): they gather on
+   load, wait, then part. transition-delay = the cloud's lag; every cloud still
+   lands within --open-ms. */
+.map-clouds { --cloud-w: max(68vw, 56vh); }
+.map-cloud {
+  transform: translate(var(--rest), -50%);
+  transition: transform calc(var(--open-ms) * (1 - var(--lag))) cubic-bezier(0.45, 0, 0.45, 1) calc(var(--open-ms) * var(--lag));
+  will-change: transform;
+}
+@keyframes map-cloud-in { from { translate: calc(var(--away) * 0.16); opacity: 0; } }
+.map-clouds[data-phase="cover"] .map-cloud { animation: map-cloud-in 0.7s cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+.map-clouds[data-phase="open"] .map-cloud { transform: translate(calc(var(--rest) + var(--away)), -50%); }
+.map-clouds-sky { transition: opacity calc(var(--open-ms) * 0.55) ease-out calc(var(--open-ms) * 0.12); }
+.map-clouds[data-phase="open"] .map-clouds-sky { opacity: 0; }
+@keyframes map-clouds-title-in { from { opacity: 0; } }
+.map-clouds-title { transition: opacity 0.2s ease-out; animation: map-clouds-title-in 0.3s ease-out 0.25s backwards; }
+.map-clouds[data-phase="open"] .map-clouds-title { opacity: 0; }
+.map-clouds[data-phase="fade"] { opacity: 0; transition: opacity var(--fade-ms) ease-out; }
+
 /* In-page anchors (e.g. the hero's scroll arrow) glide instead of jumping.
    Route changes still jump instantly via data-scroll-behavior on <html>. */
 @media (prefers-reduced-motion: no-preference) {
@@ -225,4 +244,6 @@ input:-webkit-autofill:focus {
   .atlas-arm-a, .atlas-arm-b, .atlas-step, .atlas-cloud, .atlas-bob,
   .theme-twinkle, .theme-walk, .theme-walk-fluid, .theme-scroll { animation: none; }
   .atlas-rise { opacity: 1; animation: none; }
+  .map-clouds[data-phase] .map-cloud { transform: translate(var(--rest), -50%); transition: none; animation: none; }
+  .map-clouds[data-phase="open"] { opacity: 0; transition: opacity 0.4s ease-out; }
 }

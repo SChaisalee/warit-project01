@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ChevronRight,
   CheckCircle2,
@@ -26,6 +26,7 @@ import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
 import { CourseFilesButton, useCourseFiles } from "@/components/learn/CourseFiles";
+import { cameFromExercises, MapClouds, type MapStatus } from "@/components/learn/MapClouds";
 import type { Lesson } from "@/lib/lessons";
 import { NotOwnedState, NotFoundState } from "./_components/LearnStates";
 import { useCurriculum } from "./_components/use-curriculum";
@@ -49,7 +50,38 @@ function readSavedProgress(key: string): SavedProgress | null {
   }
 }
 
+// The course page under clouds that part once its map is ready. "wait": the
+// course hasn't started, so only an admin gets a map; hold off until we know.
 export default function LearnPage() {
+  const { courseId } = useParams<{ courseId: string }>();
+  const { profile } = useAuth();
+  const [clouds, setClouds] = useState<"wait" | "cover" | "open" | "off">(() => {
+    if (cameFromExercises()) return "off";
+    return isPreorder(Number(courseId)) && !profile?.is_admin ? "wait" : "cover";
+  });
+  if (clouds === "wait" && profile) setClouds(profile.is_admin ? "cover" : "off");
+  const [map, setMap] = useState<{ status: MapStatus; title: string }>({ status: "loading", title: "" });
+  const onStatus = useCallback((status: MapStatus, title: string) => setMap({ status, title }), []);
+  const onOpen = useCallback(() => setClouds("open"), []);
+  const onDone = useCallback(() => setClouds("off"), []);
+
+  return (
+    <>
+      <LearnCourse onStatus={onStatus} zoomed={clouds === "cover"} />
+      {(clouds === "cover" || clouds === "open") && (
+        <MapClouds status={map.status} title={map.title} onOpen={onOpen} onDone={onDone} />
+      )}
+    </>
+  );
+}
+
+function LearnCourse({
+  onStatus,
+  zoomed,
+}: {
+  onStatus: (status: MapStatus, courseTitle: string) => void;
+  zoomed: boolean;
+}) {
   const { courseId } = useParams<{ courseId: string }>();
   const router = useRouter();
   const { user, loading: userLoading } = useUser();
@@ -79,7 +111,7 @@ export default function LearnPage() {
   }, [course, numericId]);
 
 
-  const { dbLessons, chapters, lessons, totalMinutes } = useCurriculum(course);
+  const { dbLessons, chapters, lessons, totalMinutes, loaded: curriculumLoaded } = useCurriculum(course);
 
   const [activeLessonIdx, setActiveLessonIdx] = useState(0);
   const [completed, setCompleted] = useState<Record<string, true>>({});
@@ -215,6 +247,16 @@ export default function LearnPage() {
   const chatUrl = course ? chats[course.id] : undefined;
   // Study PDFs (none until the course starts).
   const files = useCourseFiles(course?.id ?? 0, !!user && owned && !!course && !isPreorder(course.id));
+
+  // Tell the clouds over this page when to part, or that no map is coming.
+  const [mapReady, setMapReady] = useState(false);
+  const onMapReady = useCallback(() => setMapReady(true), []);
+  const resolving = userLoading || ownershipLoading || course === undefined;
+  const hasMap =
+    !!user && !!course && owned && !(isPreorder(course.id) && !profile?.is_admin) && lessons.length > 0;
+  const mapStatus: MapStatus = resolving ? "loading" : !hasMap ? "none" : mapReady && curriculumLoaded ? "ready" : "loading";
+  const courseTitle = course?.title ?? "";
+  useEffect(() => onStatus(mapStatus, courseTitle), [onStatus, mapStatus, courseTitle]);
 
   if (userLoading || !user || ownershipLoading || course === undefined) {
     return (
@@ -370,6 +412,8 @@ export default function LearnPage() {
             onSelectChapter={openChapter}
             exercises={exerciseStats}
             onSelectExercises={() => router.push(`/learn/${course.id}/exercises`)}
+            onReady={onMapReady}
+            zoomed={zoomed}
           >
             <MapBar
               courseId={course.id}

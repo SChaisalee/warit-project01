@@ -17,7 +17,8 @@ import type { Chapter } from "@/lib/lessons";
 
 // Map coordinates (SPOTS etc.) are in the original 1226x688 art; the file
 // itself is a 2x upscale (2452x1376) drawn smoothly so it stays sharp.
-const MAP = { w: 1226, h: 688, src: "/journey/map-hd.webp" };
+export const MAP_SRC = "/journey/map-hd.webp";
+const MAP = { w: 1226, h: 688, src: MAP_SRC };
 
 // Pedestal spots (map px), in study order, on the dots the owner marked. All
 // of them always show a pedestal: chapters fill them from the start, and the
@@ -224,6 +225,8 @@ export function JourneyMap({
   onSelectChapter,
   exercises,
   onSelectExercises,
+  onReady,
+  zoomed = false,
   children,
 }: {
   chapters: Chapter[];
@@ -232,6 +235,10 @@ export function JourneyMap({
   /** Published exercise sets, and how many the student has submitted. */
   exercises?: { sets: number; done: number } | null;
   onSelectExercises?: () => void;
+  /** The map picture is loaded and ready to paint (or failed to load). */
+  onReady?: () => void;
+  /** Held slightly zoomed in; settles to normal size when this turns false. */
+  zoomed?: boolean;
   /** Overlay drawn on top of the map (title, progress); stays put while the map scrolls. */
   children?: ReactNode;
 }) {
@@ -252,6 +259,17 @@ export function JourneyMap({
   // the map (phones held upright) it scrolls sideways instead.
   const boxRef = useRef<HTMLDivElement>(null);
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    let active = true;
+    const done = () => {
+      if (active) onReady?.();
+    };
+    imgRef.current?.decode().then(done, done);
+    return () => {
+      active = false;
+    };
+  }, [onReady]);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   // Pedestal with no lessons yet that was just clicked: shows a "coming soon" bubble.
   const [soonIdx, setSoonIdx] = useState<number | null>(null);
@@ -303,7 +321,9 @@ export function JourneyMap({
     <div ref={boxRef} className="relative h-full w-full overflow-hidden bg-[#14161f]">
       <div
         ref={scrollerRef}
-        className={`h-full w-full ${canvas?.scroll ? "overflow-x-auto overflow-y-hidden" : "overflow-hidden"}`}
+        className={`h-full w-full transition-transform duration-[1600ms] ease-[cubic-bezier(0.16,1,0.3,1)] motion-reduce:transition-none ${
+          zoomed ? "scale-[1.12] motion-reduce:scale-100" : ""
+        } ${canvas?.scroll ? "overflow-x-auto overflow-y-hidden" : "overflow-hidden"}`}
       >
         <div
           className="relative"
@@ -315,6 +335,7 @@ export function JourneyMap({
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
+            ref={imgRef}
             src={MAP.src}
             alt=""
             draggable={false}

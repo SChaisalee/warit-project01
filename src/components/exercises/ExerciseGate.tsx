@@ -8,10 +8,12 @@ import { useEffect, type ReactNode } from "react";
 import { Loader2, Lock, Map as MapIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useUser } from "@/lib/use-user";
+import { useMarkExercisesOnScreen } from "@/components/learn/MapClouds";
 
 export function useLoginGate(nextPath: string) {
   const router = useRouter();
   const { user, loading } = useUser();
+  useMarkExercisesOnScreen();
   useEffect(() => {
     if (!loading && !user) router.replace(`/login?next=${encodeURIComponent(nextPath)}`);
   }, [loading, user, router, nextPath]);

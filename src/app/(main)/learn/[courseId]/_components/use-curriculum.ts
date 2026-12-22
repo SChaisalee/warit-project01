@@ -28,6 +28,8 @@ export function useCurriculum(course: Course | null | undefined) {
   // curriculum. If the course hasn't been seeded yet, dbLessons stays [].
   const [dbLessons, setDbLessons] = useState<DBLesson[]>([]);
   const [dbChapters, setDbChapters] = useState<DBChapter[]>([]);
+  // The DB has answered (pedestals won't change under the student any more).
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     if (!course) return;
     let active = true;
@@ -49,6 +51,7 @@ export function useCurriculum(course: Course | null | undefined) {
       if (!active) return;
       setDbLessons((lsRes.data as DBLesson[]) ?? []);
       setDbChapters((chRes.data as DBChapter[]) ?? []);
+      setLoaded(true);
     })();
     return () => {
       active = false;
@@ -110,5 +113,5 @@ export function useCurriculum(course: Course | null | undefined) {
     [lessons]
   );
 
-  return { dbLessons, chapters, lessons, totalMinutes };
+  return { dbLessons, chapters, lessons, totalMinutes, loaded };
 }

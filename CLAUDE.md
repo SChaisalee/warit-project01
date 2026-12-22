@@ -39,6 +39,10 @@ backdrop-blur-md border-white/80 rounded-3xl`. Course cards = `CourseTicket`
 covers from `lib/atlas.ts` + trail backdrop) + `PopularCourses`. Animations
 are pure CSS/SVG (`.atlas-*`, `.theme-*` in globals.css) and stop under
 prefers-reduced-motion.
+Opening a course map (`/learn/<id>`) from another page plays `MapClouds`:
+clouds cover the page until the map picture and chapters are ready, then part
+left/right (long version once a day per device, short after; tap skips; gives up
+waiting after 5 s; not played when coming back from a lesson or exercises).
 Display font `font-display` (Cormorant Garamond, Latin only).
 Course thumbnail gradients come from `COURSE_COLOR_PRESETS`; old blue values
 in DB/cart are remapped by `normalizeCourseColor()`. `emerald` = success state,
