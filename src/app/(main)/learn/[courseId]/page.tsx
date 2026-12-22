@@ -206,14 +206,14 @@ export default function LearnPage() {
   }, [user, owned, course]);
 
   // The course's LINE Open Chat (buyers only; the API checks the purchase).
-  // Shown on the pre-order waiting page; once the course is open the group is
+  // Shown on the "not started yet" page; once the course is open the group is
   // reached from the คอร์สของฉัน card instead of the map.
   const chats = useOpenChatLinks(
     course && isPreorder(course.id) ? [course.id] : [],
     !!user && owned && !!course
   );
   const chatUrl = course ? chats[course.id] : undefined;
-  // Study PDFs (none for pre-orders: the course isn't open yet).
+  // Study PDFs (none until the course starts).
   const files = useCourseFiles(course?.id ?? 0, !!user && owned && !!course && !isPreorder(course.id));
 
   if (userLoading || !user || ownershipLoading || course === undefined) {
@@ -237,10 +237,10 @@ export default function LearnPage() {
     return <NotOwnedState courseId={course.id} title={course.title} />;
   }
 
-  // Pre-ordered but not open yet (admins can still preview it).
+  // Bought, but classes haven't started yet (admins can still preview it).
   if (isPreorder(course.id) && !profile?.is_admin) {
     return (
-      <NotFoundState title={`${PREORDER_TEXT.short} — เปิดให้เรียนเร็ว ๆ นี้`} message={PREORDER_TEXT.waiting}>
+      <NotFoundState title={PREORDER_TEXT.startLabel} message={PREORDER_TEXT.waiting}>
         {chatUrl && (
           <div className="mb-8 rounded-3xl bg-white/90 p-2 backdrop-blur-md">
             <OpenChatCard url={chatUrl} />

@@ -23,7 +23,7 @@ import { BookDeliveriesList, bookCourseIds, inTransitCount, useBookDeliveries } 
 import { BookAddOnButton, HasBookChip, courseToCartItem } from "@/components/course/BookAddOn";
 import { useBooks } from "@/lib/use-books";
 import { OpenChatButton, useOpenChatLinks } from "@/components/community/OpenChat";
-import { isPreorder } from "@/lib/preorder";
+import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { dbRowToCourse, type DBCourseRow } from "@/lib/courses-db";
@@ -352,7 +352,7 @@ function MyCoursesContent() {
                     {(() => {
                       const p = progressById[course.id] ?? { pct: 0, nextLesson: null };
                       const label = isPreorder(course.id)
-                        ? "พรีออเดอร์ · เปิดเร็ว ๆ นี้"
+                        ? PREORDER_TEXT.startLabel
                         : p.pct >= 100
                           ? "ทบทวนอีกครั้ง"
                           : p.pct > 0 || p.nextLesson

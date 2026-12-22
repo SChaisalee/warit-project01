@@ -141,14 +141,14 @@ export function CourseActions({ item, onSale: listedForSale = true, notOpenNote 
     }
   }, [mounted, loading, user, ownershipLoading, bookLoading, owned, onSale, item.id, addItem, beginPurchase]);
 
-  // OWNED, PRE-ORDER — the course isn't open yet.
+  // OWNED, NOT STARTED — classes haven't begun yet.
   if (mounted && owned && preorder) {
     return (
       <div className="space-y-2">
         <div className="flex items-start gap-2 rounded-lg border border-gold-300 bg-gold-50 px-3 py-2.5">
           <CalendarClock className="h-5 w-5 flex-shrink-0 text-gold-800" />
           <div className="text-sm">
-            <div className="font-semibold text-gold-900">สั่งจองคอร์สนี้แล้ว</div>
+            <div className="font-semibold text-gold-900">คุณเป็นเจ้าของคอร์สนี้แล้ว</div>
             <div className="text-xs text-gold-900/80">{PREORDER_TEXT.waiting}</div>
           </div>
         </div>
@@ -274,7 +274,7 @@ export function CourseActions({ item, onSale: listedForSale = true, notOpenNote 
           <CalendarClock className="mt-0.5 h-4 w-4 flex-shrink-0 text-gold-800" />
           <p className="text-gold-900">
             <span className="font-semibold">
-              {PREORDER_TEXT.badge} {PREORDER_TEXT.deadline}
+              {PREORDER_TEXT.startLabel}
             </span>{" "}
             — {PREORDER_TEXT.notice}
           </p>
@@ -303,7 +303,7 @@ export function CourseActions({ item, onSale: listedForSale = true, notOpenNote 
           ) : (
             <>
               <ShoppingCart className="h-4 w-4 mr-1.5" />
-              {preorder ? "สั่งจองคอร์สนี้ (พรีออเดอร์)" : "ซื้อคอร์สนี้"}
+              ซื้อคอร์สนี้
             </>
           )}
         </Button>

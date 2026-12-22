@@ -53,7 +53,7 @@ export function AdminOpenChatSection({ courseId }: { courseId: number }) {
         <h2 className="text-lg font-bold text-slate-900">กลุ่ม LINE Open Chat</h2>
       </div>
       <p className="text-sm text-slate-500 mb-4">
-        นักเรียนที่ซื้อคอร์สนี้แล้ว (รวมพรีออเดอร์) จะเห็นลิงก์และ QR ที่หน้าชำระเงินสำเร็จและหน้าแผนที่คอร์ส
+        นักเรียนที่ซื้อคอร์สนี้แล้ว (แม้คอร์สยังไม่เริ่มเรียน) จะเห็นลิงก์และ QR ที่หน้าชำระเงินสำเร็จและหน้าแผนที่คอร์ส
         คนที่ยังไม่ซื้อจะไม่เห็น แนะนำให้เปิด &ldquo;ต้องอนุมัติก่อนเข้า&rdquo; ใน Open Chat ด้วย เผื่อมีคนส่งลิงก์ต่อ
       </p>
       <div className="flex flex-col gap-2 sm:flex-row">

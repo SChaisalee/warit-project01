@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { Info } from "lucide-react";
-import { PREORDER_TEXT } from "@/lib/preorder";
 
 // Short refund terms shown right before every payment step (required to be
 // visible before checkout, not only behind a link). Full text: /terms#refund.
@@ -30,7 +29,7 @@ export function RefundNote({
         )}
         {(withBook || bookOnly) && (
           <>
-            {bookOnly ? "" : " · "}หนังสือ: ยกเลิกได้ก่อนจัดส่ง{preorder ? ` ${PREORDER_TEXT.deadline}` : ""} หรือคืนภายใน 7 วันหลังได้รับ
+            {bookOnly ? "" : " · "}หนังสือ: ยกเลิกได้ก่อนจัดส่ง หรือคืนภายใน 7 วันหลังได้รับ
             หากสภาพเดิม (ผู้ซื้อจ่ายค่าส่งคืน) · ชำรุดหรือสูญหาย แจ้งภายใน 7 วัน เราส่งเล่มใหม่ให้
           </>
         )}{" "}

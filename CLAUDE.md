@@ -106,7 +106,9 @@ everyone, written only by `/api/admin/course-sales/[courseId]`, flipped on
 `/admin/courses/<id>`). Closed = the sales page shows `closed_note` instead of
 the buy buttons, the cart blocks it and `/api/checkout` refuses it; no row =
 open. BIO Atlas (10) starts closed ("เปิดขาย 15 ม.ค. 2570"); the admin opens it
-by hand on launch day. Classes start 1 Mar 2570; pre-order books ship early Feb 2570.
+by hand on launch day. Classes start 1 Mar 2570. Owner: never call it
+a pre-order ("พรีออเดอร์"/"สั่งจอง") on the site and never state when books
+ship; `lib/preorder.ts` only holds lessons back until classes start.
 Storage buckets:
 `avatars`, `course-thumbnails`. All have RLS + grants + indexes applied.
 

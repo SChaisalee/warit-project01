@@ -98,7 +98,7 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
         </span>
         {preorder && (
           <span className="absolute bottom-3 left-4 rounded-full bg-gold-400 px-2.5 py-1 text-[0.7rem] font-semibold text-brand-900 shadow-sm">
-            {PREORDER_TEXT.badge}
+            {PREORDER_TEXT.startLabel}
           </span>
         )}
       </div>
@@ -136,7 +136,7 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
             เป็นเจ้าของแล้ว
           </span>
           <span className="text-sm font-medium text-emerald-700 group-hover:underline">
-            {preorder ? "เปิดเร็ว ๆ นี้" : "เข้าเรียน →"}
+            {preorder ? "ดูรายละเอียด →" : "เข้าเรียน →"}
           </span>
         </div>
       ) : (

@@ -18,7 +18,7 @@ the teacher runs everything from an admin area.
 ## Features
 
 **For students**
-- **PromptPay checkout** through Stripe: QR on screen (or saved to the phone), the order unlocks the moment the payment webhook lands. Pre-orders and an optional printed book set are part of the same order.
+- **PromptPay checkout** through Stripe: QR on screen (or saved to the phone), the order unlocks the moment the payment webhook lands. An optional printed book set is part of the same order, and a course can be sold before its classes start.
 - **Journey map:** each chapter is a stop on a pixel-art map; stars show progress, and video lessons resume where you left off. Videos stream from Cloudflare R2 through short-lived signed URLs.
 - **Exercises:** students work through the multiple-choice questions in the printed book and enter their answers online. The server grades them, then reveals the answer key, explanations and an answer video. Unlimited retakes, best score kept.
 - **Book delivery:** a "My books" tab with the delivery steps, the Flash Express tracking number, and a photo upload to confirm receipt.

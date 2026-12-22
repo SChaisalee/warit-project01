@@ -624,7 +624,7 @@ export default async function CoursePage({
           courseId={course.id}
           price={course.price}
           originalPrice={course.originalPrice}
-          label={isPreorder(course.id) ? "สั่งจองคอร์สนี้" : "ซื้อคอร์สนี้"}
+          label="ซื้อคอร์สนี้"
         />
       )}
     </div>
