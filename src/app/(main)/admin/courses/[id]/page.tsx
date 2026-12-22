@@ -26,7 +26,7 @@ import { adminFetch } from "@/lib/admin-fetch";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
-import { AdminOpenChatSection } from "@/components/community/AdminOpenChatSection";
+import { AdminOpenChatSection, AdminZoomSection } from "@/components/community/AdminCourseLinks";
 import { AdminCourseFilesSection } from "@/components/admin/AdminCourseFilesSection";
 import { AdminSalesSection } from "@/components/admin/AdminSalesSection";
 import {
@@ -578,6 +578,8 @@ export default function AdminCoursePage() {
         </section>
 
         <AdminCourseFilesSection courseId={course.id} />
+
+        <AdminZoomSection courseId={course.id} />
 
         <AdminOpenChatSection courseId={course.id} />
       </div>

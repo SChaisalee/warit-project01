@@ -8,22 +8,24 @@ import { ExternalLink, X } from "lucide-react";
 import { LineIcon } from "@/components/icons/SocialIcons";
 import { apiFetch } from "@/lib/exercises-client";
 
-/** Open Chat links by course id, for the given courses the user owns. */
-export function useOpenChatLinks(courseIds: number[], enabled: boolean): Record<number, string> {
+type CourseLinks = { chats: Record<number, string>; zooms: Record<number, string> };
+
+const byCourseId = (m: Record<string, string> = {}): Record<number, string> =>
+  Object.fromEntries(Object.entries(m).map(([id, url]) => [Number(id), url]));
+
+/** Open Chat and Zoom links by course id, for the given courses the user owns. */
+export function useCourseLinks(courseIds: number[], enabled: boolean): CourseLinks {
   const key = [...courseIds].sort((a, b) => a - b).join(",");
-  const [links, setLinks] = useState<Record<number, string>>({});
+  const [links, setLinks] = useState<CourseLinks>({ chats: {}, zooms: {} });
   useEffect(() => {
     if (!enabled || !key) return;
     let active = true;
-    apiFetch<{ links: Record<string, string> }>(`/api/community?courseIds=${key}`)
+    apiFetch<{ links: Record<string, string>; zoom?: Record<string, string> }>(`/api/community?courseIds=${key}`)
       .then((r) => {
-        if (!active) return;
-        const out: Record<number, string> = {};
-        for (const [id, url] of Object.entries(r.links)) out[Number(id)] = url;
-        setLinks(out);
+        if (active) setLinks({ chats: byCourseId(r.links), zooms: byCourseId(r.zoom) });
       })
       .catch(() => {
-        /* no group shown */
+        /* no links shown */
       });
     return () => {
       active = false;

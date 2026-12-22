@@ -24,7 +24,8 @@ import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
-import { OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
+import { OpenChatCard, useCourseLinks } from "@/components/community/OpenChat";
+import { ZoomCard } from "@/components/community/ZoomRoom";
 import { CourseFilesButton, useCourseFiles } from "@/components/learn/CourseFiles";
 import { cameFromExercises, MapClouds, type MapStatus } from "@/components/learn/MapClouds";
 import type { Lesson } from "@/lib/lessons";
@@ -237,14 +238,15 @@ function LearnCourse({
     };
   }, [user, owned, course]);
 
-  // The course's LINE Open Chat (buyers only; the API checks the purchase).
-  // Shown on the "not started yet" page; once the course is open the group is
+  // The course's LINE Open Chat and Zoom room (buyers only; the API checks the
+  // purchase). Shown on the "not started yet" page; once the course is open they are
   // reached from the คอร์สของฉัน card instead of the map.
-  const chats = useOpenChatLinks(
+  const { chats, zooms } = useCourseLinks(
     course && isPreorder(course.id) ? [course.id] : [],
     !!user && owned && !!course
   );
   const chatUrl = course ? chats[course.id] : undefined;
+  const zoomUrl = course ? zooms[course.id] : undefined;
   // Study PDFs (none until the course starts).
   const files = useCourseFiles(course?.id ?? 0, !!user && owned && !!course && !isPreorder(course.id));
 
@@ -283,9 +285,10 @@ function LearnCourse({
   if (isPreorder(course.id) && !profile?.is_admin) {
     return (
       <NotFoundState title={PREORDER_TEXT.startLabel} message={PREORDER_TEXT.waiting}>
-        {chatUrl && (
-          <div className="mb-8 rounded-3xl bg-white/90 p-2 backdrop-blur-md">
-            <OpenChatCard url={chatUrl} />
+        {(chatUrl || zoomUrl) && (
+          <div className="mb-8 space-y-2 rounded-3xl bg-white/90 p-2 backdrop-blur-md">
+            {zoomUrl && <ZoomCard url={zoomUrl} />}
+            {chatUrl && <OpenChatCard url={chatUrl} />}
           </div>
         )}
       </NotFoundState>

@@ -96,7 +96,9 @@ their total and may retake; reaching it (`exercise_attempts.passed`) opens the
 key, explanations and answer clip, pays coins once (`apply_coin_transaction`,
 key `exercise-pass:<set>:<user>`) and ends the set (admins can still retake). `course_community`
 (LINE Open Chat link per course; same no-policy setup, read only by
-`/api/community` after a purchase check, pre-orders included). `course_files`
+`/api/community` after a purchase check, pre-orders included). `course_zoom`
+(live-class Zoom link per course; same setup and route, set in the admin course
+page, shown as "เข้า Zoom" on My courses; host start links are refused). `course_files`
 (study PDFs per course, files in R2 under `course-<id>/files/`; same no-policy
 setup, served by `/api/course-files` to owners as 5-minute download links).
 `order_items.book_only` marks a book bought later for a course the student

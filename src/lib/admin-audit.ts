@@ -27,6 +27,7 @@ export type AuditAction =
   | "exercise_video.delete"
   | "exercise.scores_view"
   | "community.update"
+  | "zoom.update"
   | "course_sales.open"
   | "course_sales.close";
 

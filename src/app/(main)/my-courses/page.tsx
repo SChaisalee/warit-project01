@@ -7,7 +7,6 @@ import {
   ChevronRight,
   BookOpen,
   ArrowRight,
-  Clock,
   CheckCircle2,
   Loader2,
   AlertCircle,
@@ -22,7 +21,8 @@ import { useUser } from "@/lib/use-user";
 import { BookDeliveriesList, bookCourseIds, inTransitCount, useBookDeliveries } from "@/components/checkout/MyBookDeliveries";
 import { BookAddOnButton, HasBookChip, courseToCartItem } from "@/components/course/BookAddOn";
 import { useBooks } from "@/lib/use-books";
-import { OpenChatButton, useOpenChatLinks } from "@/components/community/OpenChat";
+import { OpenChatButton, useCourseLinks } from "@/components/community/OpenChat";
+import { ZoomChip } from "@/components/community/ZoomRoom";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
@@ -69,8 +69,9 @@ function MyCoursesContent() {
   // Book status per owned course: gold "สั่งหนังสือ" when its book is on sale
   // and the student never got it, green "มีหนังสือแล้ว" once they have it.
   const { books } = useBooks(entitlements.map((e) => e.course_id));
-  // LINE Open Chat per owned course (pre-orders included), from /api/community.
-  const chats = useOpenChatLinks(
+  // LINE Open Chat and Zoom room per owned course (also before classes start),
+  // from /api/community.
+  const { chats, zooms } = useCourseLinks(
     entitlements.map((e) => e.course_id),
     !!user && entitlements.length > 0
   );
@@ -325,12 +326,9 @@ function MyCoursesContent() {
                           {course.lessons} บทเรียน
                         </div>
                       )}
-                      <div className="flex items-center gap-1.5 whitespace-nowrap">
-                        <Clock className="h-4 w-4" />
-                        {course.hours} ชม.
-                      </div>
                       {(() => {
                         const chatUrl = chats[course.id];
+                        const zoomUrl = zooms[course.id];
                         const book = books.get(course.id);
                         const bookPill =
                           hadBook && user ? (
@@ -340,9 +338,10 @@ function MyCoursesContent() {
                               <BookAddOnButton item={courseToCartItem(course)} book={book} userId={user.id} chip />
                             ) : null
                           ) : null;
-                        if (!chatUrl && !bookPill) return null;
+                        if (!chatUrl && !zoomUrl && !bookPill) return null;
                         return (
-                          <div className="pointer-events-auto relative z-10 ml-auto flex items-center gap-1.5">
+                          <div className="pointer-events-auto relative z-10 ml-auto flex flex-wrap items-center justify-end gap-1.5">
+                            {zoomUrl && <ZoomChip url={zoomUrl} />}
                             {chatUrl && <OpenChatButton url={chatUrl} courseTitle={course.title} chip />}
                             {bookPill}
                           </div>

@@ -9,7 +9,7 @@ import { DeliveryProgress } from "@/components/checkout/DeliveryProgress";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
 import { ConfirmDeliveryButton } from "@/components/checkout/ConfirmDeliveryButton";
 import { ThemeExplorer } from "@/components/layout/ThemeExplorer";
-import { OpenChatCard, useOpenChatLinks } from "@/components/community/OpenChat";
+import { OpenChatCard, useCourseLinks } from "@/components/community/OpenChat";
 import { type OrderRow, type OrderItemRow } from "./types";
 import { DeliveryAddress } from "./OrderParts";
 
@@ -28,7 +28,7 @@ export function SuccessState({
   const courseItems = items.filter((it) => !it.book_only);
   const preorderOnly = courseItems.length > 0 && courseItems.every((it) => isPreorder(it.course_id));
   // The course's LINE group: the first thing to do after paying.
-  const chats = useOpenChatLinks(
+  const { chats } = useCourseLinks(
     courseItems.map((it) => it.course_id),
     true
   );
