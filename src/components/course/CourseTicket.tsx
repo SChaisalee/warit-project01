@@ -114,18 +114,22 @@ export function CourseTicket({ course, owned = false }: { course: Course; owned?
         <h3 className="mt-1.5 min-h-[3.5rem] text-lg font-semibold leading-snug text-slate-900 line-clamp-2 transition-colors group-hover:text-brand-700">
           {topic}
         </h3>
-        <div className="mt-3 flex items-center gap-4 text-sm text-slate-500">
-          {course.lessons > 0 && (
-            <span className="flex items-center gap-1.5">
-              <BookOpen className="h-4 w-4" />
-              {course.lessons} บท
-            </span>
-          )}
-          <span className="flex items-center gap-1.5">
-            <Clock className="h-4 w-4" />
-            {course.hours} ชม.
-          </span>
-        </div>
+        {(course.lessons > 0 || course.hours > 0) && (
+          <div className="mt-3 flex items-center gap-4 text-sm text-slate-500">
+            {course.lessons > 0 && (
+              <span className="flex items-center gap-1.5">
+                <BookOpen className="h-4 w-4" />
+                {course.lessons} บท
+              </span>
+            )}
+            {course.hours > 0 && (
+              <span className="flex items-center gap-1.5">
+                <Clock className="h-4 w-4" />
+                {course.hours} ชม.
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Ticket stub */}

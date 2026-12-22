@@ -410,10 +410,12 @@ export default async function CoursePage({
                     <span>{course.lessons} บทเรียน</span>
                   </div>
                 )}
-                <div className="flex items-center gap-1.5 text-night-body">
-                  <Clock className="h-4 w-4" />
-                  <span>{course.hours} ชั่วโมง</span>
-                </div>
+                {course.hours > 0 && (
+                  <div className="flex items-center gap-1.5 text-night-body">
+                    <Clock className="h-4 w-4" />
+                    <span>{course.hours} ชั่วโมง</span>
+                  </div>
+                )}
               </div>
             </div>
 
