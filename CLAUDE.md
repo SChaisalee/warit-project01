@@ -178,9 +178,8 @@ Pending / paused:
 - Rate limits (`checkRateLimit` in `lib/rate-limit.ts`) share one counter in
   Upstash Redis when `UPSTASH_REDIS_REST_URL`/`_TOKEN` (or `KV_REST_API_*`) are
   set in Vercel; otherwise, or if Redis fails, each instance counts in memory.
-- ATLAS course (id 10) copy and prices are placeholders until the real course
-  exists. Admin test courses "TEST" (101) and "TEST 2" (102) are still
-  published (owner chose to keep them).
+- Admin test course "TEST 2" (102) is still published; "TEST" (101) was deleted
+  2026-12-22.
 
 ## How we work
 

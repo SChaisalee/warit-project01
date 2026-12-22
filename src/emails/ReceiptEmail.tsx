@@ -13,6 +13,7 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
+import { isPreorder, PREORDER_TEXT } from "../lib/preorder";
 
 type LineItem = {
   course_id: number;
@@ -63,6 +64,9 @@ export function ReceiptEmail({
   // the delivery status and Flash tracking number show up.
   const hasBooks = items.some((i) => (i.book?.qty ?? 0) > 0);
   const booksOnly = items.length > 0 && items.every((i) => i.bookOnly);
+  // Bought before classes start: no "start learning now" yet.
+  const notStarted =
+    !booksOnly && items.filter((i) => !i.bookOnly).every((i) => isPreorder(i.course_id));
   const friendlyDate = new Date(paidAt).toLocaleString("th-TH", {
     dateStyle: "long",
     timeStyle: "short",
@@ -100,7 +104,9 @@ export function ReceiptEmail({
                 เราได้รับการชำระเงินของคุณเรียบร้อยแล้ว
                 {booksOnly
                   ? " เราจะจัดส่งหนังสือไปตามที่อยู่ด้านล่าง ติดตามสถานะได้ที่หน้า หนังสือของฉัน"
-                  : " คุณสามารถเริ่มเรียนคอร์สที่ซื้อได้ทันทีจากปุ่มด้านล่าง"}
+                  : notStarted
+                    ? ` ${PREORDER_TEXT.waiting}`
+                    : " คุณสามารถเริ่มเรียนคอร์สที่ซื้อได้ทันทีจากปุ่มด้านล่าง"}
               </Text>
             </Section>
 
@@ -147,7 +153,12 @@ export function ReceiptEmail({
                         <Text className="text-slate-900 font-medium m-0 text-sm leading-5">
                           {item.bookOnly ? `หนังสือสำหรับคอร์ส ${item.course_title}` : item.course_title}
                         </Text>
-                        {!item.bookOnly && (
+                        {!item.bookOnly && isPreorder(item.course_id) && (
+                          <Text className="text-[#015639] text-xs font-medium m-0">
+                            {PREORDER_TEXT.startLabel}
+                          </Text>
+                        )}
+                        {!item.bookOnly && !isPreorder(item.course_id) && (
                           <Link
                             href={`${siteUrl}/learn/${item.course_id}`}
                             className="text-[#015639] text-xs no-underline font-medium"
@@ -202,9 +213,6 @@ export function ReceiptEmail({
                   ]
                     .filter(Boolean)
                     .join(" ")}
-                </Text>
-                <Text className="text-slate-500 text-xs mt-2 m-0">
-                  เราจะแจ้งเมื่อจัดส่งหนังสือแล้ว
                 </Text>
               </Section>
             )}

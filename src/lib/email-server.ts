@@ -7,6 +7,7 @@ import {
   ReceiptEmail,
   type ReceiptEmailProps,
 } from "@/emails/ReceiptEmail";
+import { CONTACT } from "@/lib/site";
 
 const apiKey = process.env.RESEND_API_KEY;
 
@@ -37,6 +38,8 @@ export async function sendReceiptEmail(args: SendReceiptArgs): Promise<void> {
     const { error } = await resend.emails.send({
       from: fromAddress,
       to: args.to,
+      // The receipt says "just reply to this email", so replies must reach us.
+      replyTo: CONTACT.email,
       subject: `ใบเสร็จคำสั่งซื้อ #${args.orderId.slice(0, 8)} — Warit Biology`,
       html,
     });
