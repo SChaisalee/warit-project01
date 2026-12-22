@@ -146,11 +146,13 @@ function MyCoursesContent() {
         if (raw) {
           const parsed = JSON.parse(raw) as {
             completed?: Record<string, true>;
-            activeLessonIdx?: number;
+            lastOpened?: unknown;
+            resumeIdx?: number | null;
           };
           localDone = Object.keys(parsed.completed ?? {}).length;
-          if (typeof parsed.activeLessonIdx === "number") {
-            nextLesson = parsed.activeLessonIdx + 1;
+          // Same lesson the map's เรียนต่อ button opens; none before the first.
+          if (parsed.lastOpened && typeof parsed.resumeIdx === "number") {
+            nextLesson = parsed.resumeIdx + 1;
           }
         }
       } catch {

@@ -24,6 +24,7 @@ import { courses as catalog } from "@/lib/data";
 import type { Course } from "@/lib/data";
 import { loadCourseById } from "@/lib/courses-db";
 import { isPreorder, PREORDER_TEXT } from "@/lib/preorder";
+import { newerOpened, resumeIndex, type LastOpened } from "@/lib/resume";
 import { OpenChatCard, useCourseLinks } from "@/components/community/OpenChat";
 import { ZoomCard } from "@/components/community/ZoomRoom";
 import { CourseFilesButton, useCourseFiles } from "@/components/learn/CourseFiles";
@@ -39,6 +40,7 @@ import { MapBar } from "./_components/MapBar";
 type SavedProgress = {
   completed?: Record<string, true>;
   activeLessonIdx?: number;
+  lastOpened?: LastOpened | null;
 };
 
 function readSavedProgress(key: string): SavedProgress | null {
@@ -116,6 +118,9 @@ function LearnCourse({
 
   const [activeLessonIdx, setActiveLessonIdx] = useState(0);
   const [completed, setCompleted] = useState<Record<string, true>>({});
+  // The lesson studied last (here or on another device): เรียนต่อ returns to it.
+  const [lastOpened, setLastOpened] = useState<LastOpened | null>(null);
+  const resumeIdx = useMemo(() => resumeIndex(lessons, completed, lastOpened), [lessons, completed, lastOpened]);
   // Opening a course lands on the journey map; picking a node opens a lesson.
   const [view, setView] = useState<"map" | "lesson">("map");
   // Back/Forward move between the map and the lesson opened from it.
@@ -153,6 +158,7 @@ function LearnCourse({
     setLoadedProgressKey(progressKey);
     const saved = progressKey ? readSavedProgress(progressKey) : null;
     if (saved?.completed) setCompleted(saved.completed);
+    if (saved?.lastOpened) setLastOpened(saved.lastOpened);
     if (typeof saved?.activeLessonIdx === "number") {
       setActiveLessonIdx(saved.activeLessonIdx);
     }
@@ -165,12 +171,12 @@ function LearnCourse({
       const key = `learn-progress-${user.id}-${course.id}`;
       localStorage.setItem(
         key,
-        JSON.stringify({ completed, activeLessonIdx })
+        JSON.stringify({ completed, activeLessonIdx, lastOpened, resumeIdx })
       );
     } catch {
       // ignore
     }
-  }, [completed, activeLessonIdx, course, user]);
+  }, [completed, activeLessonIdx, lastOpened, resumeIdx, course, user]);
 
   // Cross-device progress: lesson_progress rows exist only for DB-backed
   // lessons (lesson_id is a FK to lessons.id). Synthetic/generated lessons stay
@@ -190,10 +196,14 @@ function LearnCourse({
     (async () => {
       const { data } = await supabase
         .from("lesson_progress")
-        .select("lesson_id, completed, last_position_seconds")
+        .select("lesson_id, completed, last_position_seconds, updated_at")
         .eq("user_id", user.id)
         .eq("course_id", course.id);
       if (!active || !data) return;
+      const latest = (data as { lesson_id: string; updated_at: string }[])
+        .map((r) => ({ id: r.lesson_id, at: Date.parse(r.updated_at) }))
+        .reduce<LastOpened | null>((a, b) => (a && a.at >= b.at ? a : b), null);
+      setLastOpened((prev) => newerOpened(prev, latest));
       setPositions(
         Object.fromEntries(
           (data as { lesson_id: string; last_position_seconds: number | null }[])
@@ -314,25 +324,32 @@ function LearnCourse({
   const goToLesson = (idx: number) => {
     if (idx < 0 || idx >= lessons.length) return;
     setActiveLessonIdx(idx);
+    setLastOpened({ id: lessons[idx].id, at: Date.now() });
     if (typeof window !== "undefined") {
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
-  // From the map: open the chapter's first unfinished lesson (or its first).
-  // Chapter to study next: the first one with lessons left (null when all done).
-  const nextChapterIdx = (() => {
-    const i = chapters.findIndex((ch) => ch.lessons.some((l) => !completed[l.id]));
-    return i >= 0 ? i : null;
-  })();
+  // Lesson to continue with (null when all are finished), and its chapter:
+  // where the explorer stands on the map.
+  const resumeLesson = resumeIdx === null ? null : lessons[resumeIdx];
+  const resumeChapterIdx = resumeLesson
+    ? chapters.findIndex((ch) => ch.lessons.some((l) => l.id === resumeLesson.id))
+    : -1;
 
+  // From the map: a chapter opens at the lesson to continue with when that is
+  // in it, else at its first unfinished lesson (or its first).
   const openChapter = (chapterIdx: number) => {
     const chapterLessons = chapters[chapterIdx]?.lessons ?? [];
-    const target = chapterLessons.find((l) => !completed[l.id]) ?? chapterLessons[0];
+    const target =
+      chapterIdx === resumeChapterIdx
+        ? resumeLesson
+        : (chapterLessons.find((l) => !completed[l.id]) ?? chapterLessons[0]);
     if (!target) return;
     const idx = lessons.findIndex((l) => l.id === target.id);
     if (idx < 0) return;
     setActiveLessonIdx(idx);
+    setLastOpened({ id: target.id, at: Date.now() });
     setView("lesson");
     // Give the lesson its own history entry, so the browser's Back button
     // (or a back swipe) returns to the map instead of leaving the course.
@@ -412,6 +429,7 @@ function LearnCourse({
           <JourneyMap
             chapters={chapters}
             completed={completed}
+            currentIdx={resumeChapterIdx}
             onSelectChapter={openChapter}
             exercises={exerciseStats}
             onSelectExercises={() => router.push(`/learn/${course.id}/exercises`)}
@@ -421,14 +439,15 @@ function LearnCourse({
             <MapBar
               courseId={course.id}
               courseTitle={course.title}
-              chapters={chapters}
+              chapterCount={chapters.length}
               completedCount={completedCount}
               lessonCount={lessons.length}
               progress={progress}
               exerciseSets={exerciseStats?.sets ?? 0}
               files={files}
-              nextChapterIdx={nextChapterIdx}
-              onOpenChapter={openChapter}
+              started={lastOpened !== null || completedCount > 0}
+              resumeTitle={resumeLesson?.title ?? null}
+              onResume={() => openChapter(resumeChapterIdx)}
             />
           </JourneyMap>
         </div>

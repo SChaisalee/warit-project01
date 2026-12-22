@@ -222,6 +222,7 @@ const SPRITE_TO_MAP = PED_MAP_W / PED_VIEW.w;
 export function JourneyMap({
   chapters,
   completed,
+  currentIdx,
   onSelectChapter,
   exercises,
   onSelectExercises,
@@ -231,6 +232,8 @@ export function JourneyMap({
 }: {
   chapters: Chapter[];
   completed: Record<string, true>;
+  /** Chapter to continue with, where the explorer stands; -1 = all finished. */
+  currentIdx: number;
   onSelectChapter: (chapterIndex: number) => void;
   /** Published exercise sets, and how many the student has submitted. */
   exercises?: { sets: number; done: number } | null;
@@ -250,10 +253,8 @@ export function JourneyMap({
     const done = ch.lessons.filter((l) => completed[l.id]).length;
     return { done, total: ch.lessons.length };
   });
-  // The explorer stands on the first chapter with lessons left; when every
-  // chapter is finished, on the last one.
-  const firstOpen = stats.findIndex((s) => s.total > 0 && s.done < s.total);
-  const explorerIdx = firstOpen >= 0 ? firstOpen : chapters.length - 1;
+  // When every chapter is finished the explorer stands on the last one.
+  const explorerIdx = currentIdx >= 0 ? currentIdx : chapters.length - 1;
 
   // The map fills its box like a cover photo. When that would cut off much of
   // the map (phones held upright) it scrolls sideways instead.
@@ -304,13 +305,14 @@ export function JourneyMap({
     canvas = { w, h, scroll, scale, left, top };
   }
 
-  // On a scrolling map, start with the explorer's pedestal in view.
-  const centredRef = useRef(false);
+  // On a scrolling map, start with the explorer's pedestal in view. Again when
+  // the explorer moves: the chapters and progress load after the first paint.
+  const centredRef = useRef<number | null>(null);
   const focusX = points[explorerIdx]?.[0];
   useEffect(() => {
     const el = scrollerRef.current;
-    if (!el || !canvas?.scroll || centredRef.current || focusX === undefined) return;
-    centredRef.current = true;
+    if (!el || !canvas?.scroll || focusX === undefined || centredRef.current === focusX) return;
+    centredRef.current = focusX;
     el.scrollLeft = focusX * canvas.scale - el.clientWidth / 2;
   }, [canvas?.scroll, canvas?.scale, focusX]);
 

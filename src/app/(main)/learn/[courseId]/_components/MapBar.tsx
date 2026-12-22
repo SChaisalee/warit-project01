@@ -3,37 +3,40 @@ import { ArrowLeft, ArrowRight, ClipboardList } from "lucide-react";
 import { exercisesOnMap } from "@/components/course/JourneyMap";
 import { CourseFilesButton } from "@/components/learn/CourseFiles";
 import type { CourseFile } from "@/lib/course-files";
-import type { Chapter } from "@/lib/lessons";
 
 // Floating bar on the journey map: back link, course title + progress,
 // exercises shortcut, study files and the continue button.
 export function MapBar({
   courseId,
   courseTitle,
-  chapters,
+  chapterCount,
   completedCount,
   lessonCount,
   progress,
   exerciseSets,
   files,
-  nextChapterIdx,
-  onOpenChapter,
+  started,
+  resumeTitle,
+  onResume,
 }: {
   courseId: number;
   courseTitle: string;
-  chapters: Chapter[];
+  chapterCount: number;
   completedCount: number;
   lessonCount: number;
   progress: number;
   exerciseSets: number;
   files: CourseFile[];
-  nextChapterIdx: number | null;
-  onOpenChapter: (chapterIdx: number) => void;
+  /** The student has opened or finished a lesson before. */
+  started: boolean;
+  /** Lesson the button opens; null (everything finished) hides the button. */
+  resumeTitle: string | null;
+  onResume: () => void;
 }) {
   // Slim bar in the bottom-right corner (over the vines, clear of the pedestals)
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-4 flex justify-end px-4 sm:bottom-6 sm:px-6">
-      <div className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 shadow-lg shadow-brand-900/10 backdrop-blur-md">
+      <div className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl border border-white/80 bg-white/80 px-3 py-2 sm:max-w-lg sm:gap-4 sm:px-4 sm:py-2.5 shadow-lg shadow-brand-900/10 backdrop-blur-md">
         <Link
           href="/my-courses"
           aria-label="กลับไปคอร์สของฉัน"
@@ -53,7 +56,7 @@ export function MapBar({
           </div>
         </div>
         {/* With too many chapters for a free exercises stop, reach them here. */}
-        {!exercisesOnMap(chapters.length) && exerciseSets > 0 && (
+        {!exercisesOnMap(chapterCount) && exerciseSets > 0 && (
           <Link
             href={`/learn/${courseId}/exercises`}
             aria-label="แบบฝึกหัด"
@@ -64,14 +67,14 @@ export function MapBar({
           </Link>
         )}
         <CourseFilesButton files={files} />
-        {nextChapterIdx !== null && (
+        {resumeTitle !== null && (
           <button
             type="button"
-            onClick={() => onOpenChapter(nextChapterIdx)}
-            title={`เรียนต่อ: ${chapters[nextChapterIdx].title}`}
+            onClick={onResume}
+            title={`${started ? "เรียนต่อ" : "เริ่มเรียน"}: ${resumeTitle}`}
             className="flex h-9 shrink-0 items-center gap-1 rounded-full bg-gold-300 px-3 text-xs font-bold text-gold-900 shadow-[0_2px_0_#7a5a12] transition-colors hover:bg-gold-200"
           >
-            {completedCount > 0 ? "เรียนต่อ" : "เริ่มเรียน"}
+            {started ? "เรียนต่อ" : "เริ่มเรียน"}
             <ArrowRight className="h-3.5 w-3.5" />
           </button>
         )}
