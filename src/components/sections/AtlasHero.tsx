@@ -319,7 +319,7 @@ function AtlasBook() {
                   <p className="mt-2 text-sm text-brand-100">ชีววิทยา ม.ปลาย</p>
                   <p className="mt-1 text-[0.65rem] tracking-[0.3em] text-gold-300/80">A MAP OF LIFE</p>
                 </div>
-                <p className="text-xs text-brand-200">ครูวริศ ฤทธิ์มานะ</p>
+                <p className="text-xs text-brand-200">พี่ปลื้ม · วริศ ฤทธิ์มานะ</p>
               </div>
               {/* light sheen */}
               <div className="absolute inset-0 bg-gradient-to-tr from-white/0 via-white/10 to-white/0" />

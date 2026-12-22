@@ -201,7 +201,7 @@ export default function SignupPage() {
       <div className="mb-5">
         <h1 className="text-3xl font-bold text-slate-900 mb-1">สมัครสมาชิก</h1>
         <p className="text-slate-600">
-          สร้างบัญชีเพื่อเรียนชีวะ ม.ปลาย กับครูวริศ
+          สร้างบัญชีเพื่อเรียนชีวะ ม.ปลาย กับพี่ปลื้ม
         </p>
       </div>
 

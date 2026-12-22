@@ -15,9 +15,9 @@ import "@fontsource/cormorant-garamond/700.css";
 import "./globals.css";
 import { SHARE_IMAGE, SITE_NAME, SITE_URL } from "@/lib/site";
 
-const title = "Warit Biology — ติวชีวะ ม.ปลาย ออนไลน์ กับครูวริศ";
+const title = "Warit Biology — ติวชีวะ ม.ปลาย ออนไลน์ กับพี่ปลื้ม";
 const description =
-  "คอร์สชีววิทยา ม.4–6 ครบทุกบท เน้นเข้าใจ ไม่ต้องท่องจำ พร้อมตะลุยโจทย์ A-Level กับครูวริศ ฤทธิ์มานะ";
+  "คอร์สชีววิทยา ม.4–6 ครบทุกบท เน้นเข้าใจ ไม่ต้องท่องจำ พร้อมตะลุยโจทย์ A-Level กับพี่ปลื้ม วริศ ฤทธิ์มานะ";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

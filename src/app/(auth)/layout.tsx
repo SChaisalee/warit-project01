@@ -44,7 +44,7 @@ export default function AuthLayout({
             พร้อมพิชิต A-Level
           </h2>
           <p className="text-night-body text-lg leading-relaxed max-w-md">
-            สมัครสมาชิกแล้วเริ่มเรียนชีววิทยากับครูวริศ{" "}
+            สมัครสมาชิกแล้วเริ่มเรียนชีววิทยากับพี่ปลื้ม{" "}
             <span className="whitespace-nowrap">ได้ทุกที่ ทุกเวลา</span>
           </p>
         </div>

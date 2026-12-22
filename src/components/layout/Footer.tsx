@@ -33,7 +33,7 @@ export function Footer() {
             </Link>
             <p className="text-sm leading-relaxed text-brand-200/70">
               ติวชีววิทยา ม.4–6 ออนไลน์ เน้นเข้าใจ ไม่ต้องท่องจำ
-              พร้อมตะลุยโจทย์ A-Level กับครูวริศ
+              พร้อมตะลุยโจทย์ A-Level กับพี่ปลื้ม
             </p>
           </div>
 

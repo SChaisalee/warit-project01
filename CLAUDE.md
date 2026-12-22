@@ -165,6 +165,9 @@ in Supabase), buy-now → QR directly, save-QR + polling on checkout, resume
 video position (`lesson_progress.last_position_seconds`), progress on My
 courses, curriculum + FAQ on sales page, ATLAS redesign. Instructor → `/about`,
 FAQ → `/faq`. Contact/social links: `src/lib/site.ts` (empty = hidden).
+Link-preview picture: edit `scripts/share-image/share-image.html`, run
+`node scripts/share-image/build.mjs`. The teacher is "พี่ปลื้ม" across the site,
+except the `/about` page (owner: leave it for now).
 
 Pending / paused:
 - Supabase free tier pauses after ~7 idle days (login/data break) — restore via

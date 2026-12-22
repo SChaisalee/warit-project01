@@ -6,9 +6,9 @@ export const SITE_URL =
 
 export const SITE_NAME = "Warit Biology";
 
-// Link-preview image for LINE / Facebook / X (1200x630, homepage style).
+// Link-preview image for LINE / Facebook / X (1200x630; made by scripts/share-image).
 export const SHARE_IMAGE = {
-  url: "/og-image.jpg",
+  url: "/share-bio-atlas.jpg",
   width: 1200,
   height: 630,
   alt: "Warit Biology — BIO Atlas ติวชีววิทยา ม.4–6 ออนไลน์ พร้อมหนังสือ BIO Atlas 4 เล่ม",
