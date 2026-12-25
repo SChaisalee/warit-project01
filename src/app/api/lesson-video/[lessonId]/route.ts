@@ -1,10 +1,12 @@
 // Returns a time-limited signed URL for the lesson's video.
 // Access is only granted to the lesson's course owner (entitlement) or to
-// preview lessons that are marked is_preview = true.
+// preview lessons that are marked is_preview = true. Owners of a course whose
+// classes haven't started yet (src/lib/preorder.ts) have to wait, like on /learn.
 import { NextResponse } from "next/server";
 import { authenticateRequest, adminClient } from "@/lib/auth-server";
 import { videoPlaybackUrl } from "@/lib/video-cdn";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
+import { isPreorder } from "@/lib/preorder";
 
 export const runtime = "nodejs";
 
@@ -68,8 +70,13 @@ export async function GET(
         .maybeSingle(),
     ]);
 
-    if (!adminCheck?.is_admin && !entitlement) {
-      return NextResponse.json({ error: "forbidden" }, { status: 403 });
+    if (!adminCheck?.is_admin) {
+      if (!entitlement) {
+        return NextResponse.json({ error: "forbidden" }, { status: 403 });
+      }
+      if (isPreorder(lesson.course_id as number)) {
+        return NextResponse.json({ error: "not_started" }, { status: 403 });
+      }
     }
   }
 

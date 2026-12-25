@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
+import { PASSWORD_MIN } from "@/lib/person-name";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -36,8 +37,8 @@ export default function ResetPasswordPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 6) {
-      setError("รหัสผ่านต้องมีอย่างน้อย 6 ตัวอักษร");
+    if (password.length < PASSWORD_MIN) {
+      setError(`รหัสผ่านต้องมีอย่างน้อย ${PASSWORD_MIN} ตัวอักษร`);
       return;
     }
     if (password !== confirm) {
@@ -105,7 +106,7 @@ export default function ResetPasswordPage() {
                 <Input
                   id="password"
                   type="password"
-                  placeholder="••••••••"
+                  placeholder={`อย่างน้อย ${PASSWORD_MIN} ตัวอักษร`}
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
