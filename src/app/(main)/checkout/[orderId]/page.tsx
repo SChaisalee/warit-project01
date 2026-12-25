@@ -25,6 +25,7 @@ import { useAuth } from "@/lib/auth-context";
 import { useCart } from "@/lib/cart-store";
 import { RefundNote } from "@/components/checkout/RefundNote";
 import { isPreorder } from "@/lib/preorder";
+import { watchPayment } from "@/lib/payment-watch";
 import { type OrderRow, type OrderItemRow } from "./_components/types";
 import { OrderLines, DeliveryAddress, Step, ErrorState } from "./_components/OrderParts";
 import { SuccessState } from "./_components/SuccessState";
@@ -122,32 +123,14 @@ export default function CheckoutPage() {
   }, [orderId, clearCart]);
 
   // Fallback for Realtime: mobile browsers often drop the socket while the
-  // user is in their banking app. Poll while pending, and re-check as soon as
-  // the tab becomes visible again.
+  // user is in their banking app. Re-read the order while pending, and have the
+  // server ask Stripe now and then in case a webhook was slow or missed.
   const isPending = order?.status === "pending";
   const isStripe = order?.payment_provider === "stripe";
   useEffect(() => {
     if (!isPending || !orderId) return;
     let active = true;
-    const check = async () => {
-      // Stripe orders: ask the server to re-check the PaymentIntent first, so
-      // a slow or missed webhook can't leave the student waiting.
-      if (isStripe) {
-        try {
-          const {
-            data: { session },
-          } = await supabase.auth.getSession();
-          if (session) {
-            await fetch(`/api/orders/${orderId}/sync`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${session.access_token}` },
-            });
-          }
-        } catch {
-          // the plain status read below still runs
-        }
-      }
-      if (!active) return;
+    const readOrder = async () => {
       const { data } = await supabase
         .from("orders")
         .select("*")
@@ -160,15 +143,25 @@ export default function CheckoutPage() {
         if (next.status === "paid") clearCart();
       }
     };
-    const id = setInterval(check, 5000);
+    const askStripe = async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) return;
+      await fetch(`/api/orders/${orderId}/sync`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+    };
+    const watch = watchPayment({ readOrder, askStripe: isStripe ? askStripe : null });
     const onVisible = () => {
-      if (document.visibilityState === "visible") void check();
+      if (document.visibilityState === "visible") watch.returned();
     };
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
     return () => {
       active = false;
-      clearInterval(id);
+      watch.stop();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };
