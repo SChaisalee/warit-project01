@@ -32,13 +32,15 @@ export function Instructor() {
           </div>
         </div>
 
-        <div className="lg:col-span-3">
+        {/* The soft shade is the sky's own colour, so it only shows where a cloud
+            drifts behind the text: the cloud dims instead of washing it out. */}
+        <div className="relative isolate before:absolute before:-inset-4 before:-z-10 before:rounded-[2.5rem] before:bg-[#151923]/85 before:blur-lg before:content-[''] lg:col-span-3">
           <h1 className="text-4xl font-bold text-night-ink sm:text-5xl">พี่ปลื้ม</h1>
-          <p className="mt-3 text-night-accent">
+          <p className="mt-3 font-medium text-night-accent">
             วริศ ฤทธิ์มานะ · นักศึกษาแพทย์ และติวเตอร์ชีววิทยา ม.ปลาย
           </p>
 
-          <div className="mt-6 max-w-[65ch] space-y-4 leading-relaxed text-night-body">
+          <div className="mt-6 max-w-[65ch] space-y-4 font-medium leading-relaxed text-night-ink">
             <p>
               พี่ปลื้มเริ่มสอนจากติวเช้าที่โรงเรียนและติวโอลิมปิก
               และสอนชีววิทยาต่อเนื่องมาตั้งแต่ปี 2568 จุดเด่นคือการอธิบายเป็นเหตุเป็นผลทีละขั้น
@@ -52,7 +54,7 @@ export function Instructor() {
 
           <ul className="mt-7 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-x-6">
             {results.map((item) => (
-              <li key={item} className="flex items-start gap-2 text-sm text-night-body">
+              <li key={item} className="flex items-start gap-2 text-sm font-medium text-night-ink">
                 <CheckCircle2
                   className="h-5 w-5 shrink-0 text-night-accent"
                   aria-hidden="true"
