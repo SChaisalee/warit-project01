@@ -35,9 +35,12 @@ export function Instructor() {
         {/* The soft shade is the sky's own colour, so it only shows where a cloud
             drifts behind the text: the cloud dims instead of washing it out. */}
         <div className="relative isolate before:absolute before:-inset-4 before:-z-10 before:rounded-[2.5rem] before:bg-[#151923]/85 before:blur-lg before:content-[''] lg:col-span-3">
-          <h1 className="text-4xl font-bold text-night-ink sm:text-5xl">พี่ปลื้ม</h1>
+          <h1 className="text-4xl font-bold leading-tight text-night-ink xl:text-5xl xl:leading-tight">
+            <span className="whitespace-nowrap">วริศ ฤทธิ์มานะ</span>{" "}
+            <span className="whitespace-nowrap">(พี่ปลื้ม)</span>
+          </h1>
           <p className="mt-3 font-medium text-night-accent">
-            วริศ ฤทธิ์มานะ · นักศึกษาแพทย์ และติวเตอร์ชีววิทยา ม.ปลาย
+            นักศึกษาแพทย์ และติวเตอร์ชีววิทยา ม.ปลาย
           </p>
 
           <div className="mt-6 max-w-[65ch] space-y-4 font-medium leading-relaxed text-night-ink">
