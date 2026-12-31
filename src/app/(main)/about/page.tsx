@@ -5,7 +5,7 @@ import { Reviews } from "@/components/sections/Reviews";
 export const metadata: Metadata = {
   title: "ผู้สอน | Warit Biology",
   description:
-    "รู้จักครูวริศ ฤทธิ์มานะ ติวเตอร์ชีววิทยา ม.ปลาย ผ่านการอบรม สอวน. ชีววิทยา ค่าย 2 มหาวิทยาลัยเชียงใหม่",
+    "รู้จักพี่ปลื้ม วริศ ฤทธิ์มานะ นักศึกษาแพทย์และติวเตอร์ชีววิทยา ม.ปลาย ผ่านค่าย สอวน. ชีววิทยา ค่าย 1 และค่าย 2 ศูนย์ มช.",
 };
 
 export default function AboutPage() {
