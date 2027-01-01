@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
+import { translatePasswordError } from "@/lib/password-error";
 import { PASSWORD_MIN } from "@/lib/person-name";
 
 export default function ResetPasswordPage() {
@@ -49,7 +50,7 @@ export default function ResetPasswordPage() {
     const { error: updErr } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (updErr) {
-      setError(updErr.message);
+      setError(translatePasswordError(updErr.message));
       return;
     }
     setDone(true);

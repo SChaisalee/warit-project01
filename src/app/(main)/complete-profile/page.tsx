@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/lib/auth-context";
 import { safeNext } from "@/lib/google-auth";
+import { translatePasswordError } from "@/lib/password-error";
 import {
   hasNameParts,
   NAME_MAX,
@@ -314,18 +315,4 @@ function NameField({
       )}
     </div>
   );
-}
-
-function translatePasswordError(message: string): string {
-  const m = message.toLowerCase();
-  if (m.includes("weak") || m.includes("pwned") || m.includes("known")) {
-    return "รหัสผ่านนี้ไม่ปลอดภัยพอ ลองใช้รหัสที่ยาวขึ้นหรือเดายากกว่านี้";
-  }
-  if (m.includes("reauthentication") || m.includes("recent")) {
-    return "กรุณาออกจากระบบแล้วเข้าสู่ระบบใหม่ จากนั้นตั้งรหัสผ่านอีกครั้ง";
-  }
-  if (m.includes("rate limit") || m.includes("too many")) {
-    return "พยายามมากเกินไป กรุณารอสักครู่แล้วลองใหม่";
-  }
-  return "ตั้งรหัสผ่านไม่สำเร็จ กรุณาลองใหม่อีกครั้ง";
 }
