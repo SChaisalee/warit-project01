@@ -232,7 +232,7 @@ function BookEditor({ course, onSaved }: { course: CourseWithBook; onSaved: (mes
                   type="number"
                   inputMode="numeric"
                   min={1}
-                  max={200}
+                  max={100}
                   step={1}
                   value={dims[key]}
                   onChange={(e) => setDims((d) => ({ ...d, [key]: e.target.value }))}

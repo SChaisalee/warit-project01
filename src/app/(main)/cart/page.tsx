@@ -149,7 +149,7 @@ export default function CartPage() {
       const checked = validateShipping(shipping);
       if (!checked.ok) {
         setShippingErrors(checked.errors);
-        setCheckoutError("กรุณากรอกที่อยู่จัดส่งให้ครบถ้วนก่อนชำระเงิน");
+        setCheckoutError("กรุณากรอกที่อยู่จัดส่งให้ครบและถูกต้องก่อนชำระเงิน");
         shippingRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
         return;
       }

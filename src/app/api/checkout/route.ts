@@ -334,7 +334,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error: "shipping_invalid",
-          message: "กรุณากรอกที่อยู่จัดส่งให้ครบถ้วน",
+          message: "กรุณากรอกที่อยู่จัดส่งให้ครบและถูกต้อง",
           fields: checked.errors,
         },
         { status: 400 }

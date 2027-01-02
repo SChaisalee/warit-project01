@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import ExcelJS from "exceljs";
 import { parseCsv, readSheetRows, writeFlashWorkbook } from "./xlsx-server";
-import { buildFlashRows, extractTrackingRows, FLASH_HEADERS, matchTrackingRows } from "./flash";
+import { buildFlashRows, extractTrackingRows, FLASH_COLUMNS, FLASH_FIRST_ROW, matchTrackingRows } from "./flash";
 import { EMPTY_SHIPPING } from "./shipping";
 
 const ID = "1a2b3c4d-1111-4222-8333-444455556666";
@@ -16,31 +16,41 @@ const address = {
   postal_code: "10310",
 };
 
-describe("Flash workbook round trip", () => {
-  it("writes the template, and reads Flash's result with a tracking column added", async () => {
-    const rows = buildFlashRows(
-      [{ id: ID, shipping_address: address, order_items: [{ course_id: 10, book_qty: 1 }] }],
-      new Map([[10, { weight_kg: 0.8, width_cm: null, length_cm: null, height_cm: null }]])
-    );
-    const out = await writeFlashWorkbook(rows);
+const order = (over = {}) => ({
+  id: ID,
+  shipping_address: { ...address, ...over },
+  order_items: [{ course_id: 10, book_title: "ชุดหนังสือ BIO Atlas 4 เล่ม", book_qty: 1 }],
+});
+const parcels = new Map([[10, { weight_kg: 0.8, width_cm: null, length_cm: null, height_cm: null }]]);
 
-    // What we send: headers A–O, phone kept as text with its leading zero.
+describe("Flash workbook round trip", () => {
+  it("fills Flash's template, and reads the result with a tracking column added", async () => {
+    const out = await writeFlashWorkbook(buildFlashRows([order()], parcels).rows);
+
+    // What we send: Flash's own headers and instruction row, orders from row 3.
     const sent = new ExcelJS.Workbook();
     await sent.xlsx.load(out as unknown as ArrayBuffer);
+    expect(sent.worksheets.map((w) => w.name)).toEqual(["Order Template", "Input rules"]);
     const ws = sent.worksheets[0];
-    expect(ws.name).toBe("Bulk_Order_Template");
-    expect(ws.getRow(1).getCell(15).text).toBe(FLASH_HEADERS[14]);
-    expect(ws.getRow(2).getCell(3).value).toBe("0812345678");
-    expect(ws.getRow(2).getCell(15).text).toBe("WB-1A2B3C4D");
+    FLASH_COLUMNS.forEach((name, i) => expect(ws.getRow(1).getCell(i + 1).text).toContain(name));
+    expect(ws.getRow(2).getCell(1).text).toContain("Please do not adjust the headers");
+    const row = ws.getRow(FLASH_FIRST_ROW);
+    expect(row.getCell(1).value).toBe("WB-1A2B3C4D");
+    expect(row.getCell(5).value).toBe("0812345678"); // text, leading zero kept
+
+    // Every drop-down cell holds one of Flash's own choices.
+    for (const name of ["Item_type", "Flash_care", "Box_shield", "Document return service", "Product_type", "Payment method"] as const) {
+      const cell = row.getCell(FLASH_COLUMNS.indexOf(name) + 1);
+      const choices = String(cell.dataValidation?.formulae?.[0]).replace(/"/g, "").split(",");
+      expect(choices).toContain(cell.value);
+    }
 
     // What Flash sends back: the same sheet + "Tracking No." in the last column.
-    ws.getRow(1).getCell(16).value = "Tracking No.";
-    ws.getRow(2).getCell(16).value = "TH0123456789A";
+    ws.getRow(1).getCell(29).value = "Tracking No.";
+    row.getCell(29).value = "TH0123456789A";
     const back = Buffer.from((await sent.xlsx.writeBuffer()) as ArrayBuffer);
-    const file = new File([back], "flash-result.xlsx");
-
-    const sheet = await readSheetRows(file);
-    const { rows: parsed } = extractTrackingRows(sheet);
+    const { rows: parsed } = extractTrackingRows(await readSheetRows(new File([back], "flash-result.xlsx")));
+    expect(parsed).toHaveLength(1);
     const [match] = matchTrackingRows(parsed, [
       { id: ID, recipient_name: address.recipient_name, phone: address.phone, shipping_status: "packing", tracking_number: null },
     ]);

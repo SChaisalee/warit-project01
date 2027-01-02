@@ -51,10 +51,15 @@ const INPUT_FIELDS: Exclude<ShippingField, "recipient_name">[] = [
   "note",
 ];
 
-const MAX_LEN: Record<ShippingField, number> = {
-  first_name: 60,
-  last_name: 60,
-  recipient_name: 121,
+// Flash Express drops anything longer when the order file is imported, so the
+// form stops it here. `address` counts the parts joined by spaces, without the
+// postal code.
+export const CARRIER_LIMITS = { name: 50, address: 300, note: 80 };
+
+export const MAX_LEN: Record<ShippingField, number> = {
+  first_name: CARRIER_LIMITS.name,
+  last_name: CARRIER_LIMITS.name,
+  recipient_name: CARRIER_LIMITS.name,
   phone: 20,
   address_line: 200,
   street: 150,
@@ -62,10 +67,12 @@ const MAX_LEN: Record<ShippingField, number> = {
   district: 100,
   province: 100,
   postal_code: 5,
-  note: 300,
+  note: CARRIER_LIMITS.note,
 };
 
 const OPTIONAL = new Set<ShippingField>(["street", "note"]);
+// Flash looks these up by their Thai names ("Bangkok" is not recognised).
+const THAI_ONLY: ShippingField[] = ["subdistrict", "district", "province"];
 
 export const SHIPPING_LABELS: Record<ShippingField, string> = {
   first_name: "ชื่อผู้รับ",
@@ -98,8 +105,8 @@ export type ShippingValidation =
   | { ok: false; errors: Partial<Record<ShippingField, string>> };
 
 // Trims every field, strips separators from the phone number, and checks
-// required fields, lengths, a Thai phone number (0 + 8–9 digits) and a
-// 5-digit postal code. Unknown keys in the input are dropped.
+// required fields, lengths (each field and the carrier's totals), Thai area
+// names, a Thai phone number (0 + 8–9 digits) and a 5-digit postal code. Unknown keys in the input are dropped.
 export function validateShipping(input: unknown): ShippingValidation {
   const raw = normalizeShipping(
     (input && typeof input === "object" ? input : {}) as Partial<ShippingAddress>
@@ -118,6 +125,15 @@ export function validateShipping(input: unknown): ShippingValidation {
     }
   }
   value.recipient_name = [value.first_name, value.last_name].filter(Boolean).join(" ");
+  if (value.recipient_name.length > CARRIER_LIMITS.name && !errors.first_name) {
+    errors.last_name ??= `ชื่อและนามสกุลรวมกันต้องไม่เกิน ${CARRIER_LIMITS.name} ตัวอักษร`;
+  }
+  if (carrierAddress(value).length > CARRIER_LIMITS.address) {
+    errors.address_line ??= `ที่อยู่ทุกช่องรวมกันต้องไม่เกิน ${CARRIER_LIMITS.address} ตัวอักษร`;
+  }
+  for (const field of THAI_ONLY) {
+    if (value[field] && !/[ก-ฮ]/.test(value[field])) errors[field] ??= `กรุณากรอก${SHIPPING_LABELS[field]}เป็นภาษาไทย`;
+  }
 
   value.phone = value.phone.replace(/[\s-]/g, "");
   if (value.phone && !errors.phone && !/^0\d{8,9}$/.test(value.phone)) {
@@ -128,6 +144,15 @@ export function validateShipping(input: unknown): ShippingValidation {
   }
 
   return Object.keys(errors).length > 0 ? { ok: false, errors } : { ok: true, value };
+}
+
+// The address as the carrier wants it: detail, sub-district, district and
+// province separated by spaces (the postal code has its own column).
+export function carrierAddress(a: ShippingAddress): string {
+  return [a.address_line, a.street, a.subdistrict, a.district, a.province]
+    .map((s) => s?.trim())
+    .filter(Boolean)
+    .join(" ");
 }
 
 // One-line address for receipts, admin tables and CSV exports.

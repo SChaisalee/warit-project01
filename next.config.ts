@@ -49,6 +49,10 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // Read from disk when an admin exports parcels for Flash.
+  outputFileTracingIncludes: {
+    "/api/admin/shipping/flash-export": ["./src/lib/flash-template.xlsx"],
+  },
   async headers() {
     return [
       {

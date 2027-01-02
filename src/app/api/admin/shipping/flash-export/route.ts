@@ -1,8 +1,9 @@
 // GET /api/admin/shipping/flash-export?status=packing&ids=uuid,uuid
-// Flash Express bulk-order workbook (.xlsx, columns A–O of Flash's template)
-// for the selected orders, or every order in the given delivery status. Our
-// order reference goes in the Remark column so Flash's result file can be
-// matched back. Written to admin_audit_log first. Admin only.
+// Flash Express order workbook (.xlsx, Flash's own template filled in) for the
+// selected orders, or every order in the given delivery status. Our order
+// reference goes in as the customer order number so Flash's result file can be
+// matched back. Orders with a value too long for Flash are named in the
+// X-Flash-Check header. Written to admin_audit_log first. Admin only.
 import { NextResponse } from "next/server";
 import { requireAdmin, UUID_RE } from "@/lib/admin-route";
 import { listShippingOrders, parseShippingFilter, type ShippingOrder } from "@/lib/admin-shipping";
@@ -68,7 +69,8 @@ export async function GET(req: Request) {
   });
   if (!logged) return NextResponse.json({ error: "audit_failed" }, { status: 500 });
 
-  const xlsx = await writeFlashWorkbook(buildFlashRows(orders, parcels));
+  const { rows, tooLong } = buildFlashRows(orders, parcels);
+  const xlsx = await writeFlashWorkbook(rows);
   const date = new Date().toISOString().slice(0, 10);
   return new NextResponse(new Uint8Array(xlsx), {
     status: 200,
@@ -76,6 +78,7 @@ export async function GET(req: Request) {
       "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       "Content-Disposition": `attachment; filename="flash-orders-${date}.xlsx"`,
       "Cache-Control": "no-store",
+      ...(tooLong.length > 0 && { "X-Flash-Check": tooLong.slice(0, 50).join(", ") }),
     },
   });
 }

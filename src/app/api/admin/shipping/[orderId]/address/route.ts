@@ -29,7 +29,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ orderId:
   const checked = validateShipping(body.address);
   if (!checked.ok) {
     return NextResponse.json(
-      { error: "shipping_invalid", message: "กรุณากรอกที่อยู่ให้ครบถ้วน", fields: checked.errors },
+      { error: "shipping_invalid", message: "กรุณากรอกที่อยู่ให้ครบและถูกต้อง", fields: checked.errors },
       { status: 400 }
     );
   }

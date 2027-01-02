@@ -1,27 +1,39 @@
-// Server-only Excel helpers (exceljs). Writing builds the Flash bulk-order
-// workbook; reading turns an uploaded .xlsx/.csv into plain string rows.
+// Server-only Excel helpers (exceljs). Writing fills in Flash's own order
+// template; reading turns an uploaded .xlsx/.csv into plain string rows.
+import path from "node:path";
 import ExcelJS from "exceljs";
-import { FLASH_COLUMN_WIDTHS, FLASH_HEADERS, type FlashCell } from "./flash";
+import { FLASH_FIRST_ROW, type FlashCell } from "./flash";
 
 export const MAX_UPLOAD_BYTES = 2 * 1024 * 1024;
 export const MAX_UPLOAD_ROWS = 2000;
 
-const TEXT_COLUMNS = new Set([3, 8]); // C phone, H postal code: keep leading zeros
+// Flash's template as downloaded, minus the personal details in its file
+// properties. next.config.ts ships it with the export route.
+const FLASH_TEMPLATE = path.join(process.cwd(), "src/lib/flash-template.xlsx");
+
+// Order number, postal code, phone: keep leading zeros.
+const TEXT_COLUMNS = new Set([1, 4, 5]);
 
 export async function writeFlashWorkbook(rows: FlashCell[][]): Promise<Buffer> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = "Warit Biology";
-  const ws = wb.addWorksheet("Bulk_Order_Template", { views: [{ state: "frozen", ySplit: 1 }] });
-  ws.columns = FLASH_HEADERS.map((header, i) => ({ header, width: FLASH_COLUMN_WIDTHS[i] }));
-  const head = ws.getRow(1);
-  head.height = 30;
-  head.font = { bold: true, color: { argb: "FFFFFFFF" } };
-  head.alignment = { vertical: "middle", wrapText: true };
-  head.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF7B500" } };
-  for (const r of rows) {
-    const row = ws.addRow(r.map((v, i) => (TEXT_COLUMNS.has(i + 1) ? String(v) : v)));
-    for (const c of TEXT_COLUMNS) row.getCell(c).numFmt = "@";
-  }
+  await wb.xlsx.readFile(FLASH_TEMPLATE);
+  const ws = wb.worksheets[0];
+  // Flash's instruction row fills a whole screen; keep it, but small enough to
+  // see the orders under it.
+  ws.getRow(2).height = 48;
+  ws.getRow(2).eachCell((cell) => {
+    cell.alignment = { ...cell.alignment, vertical: "top" };
+  });
+  ws.views = [{ state: "frozen", xSplit: 0, ySplit: 1, topLeftCell: "A2", activeCell: "A3", zoomScale: 100 }];
+  rows.forEach((values, r) => {
+    const row = ws.getRow(FLASH_FIRST_ROW + r);
+    values.forEach((v, c) => {
+      if (v === "") return;
+      const cell = row.getCell(c + 1);
+      cell.value = v;
+      if (TEXT_COLUMNS.has(c + 1)) cell.numFmt = "@";
+    });
+  });
   const out = await wb.xlsx.writeBuffer();
   return Buffer.from(out as ArrayBuffer);
 }
@@ -39,7 +51,8 @@ export async function readSheetRows(file: File): Promise<string[][]> {
   if (!name.endsWith(".xlsx")) throw new Error("unsupported_type");
 
   const wb = new ExcelJS.Workbook();
-  await wb.xlsx.load(buf as unknown as ArrayBuffer);
+  // Flash's drop-downs cover a million rows each; exceljs would expand every cell.
+  await wb.xlsx.load(buf as unknown as ArrayBuffer, { ignoreNodes: ["dataValidations"] });
   const ws = wb.worksheets[0];
   if (!ws) return [];
   const rows: string[][] = [];

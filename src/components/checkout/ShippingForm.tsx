@@ -2,7 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SHIPPING_LABELS, type ShippingAddress, type ShippingField } from "@/lib/shipping";
+import { MAX_LEN, SHIPPING_LABELS, type ShippingAddress, type ShippingField } from "@/lib/shipping";
 
 type FieldSpec = {
   field: ShippingField;
@@ -19,9 +19,9 @@ const FIELDS: FieldSpec[] = [
   { field: "phone", autoComplete: "tel", inputMode: "tel", placeholder: "08X-XXX-XXXX", wide: true },
   { field: "address_line", autoComplete: "address-line1", placeholder: "เช่น 99/1 หมู่ 2 หมู่บ้านสุขใจ", wide: true },
   { field: "street", autoComplete: "address-line2", placeholder: "เช่น ซอยลาดพร้าว 1 ถนนลาดพร้าว", wide: true, optional: true },
-  { field: "subdistrict", autoComplete: "address-level3" },
-  { field: "district", autoComplete: "address-level2" },
-  { field: "province", autoComplete: "address-level1" },
+  { field: "subdistrict", autoComplete: "address-level3", placeholder: "ภาษาไทย เช่น ลาดยาว" },
+  { field: "district", autoComplete: "address-level2", placeholder: "ภาษาไทย เช่น จตุจักร" },
+  { field: "province", autoComplete: "address-level1", placeholder: "ภาษาไทย เช่น กรุงเทพมหานคร" },
   { field: "postal_code", autoComplete: "postal-code", inputMode: "numeric", placeholder: "5 หลัก" },
   { field: "note", autoComplete: "off", placeholder: "เช่น ฝากไว้ที่ป้อมยาม", wide: true, optional: true },
 ];
@@ -64,11 +64,16 @@ export function ShippingForm({
               placeholder={placeholder}
               disabled={disabled}
               required={!optional}
-              maxLength={field === "postal_code" ? 5 : field === "note" ? 300 : 200}
+              maxLength={MAX_LEN[field]}
               aria-invalid={error ? true : undefined}
-              aria-describedby={error ? `${id}-error` : undefined}
+              aria-describedby={[error && `${id}-error`, field === "note" && `${id}-count`].filter(Boolean).join(" ") || undefined}
               className="h-11 bg-white"
             />
+            {field === "note" && (
+              <p id={`${id}-count`} className="mt-1 text-xs text-slate-500">
+                ไม่เกิน {MAX_LEN.note} ตัวอักษร ({value.note.length}/{MAX_LEN.note})
+              </p>
+            )}
             {error && (
               <p id={`${id}-error`} className="mt-1 text-xs text-red-600">
                 {error}

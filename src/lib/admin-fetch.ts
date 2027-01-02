@@ -27,7 +27,7 @@ export async function adminJson<T>(path: string, init: RequestInit = {}): Promis
 
 // Downloads a CSV export (the API sets the filename) without putting the
 // token in a URL.
-export async function downloadCsv(path: string): Promise<void> {
+export async function downloadCsv(path: string): Promise<Headers> {
   const res = await adminFetch(path);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const blob = await res.blob();
@@ -41,6 +41,7 @@ export async function downloadCsv(path: string): Promise<void> {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return res.headers;
 }
 
 type Loaded<T> = { key: string | null; data: T | null; error: string | null };

@@ -45,8 +45,10 @@ export async function PUT(req: Request, { params }: { params: Promise<{ courseId
   const errors: Record<string, string> = {};
   if (!Number.isFinite(weight) || weight <= 0 || weight > 50) errors.weight_kg = "น้ำหนักต้องมากกว่า 0 และไม่เกิน 50 กก.";
   for (const [k, v] of Object.entries(dims)) {
-    if (v !== null && (!Number.isInteger(v) || v < 1 || v > 200)) errors[k] = "ขนาดต้องเป็นจำนวนเต็ม 1–200 ซม.";
+    if (v !== null && (!Number.isInteger(v) || v < 1 || v > 100)) errors[k] = "ขนาดต้องเป็นจำนวนเต็ม 1–100 ซม.";
   }
+  const sizeSum = Object.values(dims).reduce<number>((sum, v) => sum + (v ?? 0), 0);
+  if (sizeSum > 280) errors.height_cm ??= "กว้าง + ยาว + สูง ต้องไม่เกิน 280 ซม. (ข้อกำหนดของ Flash)";
   if (!title || title.length > 200) errors.title = "กรุณากรอกชื่อหนังสือ (ไม่เกิน 200 ตัวอักษร)";
   if (description.length > 1000) errors.description = "คำอธิบายยาวเกิน 1,000 ตัวอักษร";
   if (!Number.isInteger(price) || price < 0 || price > 100000) errors.price = "ราคาต้องเป็นจำนวนเต็ม 0–100,000 บาท";

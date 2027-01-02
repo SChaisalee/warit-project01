@@ -95,7 +95,7 @@ export function BuyFlowDialog({
       if (!checked.ok) {
         setErrors(checked.errors);
         setStep("address");
-        setError("กรุณากรอกที่อยู่จัดส่งให้ครบถ้วน");
+        setError("กรุณากรอกที่อยู่จัดส่งให้ครบและถูกต้อง");
         return;
       }
       setErrors({});

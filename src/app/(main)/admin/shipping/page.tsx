@@ -121,8 +121,9 @@ export default function AdminShippingPage() {
     setBusy(`flash-${mode}`);
     try {
       const params: Record<string, string> = mode === "selected" ? { ids: selectedIds.join(",") } : {};
-      await downloadCsv(`/api/admin/shipping/flash-export?${qs(params)}`);
-      notify("ดาวน์โหลดไฟล์ Flash (.xlsx) แล้ว");
+      const check = (await downloadCsv(`/api/admin/shipping/flash-export?${qs(params)}`)).get("X-Flash-Check");
+      if (check) notify(`ดาวน์โหลดแล้ว แต่ชื่อ ที่อยู่ หรือหมายเหตุยาวเกินที่ Flash รับ ตรวจก่อนนำเข้า: ${check}`, "error");
+      else notify("ดาวน์โหลดไฟล์ Flash (.xlsx) แล้ว");
     } catch {
       notify("ส่งออกไม่สำเร็จ กรุณาลองใหม่", "error");
     } finally {

@@ -71,6 +71,20 @@ describe("validateShipping", () => {
     expect(ok.ok && "is_admin" in ok.value).toBe(false);
   });
 
+  it("keeps to what Flash accepts", () => {
+    const errorsOf = (over: object) => {
+      const r = validateShipping({ ...good, ...over });
+      return r.ok ? {} : r.errors;
+    };
+    expect(Object.keys(errorsOf({ note: "ก".repeat(81) }))).toEqual(["note"]);
+    expect(errorsOf({ note: "ก".repeat(80) })).toEqual({});
+    expect(Object.keys(errorsOf({ first_name: "ก".repeat(25), last_name: "ข".repeat(25) }))).toEqual(["last_name"]);
+    expect(errorsOf({ first_name: "ก".repeat(25), last_name: "ข".repeat(24) })).toEqual({});
+    expect(Object.keys(errorsOf({ address_line: "ก".repeat(200), street: "ข".repeat(100) }))).toEqual(["address_line"]);
+    expect(Object.keys(errorsOf({ province: "Bangkok", district: "Chatuchak" })).sort()).toEqual(["district", "province"]);
+    expect(errorsOf({ address_line: "184/233 Forum Tower" })).toEqual({});
+  });
+
   it("ignores non-string values", () => {
     const r = validateShipping({ ...good, province: { $gt: "" } });
     expect(r.ok).toBe(false);
