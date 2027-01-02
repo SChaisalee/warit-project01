@@ -162,6 +162,7 @@ export type TrackingRow = {
   refPrefix: string | null;
   tracking: string | null;
   rawTracking: string;
+  cancelled: boolean; // cancelled in Flash, so its number must not reach a student
 };
 
 const has = (cell: string, ...needles: string[]) => {
@@ -175,19 +176,27 @@ export function findHeader(rows: string[][]): {
   phone: number;
   remark: number;
   tracking: number;
+  status: number;
 } | null {
   for (let r = 0; r < Math.min(rows.length, 20); r++) {
     const row = rows[r].map((c) => String(c ?? ""));
-    const name = row.findIndex((c) => has(c, "ชื่อผู้รับ", "recipient name", "receiver name", "consignee", "ชื่อ"));
+    // Flash's result file lists the sender before the recipient, so look for the
+    // recipient's own columns first and never settle for the sender's.
+    const pick = (exact: string[], loose: string[]) => {
+      const i = row.findIndex((c) => has(c, ...exact));
+      return i >= 0 ? i : row.findIndex((c) => has(c, ...loose) && !has(c, "ผู้ส่ง", "sender", "แอคเคาท์", "account"));
+    };
+    const name = pick(["ชื่อผู้รับ", "recipient name", "receiver name", "consignee"], ["ชื่อ"]);
     if (name < 0) continue;
-    const phone = row.findIndex((c) => has(c, "เบอร์", "phone", "โทร"));
+    const phone = pick(["เบอร์ผู้รับ", "เบอร์โทรผู้รับ"], ["เบอร์", "phone", "โทร"]);
+    const status = row.findIndex((c) => has(c, "order status", "สถานะออเดอร์"));
     const remark = row.findIndex((c) => has(c, "หมายเหตุ", "remark", "order id", "customer_order", "เลขออเดอร์"));
     let tracking = row.findIndex((c) =>
       has(c, "tracking", "เลขพัสดุ", "เลขติดตาม", "pno", "waybill", "awb", "หมายเลขพัสดุ")
     );
     if (tracking < 0) tracking = guessTrackingColumn(rows.slice(r + 1), row);
     if (tracking < 0) return null;
-    return { headerIndex: r, name, phone, remark, tracking };
+    return { headerIndex: r, name, phone, remark, tracking, status };
   }
   return null;
 }
@@ -230,6 +239,7 @@ export function extractTrackingRows(rows: string[][]): { rows: TrackingRow[]; er
       refPrefix: refPrefixFromText(remark) ?? refPrefixFromText(row.join(" ")),
       tracking: rawTracking ? normalizeTracking(rawTracking) : null,
       rawTracking,
+      cancelled: h.status >= 0 && has(row[h.status] ?? "", "ยกเลิก", "cancel"),
     });
   }
   return { rows: out, error: null };
@@ -244,6 +254,7 @@ export type Candidate = {
   phone: string;
   shipping_status: string | null;
   tracking_number: string | null;
+  previous_tracking_numbers?: string[] | null;
 };
 
 export type MatchStatus =
@@ -253,6 +264,8 @@ export type MatchStatus =
   | "not_found" // no order matches
   | "ambiguous" // more than one order matches
   | "invalid_tracking" // empty or malformed number
+  | "cancelled" // cancelled in Flash
+  | "old_number" // this order's earlier parcel (returned, or address changed)
   | "duplicate"; // same number or same order twice in the file
 
 export type MatchResult = {
@@ -270,6 +283,7 @@ export function matchTrackingRows(rows: TrackingRow[], candidates: Candidate[]):
   const seenOrder = new Map<string, number>();
   return rows.map((row) => {
     const base = { line: row.line, name: row.name, tracking: row.tracking, rawTracking: row.rawTracking };
+    if (row.cancelled) return { ...base, status: "cancelled", orderId: null, matchedBy: null };
     if (!row.tracking) return { ...base, status: "invalid_tracking", orderId: null, matchedBy: null };
 
     let found: Candidate[] = [];
@@ -278,7 +292,9 @@ export function matchTrackingRows(rows: TrackingRow[], candidates: Candidate[]):
       found = candidates.filter((c) => c.id.replace(/-/g, "").toLowerCase().startsWith(row.refPrefix!));
       matchedBy = "ref";
     }
-    if (found.length === 0 && row.name && row.phone) {
+    // Only for rows without our reference: a reference we don't know must not
+    // land on another order by the same person.
+    if (!row.refPrefix && row.name && row.phone) {
       found = candidates.filter((c) => digits(c.phone) === row.phone && normName(c.recipient_name) === normName(row.name));
       matchedBy = "name_phone";
     }
@@ -286,6 +302,9 @@ export function matchTrackingRows(rows: TrackingRow[], candidates: Candidate[]):
     if (found.length > 1) return { ...base, status: "ambiguous", orderId: null, matchedBy };
 
     const order = found[0];
+    if (order.previous_tracking_numbers?.includes(row.tracking)) {
+      return { ...base, status: "old_number", orderId: order.id, matchedBy };
+    }
     if (seenTracking.has(row.tracking) || seenOrder.has(order.id)) {
       return { ...base, status: "duplicate", orderId: order.id, matchedBy };
     }
@@ -307,5 +326,7 @@ export const MATCH_STATUS_LABEL: Record<MatchStatus, string> = {
   not_found: "ไม่พบออเดอร์",
   ambiguous: "พบหลายออเดอร์ ตรวจเอง",
   invalid_tracking: "เลขพัสดุว่างหรือผิดรูปแบบ",
+  cancelled: "ยกเลิกใน Flash แล้ว",
+  old_number: "เลขเก่าของออเดอร์นี้",
   duplicate: "ซ้ำในไฟล์",
 };

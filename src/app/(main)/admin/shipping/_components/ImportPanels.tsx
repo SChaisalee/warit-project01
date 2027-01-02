@@ -167,6 +167,8 @@ export const MATCH_STYLE: Record<MatchStatus, string> = {
   not_found: "bg-red-50 text-red-700 border-red-200",
   ambiguous: "bg-amber-50 text-amber-800 border-amber-200",
   invalid_tracking: "bg-red-50 text-red-700 border-red-200",
+  cancelled: "bg-slate-100 text-slate-600 border-slate-200",
+  old_number: "bg-slate-100 text-slate-600 border-slate-200",
   duplicate: "bg-amber-50 text-amber-800 border-amber-200",
 };
 
@@ -182,7 +184,7 @@ export function ImportPreviewPanel({
   onClose: () => void;
 }) {
   const ready = preview.summary.ready ?? 0;
-  const problems = preview.results.filter((r) => r.status !== "ready" && r.status !== "same").length;
+  const problems = preview.results.filter((r) => !["ready", "same", "cancelled", "old_number"].includes(r.status)).length;
   return (
     <section aria-label="ตรวจเลขพัสดุก่อนบันทึก" className="mb-4 overflow-hidden rounded-2xl border border-brand-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">

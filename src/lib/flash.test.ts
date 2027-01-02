@@ -161,6 +161,53 @@ describe("extract + match", () => {
     ]);
   });
 
+  // Headers exactly as in Flash's order export (Jan 2027); the values are made up.
+  const RESULT_HEADERS = [
+    "เวลาสร้าง", "Order status", "เลขออเดอร์", "เลขพัสดุ", "เลขพัสดุย่อย", "ที่มา", "ที่มารอง", "ชื่อผู้ส่ง", "เบอร์ผู้ส่ง",
+    "ที่อยู่ผู้ส่ง", "ชื่อผู้รับ", "เบอร์ผู้รับ", "เบอร์สำรองผู้รับ", "ที่อยู่ที่รับ", "พื้นที่ห่างไกล/พื้นที่ท่องเที่ยวพิเศษ", "ประเภทสินค้า",
+    "จำนวนพัสดุ", "น้ำหนัก(kg)", "ขนาด(cm)", "ค่าลาเบล", "ยอดCOD", "มูลค่าสินค้า", "Flash Care fee (รวมภาษี)",
+    "Flash Care plus fee (รวมภาษี)", "On-Time Delivery Fee", "Fuel Surcharge", "Box Shield", "วิธีชำระเงิน", "วิธีการจัดส่ง",
+    "ราคาโดยประมาณ", "หมายเหตุ", "แอคเคาท์", "ชื่อแอคเคาท์", "สถานะงานรับ",
+  ];
+  const resultRow = (ref: string, tracking: string, name: string, phone: string, status = "ยังไม่ได้ปริ้นท์") => {
+    const over: Record<string, string> = {
+      "Order status": status, เลขออเดอร์: ref, เลขพัสดุ: tracking, ชื่อผู้ส่ง: "ร้าน ตัวอย่าง", เบอร์ผู้ส่ง: "0999999999",
+      ชื่อผู้รับ: name, เบอร์ผู้รับ: phone, หมายเหตุ: "โทรก่อนส่ง", สถานะงานรับ: "ยังไม่ได้รับพัสดุ",
+    };
+    return RESULT_HEADERS.map((h) => over[h] ?? "");
+  };
+  const order = (id: string, over = {}) => ({
+    id: `${id}-0000-4000-8000-000000000000`, recipient_name: "ทดสอบ หนึ่ง", phone: "0800000001",
+    shipping_status: "packing", tracking_number: null, ...over,
+  });
+
+  it("reads Flash's order export: recipient, not sender", () => {
+    const { rows, error } = extractTrackingRows([
+      RESULT_HEADERS,
+      resultRow("WB-AAAA0001", "TH01059XXXXX7D0", "ทดสอบ หนึ่ง", "0800000001"),
+      resultRow("", "TH47019XXXXX8E", "ทดสอบ สอง", "0800000002"),
+    ]);
+    expect(error).toBeNull();
+    expect(rows[0]).toMatchObject({ name: "ทดสอบ หนึ่ง", phone: "0800000001", refPrefix: "aaaa0001", tracking: "TH01059XXXXX7D0" });
+    const res = matchTrackingRows(rows, [
+      order("aaaa0001"),
+      order("aaaa0002", { recipient_name: "ทดสอบ สอง", phone: "0800000002" }),
+    ]);
+    expect(res.map((r) => [r.status, r.matchedBy])).toEqual([["ready", "ref"], ["ready", "name_phone"]]);
+  });
+
+  it("never gives a student a cancelled, old or someone else's number", () => {
+    const { rows } = extractTrackingRows([
+      RESULT_HEADERS,
+      resultRow("WB-AAAA0001", "TH01059XXXXX1A0", "ทดสอบ หนึ่ง", "0800000001", "ยกเลิกแล้ว"),
+      resultRow("WB-AAAA0001", "TH01059XXXXX2B0", "ทดสอบ หนึ่ง", "0800000001"),
+      resultRow("WB-AAAA0001", "TH01059XXXXX3C0", "ทดสอบ หนึ่ง", "0800000001"),
+      resultRow("WB-FFFF0009", "TH01059XXXXX4D0", "ทดสอบ หนึ่ง", "0800000001"), // same person, unknown order
+    ]);
+    const res = matchTrackingRows(rows, [order("aaaa0001", { previous_tracking_numbers: ["TH01059XXXXX2B0"] })]);
+    expect(res.map((r) => r.status)).toEqual(["cancelled", "old_number", "ready", "not_found"]);
+  });
+
   it("finds an unlabelled tracking column at the end", () => {
     const sheet = [
       [...FLASH_COLUMNS, ""],

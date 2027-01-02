@@ -55,7 +55,7 @@ export async function POST(req: Request) {
   // already shipped are reported instead of silently skipped.
   const { data, error: dbErr } = await admin
     .from("orders")
-    .select("id, shipping_address, shipping_status, tracking_number")
+    .select("id, shipping_address, shipping_status, tracking_number, previous_tracking_numbers")
     .eq("status", "paid")
     .not("shipping_address", "is", null)
     .order("created_at", { ascending: false })
@@ -72,6 +72,7 @@ export async function POST(req: Request) {
       phone: a.phone ?? "",
       shipping_status: o.shipping_status as string | null,
       tracking_number: o.tracking_number as string | null,
+      previous_tracking_numbers: o.previous_tracking_numbers as string[] | null,
     };
   });
 
